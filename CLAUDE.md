@@ -82,6 +82,18 @@ Cấu trúc thư mục: theo Phụ lục B của `docs/design.md` (`src/lungvfm/
 - Mỗi thí nghiệm xuất bảng kết quả ra `eval/results/<TN>.md` và `.csv`, ghi số ca, seed, phiên bản mô hình.
 - Commit nhỏ: `feat: …`, `fix: …`, `test: …`, `docs: …`.
 
+## Workflow với subagent và lệnh tắt
+
+Đã cấu hình trong `.claude/` (commit cùng repo):
+
+- **Subagent:** `reviewer` (soát luật CLAUDE.md trước khi commit), `test-runner` (chạy test/lint, sửa lỗi nhỏ),
+  `eval-auditor` (soát rò rỉ dữ liệu và chỉ số trước khi báo số liệu), `doc-writer` (chuyển kết quả thành văn bản báo cáo).
+- **Lệnh tắt:** `/next-step` (mở bước tiếp theo ở chế độ lập kế hoạch), `/check` (test + lint + reviewer),
+  `/done W1-1` (kiểm tiêu chí "Xong khi", đánh dấu tiến độ, đề xuất commit), `/tn-report TN1` (soát + viết kết quả).
+- Vòng làm việc chuẩn mỗi bước: `/next-step` → duyệt kế hoạch → code + test → `/check` → `/done <mã bước>`.
+- Sau mỗi thí nghiệm: `/tn-report <TN>` trước khi đưa số liệu vào báo cáo.
+- Không bao giờ `git push` hay xóa dữ liệu khi chưa được người dùng cho phép.
+
 ## Lệnh thường dùng
 
 ```bash

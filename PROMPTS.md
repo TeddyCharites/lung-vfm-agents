@@ -12,6 +12,8 @@ khớp với mục "Tiến độ" trong `CLAUDE.md`.
 - **Xong khi:** điều kiện để chuyển bước. Chưa đạt thì dán lỗi cho Claude Code sửa.
 - Xong mỗi bước: chạy test → commit → nhắn "Đánh dấu <mã bước> xong trong CLAUDE.md".
 - Gõ `/clear` khi sang **tuần mới**.
+- **Lệnh tắt có sẵn** (thư mục `.claude/`): `/next-step` mở bước tiếp theo, `/check` chạy test + soát luật, `/done W1-1`
+  đóng bước, `/tn-report TN1` soát và viết kết quả thí nghiệm. Có thể dùng thay cho việc copy prompt.
 
 Mẫu câu dùng lại:
 
