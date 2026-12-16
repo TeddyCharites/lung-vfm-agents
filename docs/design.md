@@ -206,7 +206,7 @@ Các ngưỡng trong ngoặc vuông được chọn trên tập validation của
 
 ### 4.2.4. Guideline, Writer và Critic
 
-**Guideline** tạo truy vấn từ phát hiện (ví dụ “nốt đặc 8 mm CT sàng lọc nền”), gọi RAG và trả khuyến nghị kèm trích dẫn \[tài liệu, mục, trang\]. **Writer** soạn báo cáo theo khuôn cố định gồm Kỹ thuật, Kết quả nốt phổi, Kết quả xơ phổi, Nhận định, Khuyến nghị, Cờ không chắc chắn và Giới hạn; mọi con số được điền qua placeholder từ JSON. **Critic** gồm hai lớp. Lớp 1 bằng code, không phụ thuộc LLM: mọi con số so với JSON (sai lệch cho phép ±0,1); mỗi dòng chỉ chứa số của đúng một nốt và có nhãn của nốt đó; đơn vị khớp loại trường (mm, mm³, HU, %); đủ bảy mục, dòng bắt buộc và cờ; không có câu khẳng định chẩn đoán (mẫu ở `configs/critic_rules.yaml`, so trên văn bản đã bỏ dấu; bỏ qua cụm phủ định/mục đích và câu có trích dẫn \[tài liệu, mục, trang\]). Lớp 2 bằng LLM chấm theo tiêu chí (khuyến nghị có trích dẫn, ngôn từ thận trọng). Khi duyệt: thiếu mục hoặc dòng bắt buộc thì từ chối; câu chẩn đoán do AI soạn còn nguyên văn (không tính khác biệt hoa thường, khoảng trắng, markdown, dấu câu cuối) thì từ chối; câu chẩn đoán bác sĩ tự viết chỉ được ghi cảnh báo. Bộ lọc theo mẫu không bắt được mọi cách diễn đạt. Writer được sửa tối đa hai vòng. Báo cáo không dùng dấu phân cách hàng nghìn; gặp dạng như 1.436,8 thì Critic và bước duyệt cảnh báo yêu cầu viết lại.
+**Guideline** tạo truy vấn từ phát hiện (ví dụ “nốt đặc 8 mm CT sàng lọc nền”), gọi RAG và trả khuyến nghị kèm trích dẫn \[tài liệu, mục, trang\]. **Writer** soạn báo cáo theo khuôn cố định gồm Kỹ thuật, Kết quả nốt phổi, Kết quả xơ phổi, Nhận định, Khuyến nghị, Cờ không chắc chắn và Giới hạn; mọi con số được điền qua placeholder từ JSON. **Critic** gồm hai lớp. Lớp 1 bằng code, không phụ thuộc LLM: mọi con số so với JSON (sai lệch cho phép ±0,1); mỗi dòng chỉ chứa số của đúng một nốt và có nhãn của nốt đó; đơn vị khớp loại trường (mm, mm³, HU, %); đủ bảy mục, dòng bắt buộc và cờ; không có câu khẳng định chẩn đoán (mẫu ở `configs/critic_rules.yaml`, so trên văn bản đã bỏ dấu; bỏ qua cụm phủ định/mục đích và câu có trích dẫn \[tài liệu, mục, trang\]). Lớp 2 bằng LLM chấm theo tiêu chí (khuyến nghị có trích dẫn, ngôn từ thận trọng). Khi duyệt: thiếu mục hoặc dòng bắt buộc thì từ chối; câu chẩn đoán do AI soạn còn nguyên văn (không tính khác biệt hoa thường, khoảng trắng, markdown, dấu câu cuối) thì từ chối; câu chẩn đoán bác sĩ tự viết chỉ được ghi cảnh báo. Bộ lọc theo mẫu không bắt được mọi cách diễn đạt. **Hạn chế:** bác sĩ chỉ cần sửa một từ trong câu chẩn đoán do AI soạn là câu được coi là của bác sĩ và duyệt được; khi đó chỉ có cảnh báo trong report.json. Writer được sửa tối đa hai vòng. Báo cáo không dùng dấu phân cách hàng nghìn; gặp dạng như 1.436,8 thì Critic và bước duyệt cảnh báo yêu cầu viết lại.
 
 ## 4.3. Luồng xử lý và đồ thị trạng thái
 
@@ -385,6 +385,10 @@ RetinaNet đề xuất các hộp 3D kèm điểm tin cậy. Với mỗi hộp, 
 
 - Tuân thủ giấy phép từng VFM; mô hình chỉ cho nghiên cứu thì không dùng ngoài phạm vi nghiên cứu.
 
+- VISTA3D: mã nguồn Apache 2.0; trọng số theo giấy phép phi thương mại của NVIDIA, chỉ cho nghiên cứu.
+
+- CT-RATE: CC BY-NC-SA 4.0; không phân phối lại dữ liệu; bắt buộc trích dẫn trong báo cáo và README.
+
 ## 4.10. Công nghệ và hạ tầng
 
 | **Nhóm**          | **Công nghệ**                                                                                                  |
@@ -514,7 +518,9 @@ TN4 (tách thùy bằng VISTA3D) đã bỏ, chuyển thành hướng phát tri�
 
 > Hạn chế: LUNA16 loại các ca có lát dày hơn 2,5 mm, nên phần LIDC còn lại thiên về ca lát dày; kết quả không đại diện cho CT lát mỏng.
 >
-> TODO: kiểm Supplementary Table 1 của MedSAM2 (arXiv 2504.03600) xem mô hình có huấn luyện trên LIDC-IDRI không. Nếu có, TN1 không còn là đánh giá độc lập cho MedSAM2 và phải ghi rõ.
+> Hạn chế: **chưa loại trừ chồng lấn dữ liệu huấn luyện**. Chưa xác nhận MedSAM2 có huấn luyện trên LIDC-IDRI hay không; nếu có, kết quả TN1 của MedSAM2 không phải đánh giá độc lập.
+>
+> TODO: hỏi tác giả MedSAM2; đối chiếu thêm Supplementary Table 1 (arXiv 2504.03600).
 
 ### TN2. Sàng lọc zero-shot
 
@@ -530,7 +536,7 @@ TN4 (tách thùy bằng VISTA3D) đã bỏ, chuyển thành hướng phát tri�
 
 2.  Đầu dò few-shot: k = 5 và k = 10, lặp 3 seed (k = 5 lấy ngẫu nhiên từ nhóm huấn luyện).
 
-3.  nnU-Net: chỉ k = 10, 3 seed, 100 epoch.
+3.  nnU-Net: chỉ k = 10, 3 seed, 100 epoch. Lát chưa chỉnh tay mang **ignore label** (khai báo `ignore` trong dataset.json, giá trị 2) nên không tham gia tính loss; mask nháp của VFM ở các lát đó không được dùng làm nhãn.
 
 4.  Chạy phương án zero-shot trên tập test (không dùng nhãn huấn luyện).
 

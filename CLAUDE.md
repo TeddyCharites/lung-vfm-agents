@@ -70,7 +70,8 @@ Cấu trúc thư mục: theo Phụ lục B của `docs/design.md` (`src/lungvfm/
 7. Đầu ra công cụ theo **schema Pydantic** trong `src/lungvfm/schemas.py`. Đổi schema thì cập nhật test.
 8. Prompt tác tử ở `src/lungvfm/agents/prompts/*.md` (có phiên bản). Prompt CT-CLIP ở `configs/clip_prompts.yaml`.
 9. Báo cáo sinh ra luôn có dòng: "Báo cáo do AI soạn nháp – cần bác sĩ duyệt", và liệt kê cờ không chắc chắn.
-10. Tôn trọng giấy phép VFM (VISTA3D chỉ cho nghiên cứu). Ghi nguồn dữ liệu và mô hình trong README.
+10. Tôn trọng giấy phép: VISTA3D code Apache 2.0, trọng số NVIDIA non-commercial (chỉ nghiên cứu); CT-RATE CC BY-NC-SA
+    4.0, không phân phối lại, phải trích dẫn. Ghi nguồn dữ liệu và mô hình trong README.
 
 ## Cách làm việc
 
@@ -144,6 +145,9 @@ uv run uvicorn lungvfm.api.main:app --reload
 - Việc để lại cho W5-2: trước khi đưa ca thật lên cloud, thu hẹp `allowed_paths` về `STORAGE_DIR/demo`.
 - 2026-12-16 (đổi phương pháp): khớp mask–hộp chỉ là kiểm nhất quán; nguồn độc lập là CT-CLIP và luật HU/hình thái; RQ4 đo precision theo mức tin cậy trên LIDC. TN5 là thí nghiệm cấy lỗi (A1 cũng dùng placeholder), gồm cả đo hiệu năng (TN6 cũ).
 - 2026-12-16 (đổi phương pháp): TN1 bắt buộc loại LUNA16 (~130 ca còn lại, ~30 validation / ~100 test), thêm baseline ngưỡng HU và trần đồng thuận 4 bác sĩ. TN3 còn 20 ca (10/10), nnU-Net chỉ k=10, 3 seed, 100 epoch. Bỏ TN4/VISTA3D (hướng phát triển); thùy lấy từ lungmask. Tên công cụ `segment_lobes_vfm` giữ nguyên tới W1-2.
-- Việc để lại cho W2-1: kiểm Supplementary Table 1 của MedSAM2 (arXiv 2504.03600) về LIDC; thêm `nodule_type` vào schema.
+- Việc để lại cho W2-1: hỏi tác giả MedSAM2 có huấn luyện trên LIDC không (đối chiếu Supplementary Table 1, arXiv 2504.03600); thêm `nodule_type` vào schema.
 - 2026-12-16 (TN3): chia train/test trước khi gán nhãn; chỉ 10 ca huấn luyện được VFM gán nhãn trước, 10 ca test gán từ đầu; chỉ số test tính trên các lát đã gán tay.
 - 2026-12-16 (W1-5): đánh giá RAG bằng ~30 câu hỏi có đáp án người dùng tự tra; chỉ số chính là tỉ lệ trích dẫn đúng (tài liệu, mục, trang).
+- Hạn chế (TN1): chưa loại trừ chồng lấn dữ liệu huấn luyện giữa MedSAM2 và LIDC-IDRI.
+- 2026-12-16 (W3-2): nnU-Net dùng ignore label cho các lát chưa chỉnh tay.
+- Hạn chế (duyệt báo cáo): câu chẩn đoán do AI soạn chỉ cần sửa 1 từ là duyệt được, chỉ còn cảnh báo trong `report.json`.

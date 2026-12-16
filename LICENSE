@@ -26,6 +26,7 @@ Third-party models and data are NOT covered by this license. This repository
 does not redistribute them; each keeps its own terms, which you must accept at
 the source. In particular:
 
-- VISTA3D model weights (NVIDIA): non-commercial / research use only.
-- CT-RATE dataset, and models trained on it such as CT-CLIP: non-commercial
-  license (CC BY-NC-SA).
+- VISTA3D (NVIDIA): the code is under Apache License 2.0; the model weights are
+  under NVIDIA's non-commercial license, for research use only.
+- CT-RATE dataset: CC BY-NC-SA 4.0. It must not be redistributed here, and it
+  must be cited in any work that uses it.
