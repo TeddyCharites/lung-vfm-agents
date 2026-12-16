@@ -98,8 +98,8 @@ Viết data/README.md và các script (KHÔNG tự chạy, đưa tôi lệnh ch�
 1) data/download_luna16.sh: subset0.zip, annotations.csv, candidates_V2.csv từ nguồn chính thức (Zenodo theo
    trang luna16.grand-challenge.org) vào $DATA_DIR/luna16; wget -c; kiểm tra dung lượng trống; giải nén xong
    xóa zip; đếm số file .mhd.
-2) data/lidc_subset.md: hướng dẫn tải 50 ca LIDC-IDRI bằng NBIA Data Retriever + script chọn ca có nốt ≥ 3 mm
-   bằng pylidc, ưu tiên ca nằm ngoài LUNA16 (so khớp SeriesInstanceUID).
+2) data/lidc_subset.md: hướng dẫn tải ~130 ca LIDC-IDRI NGOÀI LUNA16 bằng NBIA Data Retriever + script lọc
+   (so SeriesInstanceUID, loại theo bệnh nhân) và chọn ca có nốt ≥ 3 mm bằng pylidc.
 3) data/download_ct_rate.py: tải tập con validation CT-RATE từ Hugging Face (cần token, tôi đã đồng ý điều
    khoản), chọn ~200 ca đủ dương/âm cho nhãn nốt phổi và xơ phổi; lưu danh sách vào configs/splits/ct_rate_val.json.
 4) data/download_osic.sh: dùng Kaggle API tải OSIC Pulmonary Fibrosis Progression.
@@ -108,7 +108,7 @@ Lập kế hoạch trước.
 ```
 **Bạn tự làm:** đăng ký Hugging Face (đồng ý điều khoản CT-RATE, tạo token), Kaggle (`kaggle.json`, đồng ý
 luật cuộc thi OSIC), cài NBIA Data Retriever; chạy các script trong `tmux`; xem ảnh QC.
-**Xong khi:** có LUNA16 subset0 (~89 ca), 50 ca LIDC, ~200 ca CT-RATE validation, OSIC; ảnh QC đúng vị trí nốt.
+**Xong khi:** có LUNA16 subset0 (~89 ca), ~130 ca LIDC ngoài LUNA16, ~200 ca CT-RATE validation, OSIC; ảnh QC đúng vị trí nốt.
 
 ### W1-4. RetinaNet baseline
 
@@ -155,9 +155,13 @@ Lập kế hoạch trước.
    lựa chọn).
 2) src/lungvfm/models/medsam2.py: nhận ảnh + hộp 3D từ RetinaNet → lấy lát giữa + hộp 2D → MedSAM2 lan truyền
    ra mask 3D; tính đường kính trục dài, đường kính trung bình, thể tích, HU trung bình, thùy (giao mask thùy).
-3) eval/tn1_nodule.py trên 50 ca LIDC: chuẩn = đường viền đồng thuận ≥ 3/4 bác sĩ (pylidc); ghép hộp với nốt
-   chuẩn theo khoảng cách tâm; Dice MedSAM2; sai số đường kính (mm) cho hộp RetinaNet và mask MedSAM2.
-   Xuất eval/results/tn1.md và .csv.
+3) Split: loại mọi bệnh nhân thuộc LUNA16 (888 ca), chia ~30 validation / ~100 test theo bệnh nhân, lưu
+   configs/splits/lidc_tn1.json.
+4) eval/tn1_nodule.py: chuẩn = đường viền đồng thuận ≥ 3/4 bác sĩ (pylidc); ghép hộp với nốt chuẩn theo khoảng
+   cách tâm; Dice và sai số đường kính (mm) cho hộp RetinaNet, baseline ngưỡng HU + vùng liên thông trong hộp,
+   và mask MedSAM2; độ đồng thuận giữa 4 bác sĩ làm trần. Xuất eval/results/tn1.md và .csv.
+5) Thêm nodule_type vào schemas.py (mặc định not_assessed); nhãn chuẩn từ texture LIDC.
+6) Kiểm Supplementary Table 1 của MedSAM2 (arXiv 2504.03600) xem có huấn luyện trên LIDC không.
 Chạy thử 2 ca trước, in thời gian và VRAM. Lập kế hoạch trước.
 ```
 **Xong khi:** có Bảng TN1; vài ca có ảnh lớp phủ mask MedSAM2 + hộp RetinaNet để kiểm tra bằng mắt.
@@ -183,17 +187,17 @@ Lập kế hoạch trước.
 ### W3-1. Công cụ hỗ trợ gán nhãn
 
 ```text
-1) data/osic_select.py: chuyển DICOM OSIC sang NIfTI đã resample, chọn 30 ca lát mỏng nhất, phủ đủ phổi;
+1) data/osic_select.py: chuyển DICOM OSIC sang NIfTI đã resample, chọn 20 ca lát mỏng nhất, phủ đủ phổi;
    lưu configs/splits/osic_selected.json.
-2) scripts/make_draft_fibrosis.py: mask NHÁP trong vùng phổi (ngưỡng HU ở đáy phổi/dưới màng phổi, có thể tinh
-   chỉnh bằng MedSAM2) để tôi sửa trong 3D Slicer; 2 lớp: 0 không xơ, 1 xơ.
+2) scripts/make_draft_fibrosis.py: VFM gán nhãn trước (ngưỡng HU ở đáy phổi/dưới màng phổi làm hộp cho
+   MedSAM2) để tôi chỉnh trong 3D Slicer; 2 lớp: 0 không xơ, 1 xơ.
 3) docs/labeling_guide.md: mở ca trong 3D Slicer, sửa bằng Segment Editor trên 10–15 lát cách đều, tiêu chí
    nhận diện tổ ong/lưới/kính mờ bằng lời, cách lưu, ghi tiến độ vào labels_progress.csv.
-4) configs/splits/osic_tn3.json: 10 ca nhóm huấn luyện, phần còn lại là test, theo bệnh nhân, seed cố định.
+4) configs/splits/osic_tn3.json: 10 ca huấn luyện, 10 ca test, theo bệnh nhân, seed cố định.
 Lập kế hoạch trước.
 ```
-**Bạn tự làm:** gán nhãn 25–30 ca (khoảng 20–40 phút/ca). Đây là phần tốn thời gian nhất, làm song song với W2.
-**Xong khi:** có ít nhất 25 ca nhãn đã sửa tay.
+**Bạn tự làm:** chỉnh nhãn 20 ca (khoảng 20–40 phút/ca). Đây là phần tốn thời gian nhất, làm song song với W2.
+**Xong khi:** có 20 ca nhãn đã chỉnh tay.
 
 ### W3-2. Ba phương án xơ phổi và TN3
 
@@ -202,9 +206,9 @@ Lập kế hoạch trước.
 1) Phương án A (zero-shot): vùng nghi ngờ → hộp prompt cho MedSAM2 → hợp nhất mask → % xơ toàn phổi và theo thùy.
 2) Phương án B (few-shot): chọn MỘT bộ trích đặc trưng 3D công khai chạy được ≤ 8 GB (CT-FM, VoxelFM hoặc
    GreenRFM – kiểm tra mã, trọng số, giấy phép, VRAM rồi đề xuất cho tôi chọn); đóng băng, huấn luyện decoder nhỏ.
-3) Baseline nnU-Net v2 (uv sync --extra train): chuẩn bị dataset, huấn luyện trên đúng k ca, số epoch rút gọn;
+3) Baseline nnU-Net v2 (uv sync --extra train): chuẩn bị dataset, chỉ k = 10, 3 seed, 100 epoch;
    viết scripts/train_nnunet_tn3.sh (tôi tự chạy trong tmux).
-4) eval/tn3_fibrosis.py: k = 5, 10, lặp 3 seed; Dice và sai số % xơ trên tập test (mean ± std); vẽ đường cong
+4) eval/tn3_fibrosis.py: đầu dò k = 5, 10 và nnU-Net k = 10, lặp 3 seed; Dice và sai số % xơ trên tập test (mean ± std); vẽ đường cong
    theo k. Xuất eval/results/tn3.md.
 Chạy thử với 1 seed, k = 5 trước. Lập kế hoạch trước.
 ```
@@ -262,14 +266,6 @@ Lập kế hoạch trước.
 
 ## TUẦN 5 — Cloud và thực nghiệm
 
-### W5-1. VISTA3D và TN4 (chỉ làm nếu kịp)
-
-```text
-Tích hợp MONAI bundle VISTA3D để tách 5 thùy phổi (src/lungvfm/models/vista3d.py), ghi giấy phép (chỉ nghiên
-cứu). Thử trên GPU 8 GB với cấu hình rút gọn; nếu không vừa, chuẩn bị chạy trên cloud.
-eval/tn4_lobes.py: Dice từng thùy giữa VISTA3D và lungmask trên 20 ca, thời gian, VRAM. Lập kế hoạch trước.
-```
-
 ### W5-2. Docker và chạy trên RunPod
 
 ```text
@@ -279,23 +275,23 @@ eval/tn4_lobes.py: Dice từng thùy giữa VISTA3D và lungmask trên 20 ca, th
    dữ liệu demo, mở cổng 7860/8000, bật auth, chạy thí nghiệm hàng loạt trong tmux, và TẮT Pod khi xong.
 Lập kế hoạch trước.
 ```
-**Bạn tự làm:** nạp tiền RunPod (khoảng 10 USD), bật MFA, tạo Pod theo hướng dẫn, chạy TN2/TN4 nếu cần GPU lớn.
+**Bạn tự làm:** nạp tiền RunPod (khoảng 10 USD), bật MFA, tạo Pod theo hướng dẫn, chạy TN2 nếu cần GPU lớn.
 
-### W5-3. TN5, TN6 và phân tích lỗi
+### W5-3. TN5 (cấy lỗi, hiệu năng) và phân tích lỗi
 
-**Bạn tự làm:** chuẩn bị 20–30 ca đầu–cuối (từ LIDC/CT-RATE) với danh sách phát hiện chuẩn và khuyến nghị
-kỳ vọng, lưu `eval/e2e_cases.jsonl`.
+**Bạn tự làm:** chuẩn bị 20–30 ca đầu–cuối (LIDC ngoài LUNA16, CT-RATE validation), lưu `eval/e2e_cases.jsonl`.
 
 ```text
-Đọc giao thức TN5, TN6 ở mục 5.7.
-1) eval/tn5_agents.py: chạy S, F, S+F × A1, AM, AM−V, AM−C; tính số liệu khớp (tự động), khuyến nghị đúng
-   (LLM chấm theo tiêu chí, xuất danh sách để tôi kiểm tra lại một phần), tỉ lệ cờ bắt đúng lỗi và cờ báo nhầm.
-2) eval/tn6_perf.py: thời gian, VRAM tối đa, token mỗi ca từ agent_traces (trung vị, IQR).
-3) eval/error_analysis.py: gom ca sai theo 5 nhóm: (1) VFM sai do prompt, (2) VFM sai do khác miền dữ liệu, (3) baseline sai, (4) Verifier gắn cờ nhầm hoặc bỏ lọt, (5) lỗi RAG/Writer/Critic; mỗi nhóm số ca và 2 ví dụ kèm ảnh lát cắt.
-4) eval/run_all.py chạy lại TN1–TN6 và xuất toàn bộ bảng.
+Đọc giao thức TN5 ở mục 5.7.
+1) eval/inject.py: cấy lỗi bằng code với seed cố định (số sai, tráo số giữa nốt, sai đơn vị, bỏ sót nốt, thiếu mục).
+2) eval/tn5_agents.py: chạy A1, AM, AM−V, AM−C trên lần sạch và từng loại lỗi (A1 cũng dùng placeholder);
+   tỉ lệ bắt lỗi theo loại, tỉ lệ báo nhầm; thời gian, VRAM tối đa, token từ agent_traces (trung vị, IQR).
+3) eval/error_analysis.py: gom ca sai theo 5 nhóm: (1) VFM sai do prompt, (2) VFM sai do khác miền dữ liệu,
+   (3) baseline sai, (4) Verifier gắn cờ nhầm hoặc bỏ lọt, (5) lỗi RAG/Writer/Critic; mỗi nhóm số ca và 2 ví dụ.
+4) eval/run_all.py chạy lại TN1, TN2, TN3, TN5 và xuất toàn bộ bảng.
 Lập kế hoạch trước.
 ```
-**Xong khi:** có đủ Bảng 6.1–6.5 và phân tích lỗi.
+**Xong khi:** có đủ bảng kết quả TN1, TN2, TN3, TN5 và phân tích lỗi.
 
 ---
 
@@ -316,7 +312,7 @@ Lập kế hoạch trước.
 ```text
 Từ eval/results/, xuất hình chất lượng cao cho báo cáo: đường cong FROC, đường cong hiệu quả nhãn TN3,
 3 ví dụ lớp phủ nốt (MedSAM2 + hộp), 2 ví dụ mask xơ, ảnh chụp giao diện; đặt tên theo số hình trong báo cáo
-(hinh_6_1.png …). Gom các bảng kết quả vào eval/results/summary.md theo đúng thứ tự Bảng 6.1–6.5.
+(hinh_6_1.png …). Gom các bảng kết quả vào eval/results/summary.md theo thứ tự TN1, TN2, TN3, TN5.
 ```
 **Bạn tự làm:** điền số liệu và hình vào Chương 6–7 của báo cáo Word; làm slide.
 
@@ -338,7 +334,7 @@ Liệt kê những gì còn thiếu so với docs/design.md.
 | 2 | W2-1, W2-2 | MedSAM2 (TN1), CT-CLIP (TN2) |
 | 3 | W3-1, W3-2 | Nhãn xơ phổi, TN3 |
 | 4 | W4-1 → W4-3 | MCP, Verifier, đồ thị tác tử, API, Gradio, demo |
-| 5 | W5-1 → W5-3 | VISTA3D (nếu kịp), Docker/cloud, TN5, TN6 |
+| 5 | W5-2, W5-3 | Docker/cloud, TN5 (cấy lỗi, hiệu năng), phân tích lỗi |
 | 6 | W6-1 → W6-3 | Gói demo laptop, hình/bảng báo cáo, kiểm tra cuối |
 
 Song song suốt 6 tuần: gán nhãn xơ phổi (tuần 2–3), viết Chương 2 khi đọc tài liệu, cập nhật Chương 3–5 khi

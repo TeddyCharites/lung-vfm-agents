@@ -8,12 +8,29 @@ duyệt bắt buộc**.
 
 ## Thành phần chính
 
-- **VFM:** MedSAM2, CT-CLIP, VISTA3D, bộ trích đặc trưng 3D + đầu dò few-shot
+- **VFM:** MedSAM2, CT-CLIP, bộ trích đặc trưng 3D + đầu dò few-shot
 - **Baseline:** RetinaNet 3D (MONAI), nnU-Net v2, lungmask
 - **Tác tử (LangGraph):** Supervisor, Vision Orchestrator, Verifier, Guideline, Writer, Critic
 - **Khác:** MCP, RAG (BM25 + bge-m3 + RRF + reranker), FastAPI, Gradio
 
 Chi tiết thiết kế: [`docs/design.md`](docs/design.md).
+
+## Trạng thái hiện tại
+
+Mới là **bản khung đầu–cuối trên CT tổng hợp**; chưa chạy được trên ảnh CT thật (mọi công cụ trả
+`model_unavailable`).
+
+| Thành phần | Trạng thái |
+|---|---|
+| CT-CLIP, RetinaNet, MedSAM2, tách thùy, xơ phổi | **Stub**: đọc đáp án của ca tổng hợp; không có điểm tin cậy hay xác suất |
+| Đo đường kính, thể tích, HU, IoU từ mask | Thật (code), đầu vào đang là mask giả lập |
+| Verifier (quy tắc nốt, thùy, sàng lọc) | Thật; ngưỡng chưa chọn trên validation |
+| Critic lớp 1 (số, đơn vị, mục, cờ, câu chẩn đoán) | Thật |
+| Writer, Critic bằng LLM | **FakeLLM** (khuôn cố định); Gemini chưa có |
+| Đồ thị LangGraph, bước bác sĩ duyệt, giao diện Gradio | Thật (lưu trạng thái trong RAM) |
+| Đọc DICOM và ẩn danh, tiền xử lý | Chưa có |
+| RAG hướng dẫn, MCP server, API, CSDL, chế độ demo tính sẵn | Chưa có |
+| Số liệu thí nghiệm | Chưa có |
 
 ## Cài đặt (WSL2 Ubuntu)
 
@@ -28,8 +45,7 @@ uv run pytest -q
 ## Chạy
 
 ```bash
-uv run python -m lungvfm.ui.app              # giao diện
-DEMO_MODE=1 uv run python -m lungvfm.ui.app  # chế độ demo (đọc kết quả tính sẵn)
+uv run python -m lungvfm.ui.app   # giao diện (chạy trên ca tổng hợp)
 ```
 
 ## Dữ liệu (không kèm trong repo)
@@ -39,5 +55,7 @@ IPF 2022. Xem `data/README.md` để tải. Tuân thủ điều khoản của t�
 
 ## Mô hình và giấy phép
 
-Ghi rõ nguồn, phiên bản và giấy phép của MedSAM2, VISTA3D (chỉ nghiên cứu), CT-CLIP, MONAI bundle, lungmask,
+Ghi rõ nguồn, phiên bản và giấy phép của MedSAM2, CT-CLIP, MONAI bundle, lungmask,
 nnU-Net trong mục này khi tích hợp.
+
+Mã nguồn: giấy phép MIT (xem [`LICENSE`](LICENSE)); mô hình và dữ liệu bên thứ ba giữ giấy phép riêng.

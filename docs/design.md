@@ -7,11 +7,11 @@
 
 - **Đề tài:** Nghiên cứu mô hình đa tác tử kết hợp Vision Foundation Models trong phân tích hình ảnh CT phổi.
 - **Bài toán:** nốt phổi (phát hiện, phân đoạn, đo) và xơ phổi (phát hiện, phân đoạn, % thể tích).
-- **VFM:** MedSAM2 (phân đoạn theo prompt hộp), CT-CLIP (zero-shot), VISTA3D (tách thùy, nếu kịp), bộ trích đặc trưng 3D + đầu dò few-shot.
+- **VFM:** MedSAM2 (phân đoạn theo prompt hộp), CT-CLIP (zero-shot), bộ trích đặc trưng 3D + đầu dò few-shot. VISTA3D (tách thùy) là hướng phát triển.
 - **Baseline:** RetinaNet 3D (MONAI bundle `lung_nodule_ct_detection`), nnU-Net v2, lungmask.
 - **Tác tử (LangGraph):** supervisor → vision_orchestrator → verifier → guideline → writer ⇄ critic → human_review.
-- **Câu hỏi nghiên cứu:** RQ1 VFM vs chuyên biệt; RQ2 hiệu quả khi ít nhãn (k=5,10); RQ3 đa tác tử vs một tác tử; RQ4 Verifier bắt lỗi.
-- **Thí nghiệm:** TN1 nốt (LIDC-IDRI), TN2 CT-CLIP (CT-RATE validation), TN3 xơ (OSIC, k=5/10), TN4 thùy (nếu kịp), TN5 kiến trúc tác tử, TN6 hiệu năng.
+- **Câu hỏi nghiên cứu:** RQ1 VFM vs chuyên biệt; RQ2 hiệu quả khi ít nhãn (k=5,10); RQ3 đa tác tử vs một tác tử (bắt lỗi cấy vào); RQ4 độ chắc chắn của Verifier có dự báo đúng/sai không (precision theo mức).
+- **Thí nghiệm:** TN1 nốt (LIDC-IDRI ngoài LUNA16), TN2 CT-CLIP (CT-RATE validation), TN3 xơ (OSIC, k=5/10), TN5 cấy lỗi vào hệ tác tử (kèm đo hiệu năng).
 - **Thời gian:** 6 tuần.
 
 # CHƯƠNG 3. PHÂN TÍCH YÊU CẦU HỆ THỐNG
@@ -113,7 +113,7 @@ flowchart TB
   SUP --> VO["vision_orchestrator"] --> VER["verifier"] --> GL[guideline] --> WR[writer] --> CR[critic]
   CR -- "có lỗi và revision < 2" --> WR
   CR -- "đạt hoặc revision = 2" --> HR["human_review (interrupt)"] --> END_((END))
-  VO -. MCP .-> MS[MedSAM2] & VI[VISTA3D] & CC[CT-CLIP] & FS["Trích đặc trưng + đầu dò few-shot"]
+  VO -. MCP .-> MS[MedSAM2] & CC[CT-CLIP] & FS["Trích đặc trưng + đầu dò few-shot"]
   VO -. MCP .-> PP["preprocess + lungmask"] & RN["RetinaNet 3D (MONAI)"] & NN["nnU-Net"]
   GL -. MCP .-> RAG[Hybrid RAG]
 ```
@@ -128,7 +128,7 @@ flowchart TB
 
 - **Số liệu chỉ đến từ công cụ.** LLM không ước lượng kích thước hay phần trăm xơ.
 
-- **Mỗi phát hiện có độ chắc chắn** do Verifier tính từ mức đồng thuận giữa các mô hình.
+- **Mỗi phát hiện có độ chắc chắn** do Verifier tính từ các nguồn đối chiếu độc lập và các kiểm tra nhất quán (mục 4.2.3).
 
 - **Bác sĩ là bước cuối bắt buộc.**
 
@@ -161,25 +161,34 @@ Khi thiếu xác suất sàng lọc (CT-CLIP không sẵn sàng hoặc lỗi), V
 
 Khi đầu vào đến từ công cụ giả lập (status = stub), Verifier vẫn chạy các quy tắc để gắn cờ nhưng ghi độ chắc chắn là “chưa đánh giá” (not_assessed), vì đồng thuận giữa các stub không phản ánh độ tin cậy.
 
+**Phân biệt kiểm nhất quán và xác minh.** MedSAM2 nhận hộp prompt từ RetinaNet, nên mask khớp với hộp chỉ cho biết MedSAM2 không lệch khỏi prompt; nó **không** xác minh rằng hộp đó là nốt thật. Vì vậy quy tắc mask–hộp là kiểm nhất quán. Nguồn đối chiếu độc lập với bộ phát hiện gồm:
+
+- **CT-CLIP:** xác suất “có nốt” ở mức cả ca (không định vị được từng nốt, đây là hạn chế).
+- **Luật HU và hình thái** tính trên mask và ảnh gốc, không dùng đầu ra của mô hình phát hiện: HU trung bình ngoài khoảng hợp lý của nốt \[-800; 400\]; thể tích quá nhỏ so với hình cầu cùng đường kính (cấu trúc dạng ống, thường là mạch máu); mask dính thành ngực trên phần lớn biên. Các luật này cài ở bước W4-1.
+
 **Bảng 4.2. Quy tắc của Verifier**
 
-| **Tình huống**                         | **Cách đo đồng thuận**                                              | **Kết luận**                                 |
-|----------------------------------------|---------------------------------------------------------------------|----------------------------------------------|
-| Nốt: mask MedSAM2 so với hộp RetinaNet | Tỉ lệ thể tích mask nằm trong hộp; đường kính từ mask so với từ hộp | Lệch \> \[30\]% → cờ “cần xem lại”           |
-| Nốt: CT-CLIP so với bộ phát hiện       | CT-CLIP xác suất thấp nhưng có nốt ≥ 6 mm, hoặc ngược lại           | Cờ “mâu thuẫn sàng lọc”                      |
-| Thùy phổi: VISTA3D so với lungmask     | Dice từng thùy                                                      | Dice \< \[0,85\] → cờ, thùy ghi “không chắc” |
-| Xơ: VFM so với baseline                | Chênh lệch phần trăm xơ; Dice giữa hai mask                         | Chênh \> \[5\] điểm % → cờ                   |
-| Xơ: CT-CLIP so với phần trăm xơ        | CT-CLIP âm tính nhưng % xơ cao, hoặc ngược lại                      | Cờ “mâu thuẫn sàng lọc”                      |
+| **Tình huống** | **Loại** | **Cách đo** | **Kết luận** |
+|---|---|---|---|
+| Hộp phát hiện không có mask | Toàn vẹn | So id hộp với id nốt | Cờ cấp ca “box_without_mask” |
+| Nốt: mask MedSAM2 so với hộp RetinaNet | Nhất quán | IoU 3D giữa bbox của mask và hộp; tỉ lệ mask ngoài hộp | IoU \< \[0,50\] hoặc ngoài hộp \> \[30\]% → cờ “mask_box_disagree” |
+| Nốt: luật HU và hình thái | Độc lập | HU trung bình, độ đặc hình dạng, tiếp xúc thành ngực | Cờ “cần xem lại” |
+| Nốt: CT-CLIP so với bộ phát hiện | Độc lập | CT-CLIP xác suất thấp nhưng có nốt ≥ 6 mm, hoặc ngược lại | Cờ “mâu thuẫn sàng lọc” |
+| Thùy phổi | Toàn vẹn | lungmask: thùy phủ \> 50% mask | Không đạt → “unknown”, cờ “lobe_uncertain” |
+| Xơ: VFM so với baseline | Độc lập | Chênh lệch phần trăm xơ; Dice giữa hai mask | Chênh \> \[5\] điểm % → cờ |
+| Xơ: CT-CLIP so với phần trăm xơ | Độc lập | CT-CLIP âm tính nhưng % xơ cao, hoặc ngược lại | Cờ “mâu thuẫn sàng lọc” |
 
-Các ngưỡng trong ngoặc vuông được chọn trên tập validation và báo cáo trong Chương 6. Giả mã tính độ chắc chắn cho một nốt:
+Các ngưỡng trong ngoặc vuông được chọn trên tập validation của TN1 và báo cáo trong Chương 6. Giả mã tính độ chắc chắn cho một nốt:
 
 > def nodule_confidence(nodule, screening, thresholds):
 >
 > flags = \[\]
 >
-> if nodule.mask_box_diameter_gap \> thresholds.diameter_gap: \# ví dụ 0.30
+> if nodule.mask_box_iou \< thresholds.min_box_iou or nodule.mask_outside_box_fraction \> thresholds.outside_box_fraction:
 >
 > flags.append('mask_box_disagree')
+>
+> flags += hu_shape_flags(nodule, thresholds)
 >
 > if nodule.diameter_mm \>= 6 and screening.p_nodule \< thresholds.clip_low:
 >
@@ -193,9 +202,11 @@ Các ngưỡng trong ngoặc vuông được chọn trên tập validation và b
 >
 > return level, flags
 
+**Đánh giá (RQ4):** trên LIDC-IDRI (TN1, tập test), báo cáo **precision theo từng mức tin cậy** (cao, trung bình, thấp): tỉ lệ phát hiện ở mức đó là đúng. Một phát hiện đúng khi ghép được với nốt chuẩn và Dice ≥ \[0,5\]. Verifier có ích khi precision giảm dần từ mức cao xuống thấp; kèm số phát hiện ở mỗi mức và khoảng tin cậy.
+
 ### 4.2.4. Guideline, Writer và Critic
 
-**Guideline** tạo truy vấn từ phát hiện (ví dụ “nốt đặc 8 mm CT sàng lọc nền”), gọi RAG và trả khuyến nghị kèm trích dẫn \[tài liệu, mục, trang\]. **Writer** soạn báo cáo theo khuôn cố định gồm Kỹ thuật, Kết quả nốt phổi, Kết quả xơ phổi, Nhận định, Khuyến nghị, Cờ không chắc chắn và Giới hạn; mọi con số được điền qua placeholder từ JSON. **Critic** gồm hai lớp: lớp 1 bằng code trích mọi con số trong báo cáo và so với JSON (sai lệch cho phép ±0,1); lớp 2 bằng LLM chấm theo danh sách tiêu chí (khuyến nghị có trích dẫn, không khẳng định chẩn đoán, có mục giới hạn). Writer được sửa tối đa hai vòng. Báo cáo không dùng dấu phân cách hàng nghìn; gặp dạng như 1.436,8 thì Critic và bước duyệt cảnh báo yêu cầu viết lại.
+**Guideline** tạo truy vấn từ phát hiện (ví dụ “nốt đặc 8 mm CT sàng lọc nền”), gọi RAG và trả khuyến nghị kèm trích dẫn \[tài liệu, mục, trang\]. **Writer** soạn báo cáo theo khuôn cố định gồm Kỹ thuật, Kết quả nốt phổi, Kết quả xơ phổi, Nhận định, Khuyến nghị, Cờ không chắc chắn và Giới hạn; mọi con số được điền qua placeholder từ JSON. **Critic** gồm hai lớp. Lớp 1 bằng code, không phụ thuộc LLM: mọi con số so với JSON (sai lệch cho phép ±0,1); mỗi dòng chỉ chứa số của đúng một nốt và có nhãn của nốt đó; đơn vị khớp loại trường (mm, mm³, HU, %); đủ bảy mục, dòng bắt buộc và cờ; không có câu khẳng định chẩn đoán (mẫu ở `configs/critic_rules.yaml`, so trên văn bản đã bỏ dấu; bỏ qua cụm phủ định/mục đích và câu có trích dẫn \[tài liệu, mục, trang\]). Lớp 2 bằng LLM chấm theo tiêu chí (khuyến nghị có trích dẫn, ngôn từ thận trọng). Với bản bác sĩ sửa, câu chẩn đoán chỉ được ghi cảnh báo; thiếu mục hoặc dòng bắt buộc thì từ chối duyệt. Bộ lọc theo mẫu không bắt được mọi cách diễn đạt. Writer được sửa tối đa hai vòng. Báo cáo không dùng dấu phân cách hàng nghìn; gặp dạng như 1.436,8 thì Critic và bước duyệt cảnh báo yêu cầu viết lại.
 
 ## 4.3. Luồng xử lý và đồ thị trạng thái
 
@@ -254,7 +265,7 @@ flowchart LR
 | screen_ct_clip          | CT-CLIP                   | Ảnh + bộ câu prompt                | Xác suất từng bất thường | Kiểm tra khi cài     |
 | detect_nodules          | RetinaNet 3D (MONAI)      | Ảnh                                | Hộp + điểm tin cậy       | Theo config bundle   |
 | segment_nodule_medsam2  | MedSAM2                   | Ảnh + hộp 2D lát giữa              | Mask 3D nốt              | Nhẹ                  |
-| segment_lobes_vfm       | VISTA3D                   | Ảnh + lớp thùy                     | Mask 5 thùy              | Có thể cần cloud     |
+| segment_lobes_vfm       | lungmask (VISTA3D: hướng phát triển) | Ảnh             | Mask 5 thùy              | Nhẹ                  |
 | segment_fibrosis_vfm    | MedSAM2 / đầu dò few-shot | Ảnh + vùng nghi ngờ hoặc đặc trưng | Mask xơ, % xơ            | Tùy phương án        |
 | segment_fibrosis_nnunet | nnU-Net                   | Ảnh                                | Mask xơ, % xơ            | Huấn luyện qua đêm   |
 | compare_findings        | Code                      | Đầu ra nhiều mô hình               | Đồng thuận, cờ           | CPU                  |
@@ -296,7 +307,9 @@ RetinaNet đề xuất các hộp 3D kèm điểm tin cậy. Với mỗi hộp, 
 >
 > {"id": 1, "box_source": "retinanet3d", "diameter_mm": 8.2,
 >
-> "volume_mm3": 289.0, "mean_hu": -35.0, "lobe": "RUL", "detector_score": 0.91}
+> "volume_mm3": 289.0, "mean_hu": -35.0, "lobe": "RUL", "detector_score": 0.91,
+>
+> "nodule_type": "solid", "mask_box_iou": 0.78}
 >
 > \],
 >
@@ -305,6 +318,8 @@ RetinaNet đề xuất các hộp 3D kèm điểm tin cậy. Với mỗi hộp, 
 > }
 >
 > Số liệu trong ví dụ chỉ minh họa định dạng. Khi mô hình chưa sẵn sàng, công cụ trả status = model_unavailable và danh sách rỗng.
+>
+> nodule_type: solid / part_solid / ground_glass / not_assessed. Khi không có bộ phân loại, ghi not_assessed (không đoán). Nhãn chuẩn lấy từ điểm texture 1–5 của LIDC-IDRI (trung vị các bác sĩ): 1–2 → ground_glass, 3 → part_solid, 4–5 → solid; ánh xạ này là quy ước của đề tài.
 >
 > status = stub chỉ dùng cho bản demo khung: công cụ suy kết quả từ đáp án đã biết của ca CT tổng hợp, không có điểm tin cậy hay xác suất; giao diện và báo cáo phải ghi “DỮ LIỆU MÔ PHỎNG”.
 
@@ -373,7 +388,7 @@ RetinaNet đề xuất các hộp 3D kèm điểm tin cậy. Với mỗi hộp, 
 | **Nhóm**          | **Công nghệ**                                                                                                  |
 |-------------------|----------------------------------------------------------------------------------------------------------------|
 | Học sâu, ảnh y tế | Python 3.11, PyTorch (CUDA 12.8), MONAI, nnU-Net v2, SimpleITK, pydicom, lungmask                              |
-| VFM               | MedSAM2, VISTA3D (MONAI bundle), CT-CLIP, \[bộ trích đặc trưng đã chọn\]                                       |
+| VFM               | MedSAM2, CT-CLIP, \[bộ trích đặc trưng đã chọn\]                                       |
 | Tác tử            | LangGraph, MCP Python SDK, Gemini API (Google AI Studio)                                                       |
 | RAG               | Qdrant, bge-m3, bge-reranker-v2-m3, rank-bm25                                                                  |
 | Hệ thống          | FastAPI, Gradio, SQLite                                                                                        |
@@ -387,7 +402,7 @@ Hệ thống được phát triển trên máy cá nhân và triển khai linh h
 | **Môi trường**     | **Cấu hình**                                                             | **Vai trò**                                                                       |
 |--------------------|--------------------------------------------------------------------------|-----------------------------------------------------------------------------------|
 | Máy phát triển     | WSL2 Ubuntu, RTX 5060 8 GB, RAM 32 GB                                    | Viết mã, gỡ lỗi, chạy MedSAM2 và RetinaNet, huấn luyện nnU-Net và đầu dò few-shot |
-| GPU cloud (RunPod) | Mẫu PyTorch 2.8 CUDA 12.8; RTX A5000 24 GB hoặc A40 48 GB; ổ lưu trữ bền | Chạy CT-CLIP, VISTA3D trên nhiều ca; máy chạy demo khi thuyết trình               |
+| GPU cloud (RunPod) | Mẫu PyTorch 2.8 CUDA 12.8; RTX A5000 24 GB hoặc A40 48 GB; ổ lưu trữ bền | Chạy CT-CLIP trên nhiều ca; máy chạy demo khi thuyết trình               |
 | Laptop trình diễn  | RTX 3050 6 GB, RAM 16 GB                                                 | Mở giao diện từ cloud; chế độ demo và video dự phòng                              |
 
 Hệ thống được đóng gói bằng Docker: ảnh chứa mã nguồn và thư viện, không chứa dữ liệu, trọng số hay khóa API. Dữ liệu và trọng số được gắn từ ổ lưu trữ bền. Giao diện Gradio trên cloud bật đăng nhập bằng tài khoản và mật khẩu đọc từ biến môi trường. Máy cloud chỉ được bật khi chạy thí nghiệm hoặc trình diễn và được tắt ngay sau đó.
@@ -413,31 +428,35 @@ Hệ thống được đóng gói bằng Docker: ảnh chứa mã nguồn và th
 | **Bộ dữ liệu**       | **Nội dung**                             | **Số ca dùng**           | **Dùng cho**                 |
 |----------------------|------------------------------------------|--------------------------|------------------------------|
 | LUNA16               | 888 ca CT, vị trí và đường kính nốt      | subset0 (~89 ca)         | Kiểm tra pipeline, RetinaNet |
-| LIDC-IDRI            | 1.018 ca CT, đường viền nốt của 4 bác sĩ | \[50\] ca có nốt         | TN1 phân đoạn và đo nốt      |
+| LIDC-IDRI            | 1.018 ca CT, đường viền nốt của 4 bác sĩ | ~130 ca ngoài LUNA16     | TN1 phân đoạn và đo nốt      |
 | CT-RATE (validation) | CT ngực kèm 18 nhãn bất thường           | \[~200\] ca              | TN2 sàng lọc zero-shot       |
-| OSIC                 | CT bệnh nhân xơ phổi kèm FVC             | \[25–30\] ca tự gán nhãn | TN3 phân đoạn xơ             |
-| Bộ đầu–cuối          | Lấy từ LIDC và CT-RATE                   | \[20–30\] ca             | TN5 kiến trúc tác tử         |
+| OSIC                 | CT bệnh nhân xơ phổi kèm FVC             | 20 ca tự gán nhãn        | TN3 phân đoạn xơ             |
+| Bộ đầu–cuối          | Lấy từ LIDC (ngoài LUNA16) và CT-RATE    | \[20–30\] ca             | TN5 cấy lỗi                  |
 | Hướng dẫn            | PDF Lung-RADS, Fleischner, IPF           | 3 tài liệu               | RAG                          |
 
 > Tránh rò rỉ dữ liệu: RetinaNet (MONAI) đã huấn luyện trên LUNA16 nên không đánh giá trên LUNA16; CT-CLIP huấn luyện trên tập train của CT-RATE nên chỉ dùng tập validation; các ca dùng huấn luyện đầu dò few-shot và nnU-Net không nằm trong tập test.
 
 ## 5.2. Gán nhãn xơ phổi
 
-1.  Chọn 25–30 ca OSIC có lát mỏng và phủ đủ phổi.
+1.  Chọn 20 ca OSIC có lát mỏng và phủ đủ phổi.
 
-2.  Tạo mask nháp bằng ngưỡng HU trong vùng phổi hoặc bằng MedSAM2.
+2.  VFM gán nhãn trước (MedSAM2 với hộp từ ngưỡng HU trong vùng phổi).
 
-3.  Sửa tay trong 3D Slicer trên 10–15 lát cách đều mỗi ca; quy ước hai lớp (xơ / không xơ), tách lớp chi tiết nếu kịp.
+3.  Chỉnh tay trong 3D Slicer trên 10–15 lát cách đều mỗi ca; quy ước hai lớp (xơ / không xơ).
 
 4.  Ghi tiến độ và người gán vào tệp theo dõi; nếu có bác sĩ hoặc sinh viên y, nhờ kiểm tra lại một phần.
 
+> Hạn chế: nhãn chuẩn xuất phát từ mask của VFM nên có thể thiên lệch về phía phương án VFM khi so với nnU-Net. Ghi rõ trong báo cáo; với tập test, rà toàn bộ biên mask chứ không chỉ sửa lỗi lớn.
+
 ## 5.3. Tiền xử lý và chia dữ liệu
 
-- Resample theo yêu cầu từng mô hình (1 mm cho baseline; theo cấu hình bundle cho VISTA3D; theo hướng dẫn của CT-CLIP và MedSAM2).
+- Resample theo yêu cầu từng mô hình (1 mm cho baseline; theo hướng dẫn của CT-CLIP và MedSAM2).
 
 - Chia theo bệnh nhân; lưu danh sách vào configs/splits/ với seed cố định.
 
-- TN3: 10 ca làm nhóm huấn luyện (lấy ngẫu nhiên 5 hoặc 10), 15–20 ca làm tập test; lặp 3 lần với seed khác nhau.
+- TN1: chia theo bệnh nhân ~30 ca validation (chọn ngưỡng Verifier) và ~100 ca test.
+
+- TN3: 20 ca, chia 10 huấn luyện / 10 test.
 
 ## 5.4. Cấu hình so sánh
 
@@ -446,22 +465,24 @@ Hệ thống được đóng gói bằng Docker: ảnh chứa mã nguồn và th
 | **Ký hiệu**    | **Mô tả**                                                                     |
 |----------------|-------------------------------------------------------------------------------|
 | S (Specialist) | Chỉ mô hình chuyên biệt: lungmask, RetinaNet, nnU-Net                         |
-| F (Foundation) | Chỉ VFM: VISTA3D, MedSAM2 (với hộp từ bộ phát hiện), CT-CLIP, đầu dò few-shot |
+| F (Foundation) | Chỉ VFM: MedSAM2 (với hộp từ bộ phát hiện), CT-CLIP, đầu dò few-shot         |
 | S+F            | Kết hợp, Verifier hợp nhất                                                    |
 | A1             | Một tác tử LLM có toàn bộ công cụ                                             |
 | AM             | Đa tác tử đầy đủ (sáu tác tử)                                                 |
 | AM−V, AM−C     | Đa tác tử bỏ Verifier, bỏ Critic (nghiên cứu cắt bỏ)                          |
 
+TN1–TN3 so sánh theo trục mô hình (S, F); TN5 so sánh theo trục tác tử (A1, AM, AM−V, AM−C).
+
 ## 5.5. Thiết kế các thí nghiệm
 
-| **TN** | **Nội dung**                                                       | **Chỉ số**                                                   | **RQ**   |
-|--------|--------------------------------------------------------------------|--------------------------------------------------------------|----------|
-| TN1    | Nốt phổi: RetinaNet + MedSAM2 so với hộp RetinaNet, trên LIDC-IDRI | Dice; sai số đường kính (mm); FROC kiểm tra pipeline         | RQ1      |
-| TN2    | Sàng lọc zero-shot bằng CT-CLIP                                    | AUC, độ nhạy, độ đặc hiệu                                    | RQ1      |
-| TN3    | Xơ phổi: phương án A, B so với nnU-Net ở k = 5, 10                 | Dice, sai số % xơ                                            | RQ2      |
-| TN4    | Tách thùy: VISTA3D so với lungmask (nếu kịp)                       | Dice từng thùy, thời gian, VRAM                              | RQ1      |
-| TN5    | S, F, S+F × A1, AM, AM−V, AM−C                                     | Số liệu khớp, khuyến nghị đúng, cờ bắt đúng lỗi, cờ báo nhầm | RQ3, RQ4 |
-| TN6    | Hiệu năng vận hành                                                 | Thời gian mỗi ca, VRAM tối đa, token                         | —        |
+| **TN** | **Nội dung** | **Chỉ số** | **RQ** |
+|---|---|---|---|
+| TN1 | Nốt phổi trên LIDC-IDRI ngoài LUNA16: MedSAM2, hộp RetinaNet, ngưỡng HU + vùng liên thông | Dice; sai số đường kính (mm); precision theo mức tin cậy | RQ1, RQ4 |
+| TN2 | Sàng lọc zero-shot bằng CT-CLIP | AUC, độ nhạy, độ đặc hiệu | RQ1 |
+| TN3 | Xơ phổi: phương án A, B (k = 5, 10) so với nnU-Net (k = 10) | Dice, sai số % xơ | RQ2 |
+| TN5 | Cấy lỗi vào A1, AM, AM−V, AM−C; đo hiệu năng trong cùng lần chạy | Tỉ lệ bắt lỗi theo loại, tỉ lệ báo nhầm, thời gian, VRAM, token | RQ3 |
+
+TN4 (tách thùy bằng VISTA3D) đã bỏ, chuyển thành hướng phát triển; TN6 gộp vào TN5. Số thứ tự TN giữ nguyên.
 
 ## 5.6. Thiết kế prompt
 
@@ -475,13 +496,21 @@ Hệ thống được đóng gói bằng Docker: ảnh chứa mã nguồn và th
 
 ### TN1. Phân đoạn và đo nốt phổi
 
-1.  Chọn 50 ca LIDC-IDRI có nốt từ 3 mm trở lên, ưu tiên các ca nằm ngoài LUNA16; lấy đường viền đồng thuận của ít nhất 3 trong 4 bác sĩ làm chuẩn (đọc bằng pylidc).
+1.  **Bắt buộc loại 888 ca LUNA16** (so SeriesInstanceUID; loại theo bệnh nhân) vì RetinaNet đã huấn luyện trên đó. Dùng ~130 ca LIDC-IDRI còn lại, chỉ tính nốt từ 3 mm; đường viền đồng thuận ≥ 3/4 bác sĩ làm chuẩn (pylidc). Số ca thực có nốt đủ điều kiện ghi trong kết quả.
 
-2.  Chạy RetinaNet lấy hộp; ghép hộp với nốt chuẩn theo khoảng cách tâm.
+2.  Chia theo bệnh nhân ~30 validation / ~100 test, seed cố định, lưu configs/splits/. Ngưỡng Verifier chỉ chọn trên validation.
 
-3.  Với mỗi nốt được ghép, chạy MedSAM2 với hộp tương ứng; tính Dice giữa mask và đường viền chuẩn.
+3.  Chạy RetinaNet lấy hộp; ghép hộp với nốt chuẩn theo khoảng cách tâm; chạy MedSAM2 với từng hộp.
 
-4.  Tính sai số tuyệt đối của đường kính trung bình theo mm cho hai cách: từ hộp RetinaNet và từ mask MedSAM2.
+4.  Baseline phân đoạn: ngưỡng HU + vùng liên thông lớn nhất trong cùng hộp. Nếu MedSAM2 không hơn baseline này thì VFM không đem lại lợi ích cho bước phân đoạn.
+
+5.  Trần tham chiếu: độ đồng thuận giữa 4 bác sĩ (Dice từng cặp, chênh lệch đường kính).
+
+6.  Tính Dice và sai số tuyệt đối đường kính trung bình (mm) cho hộp RetinaNet, ngưỡng HU và MedSAM2; precision theo mức tin cậy (mục 4.2.3).
+
+> Hạn chế: LUNA16 loại các ca có lát dày hơn 2,5 mm, nên phần LIDC còn lại thiên về ca lát dày; kết quả không đại diện cho CT lát mỏng.
+>
+> TODO: kiểm Supplementary Table 1 của MedSAM2 (arXiv 2504.03600) xem mô hình có huấn luyện trên LIDC-IDRI không. Nếu có, TN1 không còn là đánh giá độc lập cho MedSAM2 và phải ghi rõ.
 
 ### TN2. Sàng lọc zero-shot
 
@@ -493,42 +522,39 @@ Hệ thống được đóng gói bằng Docker: ảnh chứa mã nguồn và th
 
 ### TN3. Phân đoạn xơ phổi theo số nhãn
 
-1.  Chia 25–30 ca OSIC đã gán nhãn thành nhóm huấn luyện 10 ca và tập test 15–20 ca theo bệnh nhân.
+1.  Chia 20 ca OSIC đã gán nhãn thành 10 ca huấn luyện và 10 ca test theo bệnh nhân.
 
-2.  Với k = 5 và k = 10, lấy ngẫu nhiên k ca từ nhóm huấn luyện; huấn luyện đầu dò few-shot và nnU-Net trên đúng k ca đó; lặp 3 lần với seed khác nhau.
+2.  Đầu dò few-shot: k = 5 và k = 10, lặp 3 seed (k = 5 lấy ngẫu nhiên từ nhóm huấn luyện).
 
-3.  Chạy phương án zero-shot trên tập test (không dùng nhãn huấn luyện).
+3.  nnU-Net: chỉ k = 10, 3 seed, 100 epoch.
 
-4.  Báo cáo Dice và sai số phần trăm xơ trên tập test dưới dạng trung bình ± độ lệch chuẩn.
+4.  Chạy phương án zero-shot trên tập test (không dùng nhãn huấn luyện).
 
-### TN4. Tách thùy phổi (nếu kịp)
+5.  Báo cáo Dice và sai số phần trăm xơ dạng trung bình ± độ lệch chuẩn. Với 10 ca test, chỉ nêu xu hướng, không kết luận ý nghĩa thống kê.
 
-Chạy VISTA3D và lungmask trên 20 ca; do không có nhãn thùy chuẩn, báo cáo mức đồng thuận (Dice) giữa hai mô hình, kèm kiểm tra bằng mắt một số ca, thời gian và VRAM.
+### TN5. Kiến trúc tác tử: cấy lỗi và hiệu năng
 
-### TN5. Kiến trúc tác tử
+1.  Dùng 20–30 ca đầu–cuối. Mỗi ca chạy một lần sạch và một lần cho mỗi loại lỗi cấy.
 
-1.  Dùng 20–30 ca đầu–cuối có thông tin chuẩn từ nhãn LIDC-IDRI và CT-RATE; với mỗi ca viết sẵn danh sách phát hiện chuẩn và khuyến nghị kỳ vọng theo hướng dẫn.
+2.  Loại lỗi cấy, do code chèn với seed cố định: (a) số sai trong bản nháp (đổi giá trị, tráo số giữa hai nốt, sai đơn vị); (b) bỏ sót một nốt giữa bước phát hiện và phân đoạn; (c) xóa một mục bắt buộc.
 
-2.  Chạy các cấu hình S, F, S+F với A1, AM, AM−V, AM−C.
+3.  Cấu hình: A1, AM, AM−V, AM−C. A1 cũng viết số qua placeholder, để khác biệt đến từ kiến trúc chứ không từ cách điền số.
 
-3.  Tính tỉ lệ số liệu trong báo cáo khớp đầu ra công cụ (tự động), tỉ lệ khuyến nghị đúng (LLM chấm theo tiêu chí, kiểm tra lại thủ công một phần).
+4.  Một lỗi được tính là bắt được khi trước bước bác sĩ duyệt có cờ hoặc lỗi Critic chỉ đúng lỗi đó, hoặc bản nháp cuối không còn lỗi. Báo cáo tỉ lệ bắt theo loại lỗi và tỉ lệ báo nhầm trên lần chạy sạch.
 
-4.  Với Verifier: một ca được coi là có lỗi khi mô hình sai so với chuẩn; tính tỉ lệ ca lỗi được gắn cờ và tỉ lệ ca đúng bị gắn cờ nhầm.
+5.  Hiệu năng (TN6 cũ): ghi thời gian từng bước, VRAM tối đa (torch.cuda.max_memory_allocated) và token LLM từ agent_traces; trung vị và khoảng tứ phân vị.
 
-### TN6. Hiệu năng vận hành
-
-Ghi thời gian từng bước, VRAM tối đa (torch.cuda.max_memory_allocated) và số token LLM cho mỗi ca từ nhật ký agent_traces; báo cáo trung vị và khoảng tứ phân vị trên GPU 8 GB và GPU cloud.
-
+> Hạn chế: lỗi cấy là lỗi do người thiết kế nghĩ ra, không đại diện cho phân phối lỗi thật của LLM. Kiểm tra bằng code bắt được đúng những loại nó được viết để bắt, nên phải phân tích thêm lỗi thật từ các lần chạy sạch.
 
 # PHỤ LỤC A. KẾ HOẠCH THỰC HIỆN 6 TUẦN
 
 | **Tuần** | **Công việc**                                                                                                                    | **Sản phẩm**                         |
 |----------|----------------------------------------------------------------------------------------------------------------------------------|--------------------------------------|
-| 1        | Khởi tạo repo; tải LUNA16 subset0, 50 ca LIDC-IDRI; đăng ký CT-RATE, OSIC; tiền xử lý; tích hợp RetinaNet; RAG với PDF hướng dẫn | Pipeline nền tảng, baseline nốt, RAG |
-| 2        | Tích hợp MedSAM2 (TN1); CT-CLIP trên tập con CT-RATE validation (TN2)                                                            | TN1, TN2                             |
-| 3        | Gán nhãn 25–30 ca OSIC; phương án A, B và nnU-Net ở k = 5, 10                                                                    | TN3                                  |
+| 1        | Khởi tạo repo; tải LUNA16 subset0, ~130 ca LIDC-IDRI ngoài LUNA16; đăng ký CT-RATE, OSIC; tiền xử lý; tích hợp RetinaNet; RAG với PDF hướng dẫn | Pipeline nền tảng, baseline nốt, RAG |
+| 2        | Tích hợp MedSAM2 (TN1, baseline ngưỡng HU); CT-CLIP trên tập con CT-RATE validation (TN2)                                       | TN1, TN2                             |
+| 3        | VFM gán nhãn trước rồi chỉnh tay 20 ca OSIC; phương án A, B (k = 5, 10) và nnU-Net (k = 10)                                     | TN3                                  |
 | 4        | Đồ thị đa tác tử: Supervisor, Vision Orchestrator, Verifier, Guideline, Writer, Critic; Gemini; giao diện Gradio; chế độ demo    | Hệ thống đầu–cuối                    |
-| 5        | Docker và chạy trên cloud; TN5, TN6, TN4 nếu kịp; phân tích lỗi                                                                  | Bảng 6.1–6.5                         |
+| 5        | Docker và chạy trên cloud; TN5 (cấy lỗi, đo hiệu năng); phân tích lỗi                                                           | Bảng kết quả TN5                     |
 | 6        | Hoàn thiện báo cáo, slide, video demo; kiểm tra trên laptop                                                                      | Sản phẩm nộp                         |
 
 ## Rủi ro và phương án dự phòng
@@ -539,8 +565,12 @@ Ghi thời gian từng bước, VRAM tối đa (torch.cuda.max_memory_allocated)
 | CT-RATE quá lớn                    | Chỉ tải tập con validation, ghi rõ số ca                                       |
 | VFM zero-shot kém với xơ phổi      | Phân tích nguyên nhân như một kết quả, tập trung phương án few-shot            |
 | Xung đột thư viện giữa các VFM     | Mỗi VFM một môi trường, chạy như MCP server riêng                              |
-| Chậm gán nhãn                      | Giữ hai lớp, chỉ k = 5                                                         |
+| Chậm gán nhãn                      | Giữ hai lớp; giảm số lát chỉnh tay ở nhóm huấn luyện, giữ kỹ tập test         |
 | Mạng hoặc cloud lỗi khi trình diễn | Chế độ demo trên laptop và video quay sẵn                                      |
+
+## Hướng phát triển
+
+- Tách thùy bằng VISTA3D và so với lungmask (TN4 cũ); thêm quy tắc Verifier về đồng thuận thùy.
 
 # PHỤ LỤC B. CẤU TRÚC MÃ NGUỒN
 
@@ -574,7 +604,7 @@ Ghi thời gian từng bước, VRAM tối đa (torch.cuda.max_memory_allocated)
 >
 > │ └── ui/ \# Gradio, chế độ demo
 >
-> ├── eval/ \# TN1–TN6, results/
+> ├── eval/ \# TN1, TN2, TN3, TN5, results/
 >
 > ├── scripts/ \# check_gpu, export_demo, train\_\*
 >

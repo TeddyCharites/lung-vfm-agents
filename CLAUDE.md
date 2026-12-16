@@ -37,8 +37,8 @@ sửa `docs/design.md`.
 
 - Suy luận 3D: batch 1, `torch.autocast` (AMP), cửa sổ trượt theo config của từng mô hình; hết bộ nhớ thì giảm
   `roi_size` / `sw_batch_size`. Gọi `torch.cuda.empty_cache()` giữa các mô hình.
-- Mỗi lần chạy mô hình ghi `torch.cuda.max_memory_allocated()` vào kết quả (phục vụ TN6).
-- VISTA3D và CT-CLIP có thể không vừa 8 GB: hỗ trợ chạy trên cloud bằng cùng code (đọc `DEVICE`, đường dẫn từ
+- Mỗi lần chạy mô hình ghi `torch.cuda.max_memory_allocated()` vào kết quả (phục vụ phần hiệu năng của TN5).
+- CT-CLIP có thể không vừa 8 GB: hỗ trợ chạy trên cloud bằng cùng code (đọc `DEVICE`, đường dẫn từ
   `.env`).
 - Không chạy LLM cục bộ cùng lúc với mô hình 3D.
 
@@ -48,7 +48,7 @@ sửa `docs/design.md`.
 ui (Gradio, DEMO_MODE) -> api (FastAPI) -> agents (LangGraph)
 supervisor -> vision_orchestrator -> verifier -> guideline -> writer <-> critic -> human_review (interrupt)
 công cụ (MCP): preprocess_ct | screen_ct_clip | detect_nodules | segment_nodule_medsam2 |
-               segment_lobes_vfm | segment_fibrosis_vfm | segment_fibrosis_nnunet | compare_findings | search_guidelines
+               segment_lobes_vfm (lungmask) | segment_fibrosis_vfm | segment_fibrosis_nnunet | compare_findings | search_guidelines
 dữ liệu: SQLite (kết quả, báo cáo, trace) | thư mục storage (NIfTI, mask) | Qdrant local (vector)
 ```
 
@@ -102,7 +102,7 @@ uv sync                                   # cài thư viện
 uv run python scripts/check_gpu.py        # kiểm tra GPU
 uv run pytest -q                          # test
 uv run ruff check . --fix                 # lint
-uv run python -m lungvfm.ui.app           # giao diện (DEMO_MODE=1 để chạy chế độ demo)
+uv run python -m lungvfm.ui.app           # giao diện (chế độ demo: chưa có, làm ở W4-3)
 uv run uvicorn lungvfm.api.main:app --reload
 ```
 (Cập nhật khi lệnh thực tế thay đổi.)
@@ -122,9 +122,8 @@ uv run uvicorn lungvfm.api.main:app --reload
 - [ ] W4-1 Schema, MCP server, Verifier
 - [ ] W4-2 Đồ thị đa tác tử + Gemini
 - [ ] W4-3 API + Gradio + chế độ demo
-- [ ] W5-1 VISTA3D + TN4 (nếu kịp)
 - [ ] W5-2 Docker + cloud
-- [ ] W5-3 TN5, TN6, phân tích lỗi
+- [ ] W5-3 TN5 (cấy lỗi, hiệu năng), phân tích lỗi
 - [ ] W6-1 Gói demo cho laptop
 - [ ] W6-2 Hình, bảng cho báo cáo
 - [ ] W6-3 Kiểm tra cuối
@@ -143,3 +142,6 @@ uv run uvicorn lungvfm.api.main:app --reload
 - 2026-12-16 (sau W1-D): đã sửa 3 lỗi còn mở sau review (kiểm số, dấu phân cách hàng nghìn, stub ca có xơ). Critic coi mọi cụm chữ số là số đo, trừ mã ca, `nodule_N`, `mm3`, `2D/3D` và tên mô hình.
 - Việc để lại cho W4-3: từ chối duyệt chỉ nằm ở `CaseRunner.review`; API phải đi qua hàm này.
 - Việc để lại cho W5-2: trước khi đưa ca thật lên cloud, thu hẹp `allowed_paths` về `STORAGE_DIR/demo`.
+- 2026-12-16 (đổi phương pháp): khớp mask–hộp chỉ là kiểm nhất quán; nguồn độc lập là CT-CLIP và luật HU/hình thái; RQ4 đo precision theo mức tin cậy trên LIDC. TN5 là thí nghiệm cấy lỗi (A1 cũng dùng placeholder), gồm cả đo hiệu năng (TN6 cũ).
+- 2026-12-16 (đổi phương pháp): TN1 bắt buộc loại LUNA16 (~130 ca còn lại, ~30 validation / ~100 test), thêm baseline ngưỡng HU và trần đồng thuận 4 bác sĩ. TN3 còn 20 ca (10/10), nnU-Net chỉ k=10, 3 seed, 100 epoch. Bỏ TN4/VISTA3D (hướng phát triển); thùy lấy từ lungmask. Tên công cụ `segment_lobes_vfm` giữ nguyên tới W1-2.
+- Việc để lại cho W2-1: kiểm Supplementary Table 1 của MedSAM2 (arXiv 2504.03600) về LIDC; thêm `nodule_type` vào schema.

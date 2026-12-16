@@ -1,0 +1,31 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      DEVICE: cpu
+      LLM_MODE: fake
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - name: Install locked dependencies with CPU-only PyTorch
+        run: |
+          uv venv --python 3.11
+          uv pip install torch==2.8.0 torchvision==0.23.0 \
+            --index-url https://download.pytorch.org/whl/cpu
+          # uv.lock pins the CUDA wheels: take every other pin from it
+          uv export --frozen --no-hashes --no-emit-project \
+            | grep -vE '^(torch|torchvision|nvidia-[a-z0-9-]+)==' > requirements-ci.txt
+          uv pip install -r requirements-ci.txt
+          uv pip install --no-deps -e .
+      - run: .venv/bin/ruff check .
+      - run: .venv/bin/pytest -q
