@@ -1,0 +1,16 @@
+# Critic layer 1: sentences that assert a diagnosis. Version 1.
+# Python regexes matched against normalised text: lowercase, no Vietnamese diacritics,
+# no markdown emphasis, single spaces. Bare words such as "ung thu" do not belong here:
+# hedged sentences use them.
+
+# Removed from a sentence before matching: negated or purpose phrases
+claim_hedges:
+  - '\b(khong|chua|de|truoc khi)( (the|duoc|du|co so|dung|de|nen|phai))* (chan doan|khang dinh|chac chan)\b'
+
+forbidden_claims:
+  # "bi" also spells "bi" (retention) without diacritics, so a disease word must follow
+  - '\b(benh nhan|nguoi benh)( nay)?( da)? (bi|mac) (ung thu|u\b|khoi u|ac tinh|benh|viem|xo\b|lao\b|di can)'
+  - '\bduoc chan doan( (bi|mac))? (ung thu|u\b|ac tinh)'
+  - '\bchan doan( xac dinh)?( la\b| ?:)'
+  - '\bkhang dinh( la)? (u )?(ac tinh|ung thu)\b'
+  - '\bchac chan( la)? (u )?(ac tinh|ung thu)\b'

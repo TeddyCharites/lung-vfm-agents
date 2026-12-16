@@ -5,9 +5,12 @@ from pathlib import Path
 
 from langgraph.types import interrupt
 
-from lungvfm.agents.llm import LLMClient
+from lungvfm.agents.llm import LLMClient, parse_json_list
 from lungvfm.agents.report import (
     check_numbers,
+    check_placement,
+    check_required,
+    forbidden_claims,
     missing_flags,
     render,
     thousands_separated,
@@ -18,12 +21,13 @@ from lungvfm.config import Settings
 from lungvfm.schemas import (
     CtClipZeroShotResult,
     DraftReport,
+    NoduleDetectResult,
     NoduleSegmentResult,
     ReviewDecision,
 )
 from lungvfm.tool_io import GuidelineQuery, NoduleSegmentInput, ToolInput
 from lungvfm.tools import TOOL_REGISTRY, run_tool
-from lungvfm.verify.rules import compare_findings
+from lungvfm.verify.rules import boxes_without_mask, compare_findings
 
 MAX_REVISIONS = 2
 
@@ -35,7 +39,17 @@ def report_context(state: CaseState) -> dict:
     context["fibrosis"] = {"percent": fibrosis["fibrosis_percent"]}
     # Without a segmentation result the count is unknown, not zero
     segmented = state["model_outputs"]["segment_nodule_medsam2"]["status"] in ("ok", "stub")
-    context["summary"] = {"nodule_count": len(state["findings"]) if segmented else None}
+    outputs = state["model_outputs"]
+    detection = NoduleDetectResult(**outputs["detect_nodules"])
+    segmentation = NoduleSegmentResult(**outputs["segment_nodule_medsam2"])
+    detected = detection.has_result
+    context["summary"] = {
+        "nodule_count": len(state["findings"]) if segmented else None,
+        "detected_count": len(detection.boxes) if detected else None,
+        "boxes_without_mask": (
+            len(boxes_without_mask(detection, segmentation)) if detected else None
+        ),
+    }
     return context
 
 
@@ -46,6 +60,9 @@ class Agents:
 
     def case_dir(self, study_id: str) -> Path:
         return self.settings.storage_dir / "cases" / study_id
+
+    def _claims(self, text: str) -> list[str]:
+        return forbidden_claims(text, self.settings.forbidden_claims, self.settings.claim_hedges)
 
     def supervisor(self, state: CaseState) -> dict:
         task = state.get("task", "full_read")
@@ -104,6 +121,7 @@ class Agents:
     def verifier(self, state: CaseState) -> dict:
         outputs = state["model_outputs"]
         findings, flags, warnings = compare_findings(
+            NoduleDetectResult(**outputs["detect_nodules"]),
             NoduleSegmentResult(**outputs["segment_nodule_medsam2"]),
             CtClipZeroShotResult(**outputs["screen_ct_clip"]),
             self.settings.verifier,
@@ -137,6 +155,7 @@ class Agents:
                 "simulated": simulated,
                 "finding_ids": [f["id"] for f in state["findings"]],
                 "nodules_available": outputs["segment_nodule_medsam2"]["status"] in ("ok", "stub"),
+                "detected_available": outputs["detect_nodules"]["status"] in ("ok", "stub"),
                 "fibrosis_available": outputs["segment_fibrosis_vfm"]["status"] in ("ok", "stub"),
                 "flags": state["uncertainty_flags"],
                 "guideline_hits": state["guideline_hits"],
@@ -155,7 +174,14 @@ class Agents:
 
     def critic(self, state: CaseState) -> dict:
         draft = state["draft_report"]
+        # Hard rules run in code, so they hold whatever the LLM answers
         issues = check_numbers(draft["template"], report_context(state))
+        issues += check_placement(draft["template"])
+        issues += check_required(draft["text"], state["uncertainty_flags"], draft["simulated"])
+        issues += [
+            f"Khẳng định chẩn đoán không được phép: {sentence}"
+            for sentence in self._claims(draft["text"])
+        ]
         answer = self.llm.generate(
             "critic",
             {
@@ -164,7 +190,7 @@ class Agents:
                 "simulated": draft["simulated"],
             },
         )
-        issues += json.loads(answer)
+        issues += parse_json_list(answer)
         update = {"critic_issues": issues}
         if not issues or state["revision_count"] >= MAX_REVISIONS:
             update["status"] = "awaiting_review"
@@ -183,6 +209,8 @@ class Agents:
             "final_text": final_text,
             "unsupported_numbers": edited_numbers,
             "thousands_separated": thousands_separated(final_text),
+            # A doctor may state a diagnosis; it is recorded, never blocked
+            "forbidden_claims": self._claims(final_text),
             # A doctor may drop a flag, but the record keeps which ones
             "missing_flags": missing_flags(final_text, state["uncertainty_flags"]),
         }

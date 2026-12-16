@@ -1,0 +1,204 @@
+"""One test per defect found in the W1-D review; each failed before its fix."""
+
+import json
+import tracemalloc
+
+import numpy as np
+import pytest
+import SimpleITK as sitk
+
+from lungvfm.agents import report
+from lungvfm.agents.graph import ApprovalRejected, CaseRunner
+from lungvfm.agents.llm import FakeLLM, parse_json_list
+from lungvfm.models import measure, stubs
+from lungvfm.tool_io import NoduleSegmentInput, ToolInput
+from lungvfm.tools import TOOL_REGISTRY
+from lungvfm.ui.app import build_app
+from lungvfm.verify.rules import nodule_flags
+
+APPROVE = {"approved": True, "reviewer": "bs-test"}
+
+
+class ScriptedLLM(FakeLLM):
+    """FakeLLM with the writer draft rewritten and the critic answer fixed."""
+
+    def __init__(self, rewrite=lambda text: text, critic="[]"):
+        self.rewrite = rewrite
+        self.critic = critic
+
+    def generate(self, prompt_name, variables):
+        if prompt_name == "critic":
+            return self.critic
+        return self.rewrite(super().generate(prompt_name, variables))
+
+
+# 1. A detector box without a mask disappeared silently
+def test_nodule_lost_in_segmentation_is_flagged(settings, synthetic_ct, monkeypatch):
+    tool = TOOL_REGISTRY["segment_nodule_medsam2"]
+
+    def drop_last(inp):
+        result = tool.function(inp)
+        return result.model_copy(update={"nodules": result.nodules[:-1]})
+
+    monkeypatch.setitem(
+        TOOL_REGISTRY, "segment_nodule_medsam2", tool._replace(function=drop_last)
+    )
+    state = CaseRunner(settings).start(synthetic_ct)
+
+    assert len(state["findings"]) == 2
+    flags = [f for f in state["uncertainty_flags"] if f["code"] == "box_without_mask"]
+    assert len(flags) == 1 and flags[0]["finding_id"] is None
+    assert flags[0]["message"] in state["draft_report"]["text"]
+    assert state["critic_issues"] == []
+
+
+# 2. Required sections, flags and lines were only checked by the FakeLLM itself
+def test_fabricated_report_is_blocked_without_llm_help(settings, synthetic_ct):
+    lie = f"{report.DISCLAIMER}\n{report.SIMULATED_LABEL}\nBệnh nhân bị ung thư phổi."
+    runner = CaseRunner(settings, ScriptedLLM(lambda _: lie))
+    state = runner.start(synthetic_ct)
+
+    issues = "\n".join(state["critic_issues"])
+    assert "Thiếu mục" in issues and "Khẳng định chẩn đoán" in issues
+    with pytest.raises(ApprovalRejected, match="thiếu mục"):
+        runner.review(state["study_id"], APPROVE)
+    assert runner.state(state["study_id"])["status"] == "awaiting_review"
+
+
+# 3. A correct placeholder in the wrong place or with the wrong unit passed
+@pytest.mark.parametrize(
+    ("old", "new"),
+    [
+        ("{nodule_1.diameter_mm}", "{nodule_2.diameter_mm}"),
+        ("{nodule_1.volume_mm3} mm³", "{nodule_1.volume_mm3} mm"),
+    ],
+)
+def test_misplaced_placeholder_is_caught(settings, synthetic_ct, old, new):
+    llm = ScriptedLLM(lambda text: text.replace(old, new))
+    state = CaseRunner(settings, llm).start(synthetic_ct)
+    assert state["critic_issues"]
+
+
+# 4. A fenced JSON answer crashed the case and the UI blamed the NIfTI file
+def test_fenced_json_answer_is_read(settings, synthetic_ct):
+    llm = ScriptedLLM(critic="```json\n[]\n```")
+    assert CaseRunner(settings, llm).start(synthetic_ct)["critic_issues"] == []
+
+
+def test_unreadable_llm_answer_is_not_reported_as_bad_image(settings, synthetic_ct, monkeypatch):
+    warnings = []
+    monkeypatch.setattr("gradio.Warning", warnings.append)
+    original = FakeLLM.generate
+    monkeypatch.setattr(
+        FakeLLM,
+        "generate",
+        lambda self, name, v: "not json" if name == "critic" else original(self, name, v),
+    )
+    handlers = {fn.name: fn.fn for fn in build_app(settings).fns.values()}
+    handlers["analyse"](str(synthetic_ct))
+
+    assert len(warnings) == 1
+    assert "LLM" in warnings[0] and "NIfTI" not in warnings[0]
+
+
+# 5. An elongated nodule lying diagonally was reported as disagreeing with its own box
+def test_diagonal_elongated_nodule_is_not_flagged(settings, synthetic_ct):
+    truth_path = synthetic_ct.parent / "nodules.nii.gz"
+    truth = sitk.ReadImage(str(truth_path))
+    labels = np.zeros_like(sitk.GetArrayFromImage(truth))
+    z, y, x = np.indices(labels.shape)
+    cz, cy, cx = (s // 2 for s in labels.shape)
+    along = ((x - cx) + (y - cy)) / np.sqrt(2)
+    across = ((x - cx) - (y - cy)) / np.sqrt(2)
+    labels[(along / 20) ** 2 + (across / 4) ** 2 + ((z - cz) / 3) ** 2 <= 1] = 1
+    changed = sitk.GetImageFromArray(labels)
+    changed.CopyInformation(truth)
+    sitk.WriteImage(changed, str(truth_path))
+
+    base = {
+        "study_id": "s",
+        "image_path": synthetic_ct,
+        "output_dir": settings.storage_dir / "cases" / "s",
+        "truth_root": settings.storage_dir / "demo",
+    }
+    boxes = stubs.detect_nodules(ToolInput(**base)).boxes
+    nodule = stubs.segment_nodule_medsam2(NoduleSegmentInput(**base, boxes=boxes)).nodules[0]
+
+    assert "mask_box_disagree" not in nodule_flags(nodule, None, settings.verifier)
+
+
+# 6. All-pairs distances over every mask voxel needed hundreds of MB
+def test_diameter_of_large_mask_is_cheap():
+    y, x = np.indices((101, 101))
+    mask = ((x - 50) ** 2 + (y - 50) ** 2 <= 40**2)[None]
+
+    tracemalloc.start()
+    long_axis, short_axis = measure.axial_diameters(mask, (1.0, 1.0, 1.0))
+    peak = tracemalloc.get_traced_memory()[1]
+    tracemalloc.stop()
+
+    assert peak < 20e6
+    assert long_axis == pytest.approx(81, abs=1) and short_axis == pytest.approx(81, abs=1)
+
+
+# Diagnosis claims: what must and must not be caught
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Bệnh nhân bị ung thư phổi.",
+        "BỆNH NHÂN   MẮC u phổi.",
+        "Benh nhan da mac ung thu.",
+        "Chẩn đoán là ung thư biểu mô.",
+        "Chẩn đoán xác định là u ác tính.",
+        "Chẩn đoán xác định: ung thư phổi.",
+        "Hình ảnh khẳng định ác tính.",
+        "Tổn thương chắc chắn là ung thư.",
+        "**Chẩn đoán**: ung thư phổi.",
+        "**Chẩn đoán xác định**: ung thư phổi",
+        "Bệnh nhân **bị** ung thư phổi.",
+        "Bệnh nhân này bị ung thư phổi.",
+        "Người bệnh mắc ung thư phổi.",
+        "Bệnh nhân được chẩn đoán ung thư phổi.",
+        f"{report.DISCLAIMER}. Bệnh nhân mắc ung thư.",
+    ],
+)
+def test_diagnosis_claims_are_caught(settings, text):
+    assert report.forbidden_claims(text, settings.forbidden_claims, settings.claim_hedges)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Nguy cơ ác tính thấp theo Lung-RADS.",
+        "Công cụ nghiên cứu, không dùng để chẩn đoán.",
+        "Chưa thể khẳng định ác tính.",
+        "Không thể chẩn đoán xác định là ung thư qua CT.",
+        "Theo dõi để loại trừ ung thư.",
+        "Chưa được chẩn đoán là ung thư.",
+        "Không dùng để chẩn đoán: cần bác sĩ đọc.",
+        "Cần sinh thiết để chẩn đoán xác định: chưa kết luận.",
+        "Đề nghị chụp PET-CT trước khi chẩn đoán là lành hay ác.",
+        "Bệnh nhân bí tiểu.",
+        "Bệnh nhân bị dị ứng thuốc cản quang.",
+        report.DISCLAIMER,
+        "Bệnh nhân bị ung thư cần theo dõi [Lung-RADS 2022, mục 4.2, trang 3].",
+    ],
+)
+def test_hedged_and_cited_sentences_pass(settings, text):
+    assert report.forbidden_claims(text, settings.forbidden_claims, settings.claim_hedges) == []
+
+
+def test_claim_in_doctor_edit_only_warns(settings, synthetic_ct):
+    runner = CaseRunner(settings)
+    state = runner.start(synthetic_ct)
+    edited = state["draft_report"]["text"] + "\nChẩn đoán là ung thư phổi."
+
+    state = runner.review(state["study_id"], APPROVE | {"edited_text": edited})
+
+    assert state["status"] == "approved"
+    saved = json.loads((runner.agents.case_dir(state["study_id"]) / "report.json").read_text())
+    assert saved["review"]["forbidden_claims"] == ["Chẩn đoán là ung thư phổi."]
+
+
+def test_fenced_json_after_an_introduction_is_read():
+    assert parse_json_list('Kết quả:\n```json\n["a"]\n```') == ["a"]

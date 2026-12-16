@@ -112,9 +112,79 @@ def missing_flags(text: str, flags: list[dict]) -> list[dict]:
     return [f for f in flags if not present(f)]
 
 
+def missing_sections(text: str) -> list[str]:
+    """Sections with no heading line; a mention inside a sentence does not count."""
+    text = unicodedata.normalize("NFC", text)
+    prefix = r"^[#*\s-]*(?:(?:\d+|[IVX]+)[.)]\s*)?[#*\s]*"  # "## I. ", "**1) "
+    flags = re.MULTILINE | re.IGNORECASE
+    return [s for s in SECTIONS if not re.search(rf"{prefix}{s}\b", text, flags)]
+
+
+def normalise(text: str) -> str:
+    """Lowercase, without Vietnamese diacritics, single spaces."""
+    text = unicodedata.normalize("NFD", text.lower().replace("đ", "d"))
+    text = "".join(c for c in text if not unicodedata.combining(c) and c not in "*_`")
+    return " ".join(text.split())
+
+
+# A sentence ends at punctuation or a line break, but not inside a [citation]
+SENTENCE_END = re.compile(r"(?:(?<=[.!?;])\s+(?![^\[\]]*\])|\n)")
+# [Document, mục section, trang page], on normalised text
+CITATION = re.compile(r"\[[^\[\]]+, ?muc [^\[\],]+, ?trang [^\[\]]+\]")
+
+
+def forbidden_claims(text: str, patterns: list[str], hedges: list[str]) -> list[str]:
+    """Sentences asserting a diagnosis. Cited guideline sentences are exempt."""
+    # Only the mandatory wording is exempt, not whatever else shares its line
+    fixed = [normalise(line) for line in (DISCLAIMER, SIMULATED_LABEL)]
+    found = []
+    for sentence in SENTENCE_END.split(unicodedata.normalize("NFC", text)):
+        plain = normalise(_plain_dashes(sentence))
+        for line in fixed:
+            plain = plain.replace(line.replace("\u2013", "-"), " ")
+        for hedge in hedges:
+            plain = re.sub(hedge, " ", plain)
+        plain = " ".join(plain.split())
+        if not CITATION.search(plain) and any(re.search(p, plain) for p in patterns):
+            found.append(sentence.strip())
+    return found
+
+
+# Unit that must follow a placeholder of each field; other fields take no unit
+FIELD_UNITS = {
+    "diameter_mm": "mm",
+    "mean_diameter_mm": "mm",
+    "volume_mm3": "mm³",
+    "mean_hu": "HU",
+    "percent": "%",
+}
+PLACED = re.compile(r"\{([A-Za-z_]\w*)\.(\w+)\}[ \t]*(mm\^?[23]|mm[²³]|mm|cm³?|HU\b|%)?")
+
+
+def check_placement(template: str) -> list[str]:
+    """Each nodule value sits on that nodule's line and carries the unit of its field."""
+    issues = []
+    # Markdown emphasis and the Unicode form of "Nốt" must not change the verdict
+    template = unicodedata.normalize("NFC", template).replace("**", "")
+    for line in template.splitlines():
+        placed = PLACED.findall(line)
+        for group, key, unit in placed:
+            unit = "mm³" if unit in ("mm3", "mm^3") else unit
+            expected = FIELD_UNITS.get(key, "")
+            if unit != expected:
+                wanted = expected or "không có đơn vị"
+                issues.append(f"Sai đơn vị sau {{{group}.{key}}}: cần {wanted}")
+        nodules = sorted({group for group, _, _ in placed if group.startswith("nodule_")})
+        if len(nodules) > 1:
+            issues.append(f"Một dòng trộn số của nhiều nốt: {', '.join(nodules)}")
+        elif nodules and not re.search(rf"Nốt[\s*]*\{{{nodules[0]}\.id\}}", line):
+            issues.append(f"Dòng có số của {nodules[0]} phải ghi nhãn Nốt {{{nodules[0]}.id}}")
+    return issues
+
+
 def check_required(text: str, flags: list[dict], simulated: bool) -> list[str]:
     issues = [f"Thiếu dòng: {line}" for line in missing_lines(text, simulated)]
-    issues += [f"Thiếu mục: {s}" for s in SECTIONS if s not in text]
+    issues += [f"Thiếu mục: {s}" for s in missing_sections(text)]
     issues += [
         f"Thiếu cờ: {f['code']} ({f['finding_id'] or 'cả ca'})" for f in missing_flags(text, flags)
     ]

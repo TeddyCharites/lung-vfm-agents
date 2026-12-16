@@ -66,7 +66,7 @@ class Nodule(BaseModel):
     mean_hu: float
     lobe: Lobe
     detector_score: float | None = None
-    mask_box_diameter_gap: float
+    mask_box_iou: float  # 3D IoU of the mask's bounding box and the detector box
     mask_outside_box_fraction: float
 
 

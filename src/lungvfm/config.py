@@ -8,11 +8,12 @@ from typing import Literal
 
 import yaml
 from dotenv import dotenv_values
-from pydantic import BaseModel, SecretStr
+from pydantic import BaseModel, Field, SecretStr
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_CONFIG = REPO_ROOT / "configs" / "default.yaml"
 DEFAULT_ENV_FILE = REPO_ROOT / ".env"
+CRITIC_RULES = REPO_ROOT / "configs" / "critic_rules.yaml"
 MNT_ROOT = Path("/mnt")
 DEVICE_PATTERN = re.compile(r"auto|cpu|cuda(:\d+)?")
 
@@ -20,7 +21,7 @@ DEVICE_PATTERN = re.compile(r"auto|cpu|cuda(:\d+)?")
 class VerifierThresholds(BaseModel):
     """Verifier rule thresholds (design.md table 4.2). Not yet tuned on validation data."""
 
-    diameter_gap: float = 0.30
+    min_box_iou: float = 0.50
     outside_box_fraction: float = 0.30
     clip_low: float = 0.30
     clip_high: float = 0.70
@@ -36,6 +37,9 @@ class Settings(BaseModel):
     llm_mode: Literal["fake", "gemini"] = "fake"
     synthetic_seed: int = 0
     verifier: VerifierThresholds = VerifierThresholds()
+    # Regexes from configs/critic_rules.yaml; an empty list would switch the rule off
+    forbidden_claims: list[str] = Field(min_length=1)
+    claim_hedges: list[str]
     gemini_api_key: SecretStr | None = None
     gradio_user: str | None = None
     gradio_password: SecretStr | None = None
@@ -71,12 +75,14 @@ def load_settings(
 ) -> Settings:
     """Build settings. Empty environment values are ignored."""
     values = yaml.safe_load(config_path.read_text(encoding="utf-8")) or {}
+    rules = yaml.safe_load(CRITIC_RULES.read_text(encoding="utf-8"))
+    values |= {name: rules[name] for name in ("forbidden_claims", "claim_hedges")}
     dotenv = dotenv_values(env_file) if env_file is not None else {}
     environ = os.environ if environ is None else environ
 
     for source in (dotenv, environ):
         for name in Settings.model_fields:
-            if name == "verifier":  # nested block, YAML only
+            if name in ("verifier", "forbidden_claims", "claim_hedges"):  # YAML only
                 continue
             value = source.get(name.upper())
             if value:

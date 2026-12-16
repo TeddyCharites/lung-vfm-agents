@@ -112,20 +112,13 @@ def segment_nodule_medsam2(inp: NoduleSegmentInput) -> NoduleSegmentResult:
         if not mask.any():
             continue
         combined[mask] = box.id
-        long_axis, short_axis = measure.axial_diameters(mask, spacing)
-        from_box = measure.box_diameter(box.box, spacing)
         nodules.append(
             Nodule(
                 id=box.id,
                 box_source=inp.box_source,
-                diameter_mm=round(long_axis, 1),
-                mean_diameter_mm=round((long_axis + short_axis) / 2, 1),
-                volume_mm3=round(float(mask.sum() * np.prod(spacing)), 1),
-                mean_hu=round(float(ct[mask].mean()), 1),
                 lobe=measure.majority_lobe(mask, lobe_labels, LOBE_NAMES),
                 detector_score=box.detector_score,
-                mask_box_diameter_gap=round(abs(long_axis - from_box) / from_box, 3),
-                mask_outside_box_fraction=round(measure.outside_box_fraction(mask, box.box), 3),
+                **measure.nodule_measurements(mask, ct, spacing, box.box),
             )
         )
     path = inp.output_dir / "nodule_mask.nii.gz"

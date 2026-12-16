@@ -2,6 +2,7 @@ import numpy as np
 import pytest
 
 from lungvfm.models import measure
+from lungvfm.schemas import Box3D
 
 SPACING = (0.5, 0.5, 2.0)  # x, y, z
 
@@ -29,3 +30,17 @@ def test_lobe_is_unknown_without_majority():
     assert measure.majority_lobe(mask, None, names) == "unknown"
     assert measure.majority_lobe(mask, np.array([[[1, 1, 2, 2]]]), names) == "unknown"
     assert measure.majority_lobe(mask, np.array([[[1, 1, 1, 2]]]), names) == "LUL"
+
+
+def test_box_iou():
+    a = Box3D(start=(0, 0, 0), end=(4, 4, 4))
+    assert measure.box_iou(a, a) == 1
+    assert measure.box_iou(a, Box3D(start=(2, 0, 0), end=(6, 4, 4))) == pytest.approx(1 / 3)
+    assert measure.box_iou(a, Box3D(start=(4, 0, 0), end=(8, 4, 4))) == 0
+
+
+@pytest.mark.parametrize(("width", "long_axis"), [(1, 1.0), (2, 2.0), (5, 5.0)])
+def test_degenerate_masks(width, long_axis):
+    mask = np.zeros((1, 8, 8), dtype=bool)
+    mask[0, 3, :width] = True
+    assert measure.axial_diameters(mask, (1, 1, 1)) == (long_axis, 1.0)

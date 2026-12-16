@@ -134,6 +134,9 @@ uv run uvicorn lungvfm.api.main:app --reload
 - (ghi ngày + quyết định quan trọng, ví dụ chọn bộ trích đặc trưng nào, ngưỡng Verifier đã chọn)
 - 2026-12-16 (W1-1): `torch 2.8.0+cu128`, `torchvision 0.23.0+cu128` (khóa trong `uv.lock`). `STORAGE_DIR` mặc định `~/lung-vfm-storage`. `DATA_DIR`/`STORAGE_DIR` phải là đường dẫn tuyệt đối; dưới `/mnt/` bị từ chối trừ khi `ALLOW_MNT_PATHS=1`.
 - 2026-12-16 (W1-D): duyệt báo cáo bị từ chối nếu thiếu dòng bắt buộc; thiếu cờ chỉ cảnh báo và ghi vào `report.json`.
+- 2026-12-16 (sau review W1-D): `mask_box_disagree` dùng IoU 3D giữa bbox mask và hộp detector (`min_box_iou` 0.5, chưa chọn trên validation); đường kính đo trên lát axial có diện tích mask lớn nhất, trên bao lồi; hộp không có mask → cờ cấp ca `box_without_mask`.
+- 2026-12-16 (sau review W1-D): kiểm mục, dòng, cờ, đúng nốt, đúng đơn vị và câu khẳng định chẩn đoán nằm trong node critic (code). Duyệt bị từ chối nếu thiếu dòng hoặc mục bắt buộc; câu khẳng định chẩn đoán trong bản bác sĩ sửa chỉ ghi cảnh báo. Mẫu ở `configs/critic_rules.yaml`.
+- Việc để lại cho W1-5: câu có trích dẫn `[Tài liệu, mục …, trang …]` được miễn kiểm chẩn đoán, nên phải kiểm trích dẫn có thật trong kết quả RAG.
 - Việc để lại cho W1-2: tên file tải lên (có thể chứa tên bệnh nhân) còn nằm trong cache tạm của Gradio; phải xóa hoặc đặt `delete_cache` (quy tắc 4).
 - Việc để lại cho W1-5: số trong trích dẫn hướng dẫn (ví dụ "mục 4.2") đang bị Critic coi là số viết tay; phải đưa trích dẫn qua placeholder và loại khỏi kiểm số.
 - 2026-12-16 (W1-D): demo đầu–cuối dùng tool stub (`status="stub"`, độ chắc chắn `not_assessed`, `LLM_MODE=fake`); thay mô hình thật bằng cách đổi hàm trong `TOOL_REGISTRY`.

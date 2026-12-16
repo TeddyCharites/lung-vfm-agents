@@ -5,7 +5,8 @@ import logging
 import gradio as gr
 import pandas as pd
 
-from lungvfm.agents.graph import ApprovalRejected, CaseRunner
+from lungvfm.agents.graph import ApprovalRejected, CaseRunner, ImageReadError
+from lungvfm.agents.llm import LLMOutputError
 from lungvfm.agents.report import SIMULATED_LABEL, thousands_warning
 from lungvfm.config import Settings, load_settings
 from lungvfm.synthetic import make_synthetic_ct
@@ -72,6 +73,8 @@ def status_text(state: dict) -> str:
             where = flag["finding_id"] or "cả ca"
             lines.append(f"Cảnh báo: bản duyệt đã bỏ cờ của {where}: {flag['message']}")
         lines += [f"Cảnh báo: {thousands_warning(t)}" for t in review["thousands_separated"]]
+        claim = "Cảnh báo: bản duyệt có câu khẳng định chẩn đoán"
+        lines += [f"{claim}: {sentence}" for sentence in review["forbidden_claims"]]
         if review["unsupported_numbers"]:
             numbers = ", ".join(f"{n:g}" for n in review["unsupported_numbers"])
             lines.append(f"Cảnh báo: số trong bản sửa không có trong kết quả công cụ: {numbers}")
@@ -114,7 +117,11 @@ def build_app(settings: Settings | None = None) -> gr.Blocks:
         except Exception as error:
             # Only the type: the message may contain the uploaded file name
             logger.warning("Analysis failed: %s", type(error).__name__)
-            return cleared("Không phân tích được ảnh. Cần tệp NIfTI hợp lệ.")
+            if isinstance(error, ImageReadError):
+                return cleared("Không phân tích được ảnh. Cần tệp NIfTI hợp lệ.")
+            if isinstance(error, LLMOutputError):
+                return cleared("Không soạn được báo cáo: LLM trả kết quả sai định dạng.")
+            return cleared(f"Lỗi khi phân tích ({type(error).__name__}).")
         image_path = state["preprocess"]["image_path"]
         outputs = state["model_outputs"]
         count = slice_count(image_path)

@@ -1,10 +1,31 @@
 """LLM clients. FakeLLM is deterministic and needs no API key."""
 
 import json
+import re
 from typing import Protocol
 
-from lungvfm.agents.report import DISCLAIMER, SIMULATED_LABEL, check_required
+from lungvfm.agents.report import DISCLAIMER, SIMULATED_LABEL
 from lungvfm.schemas import ModelInfo
+
+
+class LLMOutputError(ValueError):
+    """The LLM answered in a form the code cannot read."""
+
+
+FENCE = re.compile(r"```[\w-]*\s*(.*?)\s*```", re.DOTALL)
+
+
+def parse_json_list(answer: str) -> list[str]:
+    """Read a JSON list of strings, with or without a ```json fence around it."""
+    text = answer.strip()
+    fenced = FENCE.search(text)
+    try:
+        value = json.loads(fenced.group(1) if fenced else text)
+    except json.JSONDecodeError:
+        raise LLMOutputError("The LLM answer is not valid JSON.") from None
+    if not isinstance(value, list) or not all(isinstance(item, str) for item in value):
+        raise LLMOutputError("The LLM answer is not a list of strings.")
+    return value
 
 
 class LLMClient(Protocol):
@@ -20,8 +41,7 @@ class FakeLLM:
         if prompt_name == "writer":
             return self._write(variables)
         if prompt_name == "critic":
-            issues = check_required(variables["report"], variables["flags"], variables["simulated"])
-            return json.dumps(issues, ensure_ascii=False)
+            return "[]"  # it has no judgement to add; the code checks live in the critic node
         raise ValueError(f"FakeLLM has no template for prompt '{prompt_name}'")
 
     def _write(self, v: dict) -> str:
@@ -50,10 +70,14 @@ class FakeLLM:
         )
 
         lines += ["", "## Nhận định"]
+        if v["detected_available"]:
+            lines.append("Số hộp bộ phát hiện đề xuất: {summary.detected_count}.")
         if v["nodules_available"]:
             lines.append("Số nốt công cụ ghi nhận: {summary.nodule_count}.")
         else:
             lines.append("Không đủ dữ liệu để nhận định về nốt phổi.")
+        if any(f["code"] == "box_without_mask" for f in v["flags"]):
+            lines.append("Số hộp không có mask phân đoạn: {summary.boxes_without_mask}.")
 
         lines += ["", "## Khuyến nghị"]
         if v["guideline_hits"]:

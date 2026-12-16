@@ -1,3 +1,5 @@
+import unicodedata
+
 import pytest
 
 from lungvfm.agents import report
@@ -87,3 +89,50 @@ def test_plain_numbers_are_not_thousands(text):
 def test_disclaimer_accepts_both_dashes(dash):
     text = report.DISCLAIMER.replace("\u2013", dash)
     assert report.missing_lines(text, simulated=False) == []
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "Nốt {nodule_1.id}: {nodule_2.diameter_mm} mm",
+        "- {nodule_1.diameter_mm} mm",
+        "Nốt {nodule_1.id}: {nodule_1.volume_mm3} mm",
+        "Nốt {nodule_1.id}: {nodule_1.diameter_mm} mm³",
+        "Nốt {nodule_1.id}: {nodule_1.mean_hu} mm",
+        "Nốt {nodule_1.id}: {nodule_1.diameter_mm}",
+        "Tỷ lệ xơ: {fibrosis.percent} mm.",
+        "Số nốt: {summary.nodule_count} mm.",
+    ],
+)
+def test_wrong_placement_or_unit(line):
+    assert report.check_placement(line)
+
+
+def test_right_placement():
+    template = (
+        "- Nốt {nodule_1.id}, thùy {nodule_1.lobe}: {nodule_1.diameter_mm} mm, "
+        "{nodule_1.volume_mm3} mm3, {nodule_1.mean_hu} HU.\n"
+        "Tỷ lệ xơ: {fibrosis.percent} %. Số nốt: {summary.nodule_count}."
+    )
+    assert report.check_placement(template) == []
+
+
+def test_section_needs_a_heading():
+    assert "Nhận định" in report.missing_sections("Theo Nhận định ở trên.")
+    assert "Nhận định" not in report.missing_sections("## Nhận định")
+
+
+@pytest.mark.parametrize("heading", ["## KỸ THUẬT", "## I. Kỹ thuật", "**1) Kỹ thuật**"])
+def test_heading_styles_count_as_the_section(heading):
+    assert "Kỹ thuật" not in report.missing_sections(heading)
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        unicodedata.normalize("NFD", "Nốt {nodule_1.id}: {nodule_1.diameter_mm} mm"),
+        "**Nốt {nodule_1.id}**: {nodule_1.diameter_mm} **mm**",
+    ],
+)
+def test_placement_ignores_markdown_and_unicode_form(line):
+    assert report.check_placement(line) == []

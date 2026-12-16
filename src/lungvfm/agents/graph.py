@@ -9,7 +9,7 @@ from langgraph.types import Command
 
 from lungvfm.agents.llm import LLMClient, get_llm
 from lungvfm.agents.nodes import Agents
-from lungvfm.agents.report import missing_lines
+from lungvfm.agents.report import missing_lines, missing_sections
 from lungvfm.agents.state import CaseState
 from lungvfm.config import Settings
 from lungvfm.io.nifti import read_image, write_image
@@ -18,11 +18,20 @@ from lungvfm.io.nifti import read_image, write_image
 class ApprovalRejected(ValueError):
     """The text cannot be approved; the case stays in review."""
 
-    def __init__(self, missing: list[str]):
+    def __init__(self, missing: list[str], sections: list[str] | None = None):
         self.missing = missing  # mandatory lines that were lost
-        lines = "; ".join(f"“{line}”" for line in missing)
-        reason = f"báo cáo thiếu dòng: {lines}" if missing else "báo cáo đang trống."
+        self.sections = sections or []  # mandatory sections that were lost
+        reasons = [
+            f"thiếu {kind}: " + "; ".join(f"“{name}”" for name in names)
+            for kind, names in (("dòng", self.missing), ("mục", self.sections))
+            if names
+        ]
+        reason = "báo cáo " + ", ".join(reasons) if reasons else "báo cáo đang trống."
         super().__init__(f"Không thể duyệt, {reason}")
+
+
+class ImageReadError(ValueError):
+    """The uploaded file is not a readable image."""
 
 
 class CaseRunner:
@@ -70,7 +79,12 @@ class CaseRunner:
         study_id = f"CT-{uuid.uuid4().hex[:8]}"
         stored = self.agents.case_dir(study_id) / "ct.nii.gz"
         # Rewriting drops the uploaded file name, which may identify the patient
-        write_image(read_image(image_path), stored)
+        try:
+            image = read_image(image_path)
+        except Exception as error:
+            # "from None": the original message may contain the file name
+            raise ImageReadError(type(error).__name__) from None
+        write_image(image, stored)
         state = {
             "study_id": study_id,
             "task": "full_read",
@@ -92,7 +106,8 @@ class CaseRunner:
             if not text.strip():
                 raise ApprovalRejected([])
             missing = missing_lines(text, draft["simulated"])
-            if missing:
-                raise ApprovalRejected(missing)
+            sections = missing_sections(text)
+            if missing or sections:
+                raise ApprovalRejected(missing, sections)
         self.graph.invoke(Command(resume=decision), self._config(study_id))
         return self.state(study_id)

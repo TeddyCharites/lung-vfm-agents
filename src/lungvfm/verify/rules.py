@@ -5,6 +5,7 @@ from lungvfm.schemas import (
     CtClipZeroShotResult,
     Finding,
     Nodule,
+    NoduleDetectResult,
     NoduleSegmentResult,
     UncertaintyFlag,
 )
@@ -15,6 +16,9 @@ FLAG_MESSAGES = {
     "lobe_uncertain": "Không xác định được thùy phổi.",
 }
 CASE_FLAG_MESSAGES = {
+    "box_without_mask": (
+        "Có hộp phát hiện không có mask phân đoạn: báo cáo có thể thiếu nốt, cần xem lại ảnh."
+    ),
     "screening_unavailable": "Không có xác suất sàng lọc để đối chiếu với bộ phát hiện.",
     "screening_conflict": (
         "Sàng lọc gợi ý có nốt nhưng bộ phát hiện không thấy nốt đạt kích thước đối chiếu."
@@ -27,7 +31,7 @@ def nodule_flags(
 ) -> list[str]:
     flags = []
     if (
-        nodule.mask_box_diameter_gap > thresholds.diameter_gap
+        nodule.mask_box_iou < thresholds.min_box_iou
         or nodule.mask_outside_box_fraction > thresholds.outside_box_fraction
     ):
         flags.append("mask_box_disagree")
@@ -42,11 +46,20 @@ def nodule_flags(
     return flags
 
 
+def boxes_without_mask(
+    detection: NoduleDetectResult, segmentation: NoduleSegmentResult
+) -> list[int]:
+    """Ids of detector boxes that produced no nodule, whatever the reason."""
+    segmented = {n.id for n in segmentation.nodules}
+    return [b.id for b in detection.boxes if b.id not in segmented]
+
+
 def confidence_level(flags: list[str]) -> str:
     return "high" if not flags else ("medium" if len(flags) == 1 else "low")
 
 
 def compare_findings(
+    detection: NoduleDetectResult,
     segmentation: NoduleSegmentResult,
     screening: CtClipZeroShotResult,
     thresholds: VerifierThresholds,
@@ -81,6 +94,10 @@ def compare_findings(
             UncertaintyFlag(code=c, message=FLAG_MESSAGES[c], finding_id=finding_id) for c in codes
         ]
     case_codes = []
+    unmatched = boxes_without_mask(detection, segmentation)
+    if unmatched:
+        case_codes.append("box_without_mask")
+        warnings.append(f"Hộp phát hiện không có mask: {unmatched}")
     if p_nodule is None:
         case_codes.append("screening_unavailable")
     elif (

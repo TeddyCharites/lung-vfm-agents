@@ -8,7 +8,7 @@ synthetic_seed: 0
 
 # Verifier thresholds: placeholders, not yet tuned on validation data
 verifier:
-  diameter_gap: 0.30
+  min_box_iou: 0.50
   outside_box_fraction: 0.30
   clip_low: 0.30
   clip_high: 0.70

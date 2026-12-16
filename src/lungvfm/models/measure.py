@@ -1,6 +1,7 @@
 """Measurements computed from masks. Shared by stubs and, later, real segmenters."""
 
 import numpy as np
+from scipy.spatial import ConvexHull, QhullError
 
 from lungvfm.schemas import Box3D, Lobe
 
@@ -15,31 +16,52 @@ def mask_to_box(mask: np.ndarray) -> Box3D:
 
 
 def axial_diameters(mask: np.ndarray, spacing_xyz) -> tuple[float, float]:
-    """(long, short) axis in mm on the axial slice with the longest diameter.
+    """(long, short) axis in mm on the axial slice with the largest mask area.
 
     Distances are between voxel centres, so one mean pixel size is added to reach the edges.
     """
+    areas = mask.sum(axis=(1, 2))
+    if not areas.any():
+        return (0.0, 0.0)
     sx, sy = spacing_xyz[0], spacing_xyz[1]
     pixel = (sx + sy) / 2
-    best = (0.0, 0.0)
-    for index in np.nonzero(mask.any(axis=(1, 2)))[0]:
-        y, x = np.nonzero(mask[index])
-        points = np.stack([x * sx, y * sy], axis=1)
-        deltas = points[:, None, :] - points[None, :, :]
-        distances = np.sqrt((deltas**2).sum(axis=-1))
-        i, j = np.unravel_index(distances.argmax(), distances.shape)
-        length = distances[i, j]
-        axis = deltas[i, j] / length if length > 0 else np.array([1.0, 0.0])
-        projection = points @ np.array([-axis[1], axis[0]])
-        candidate = (float(length + pixel), float(np.ptp(projection) + pixel))
-        if candidate[0] > best[0]:
-            best = candidate
-    return best
+    y, x = np.nonzero(mask[areas.argmax()])
+    points = np.stack([x * sx, y * sy], axis=1)
+    # The farthest pair and the widest extent both lie on the convex hull
+    try:
+        points = points[ConvexHull(points).vertices]
+    except (QhullError, ValueError):  # fewer than three points, or all on one line
+        points = points[np.lexsort((points[:, 1], points[:, 0]))][[0, -1]]
+    deltas = points[:, None, :] - points[None, :, :]
+    distances = np.sqrt((deltas**2).sum(axis=-1))
+    i, j = np.unravel_index(distances.argmax(), distances.shape)
+    length = distances[i, j]
+    axis = deltas[i, j] / length if length > 0 else np.array([1.0, 0.0])
+    projection = points @ np.array([-axis[1], axis[0]])
+    return (float(length + pixel), float(np.ptp(projection) + pixel))
 
 
-def box_diameter(box: Box3D, spacing_xyz) -> float:
-    """Longest in-plane side of a box in mm."""
-    return max((box.end[i] - box.start[i]) * spacing_xyz[i] for i in (0, 1))
+def box_iou(a: Box3D, b: Box3D) -> float:
+    """3D intersection over union of two voxel boxes."""
+    overlap = np.prod(
+        [max(0, min(a.end[i], b.end[i]) - max(a.start[i], b.start[i])) for i in range(3)]
+    )
+    volumes = [np.prod([box.end[i] - box.start[i] for i in range(3)]) for box in (a, b)]
+    union = volumes[0] + volumes[1] - overlap
+    return float(overlap / union) if union else 0.0
+
+
+def nodule_measurements(mask: np.ndarray, ct: np.ndarray, spacing_xyz, box: Box3D) -> dict:
+    """Nodule fields computed from a non-empty mask and the detector box that prompted it."""
+    long_axis, short_axis = axial_diameters(mask, spacing_xyz)
+    return {
+        "diameter_mm": round(long_axis, 1),
+        "mean_diameter_mm": round((long_axis + short_axis) / 2, 1),
+        "volume_mm3": round(float(mask.sum() * np.prod(spacing_xyz)), 1),
+        "mean_hu": round(float(ct[mask].mean()), 1),
+        "mask_box_iou": round(box_iou(mask_to_box(mask), box), 3),
+        "mask_outside_box_fraction": round(outside_box_fraction(mask, box), 3),
+    }
 
 
 def outside_box_fraction(mask: np.ndarray, box: Box3D) -> float:
