@@ -134,7 +134,7 @@ uv run uvicorn lungvfm.api.main:app --reload
 - 2026-12-16 (W1-1): `torch 2.8.0+cu128`, `torchvision 0.23.0+cu128` (khóa trong `uv.lock`). `STORAGE_DIR` mặc định `~/lung-vfm-storage`. `DATA_DIR`/`STORAGE_DIR` phải là đường dẫn tuyệt đối; dưới `/mnt/` bị từ chối trừ khi `ALLOW_MNT_PATHS=1`.
 - 2026-12-16 (W1-D): duyệt báo cáo bị từ chối nếu thiếu dòng bắt buộc; thiếu cờ chỉ cảnh báo và ghi vào `report.json`.
 - 2026-12-16 (sau review W1-D): `mask_box_disagree` dùng IoU 3D giữa bbox mask và hộp detector (`min_box_iou` 0.5, chưa chọn trên validation); đường kính đo trên lát axial có diện tích mask lớn nhất, trên bao lồi; hộp không có mask → cờ cấp ca `box_without_mask`.
-- 2026-12-16 (sau review W1-D): kiểm mục, dòng, cờ, đúng nốt, đúng đơn vị và câu khẳng định chẩn đoán nằm trong node critic (code). Duyệt bị từ chối nếu thiếu dòng hoặc mục bắt buộc; câu khẳng định chẩn đoán trong bản bác sĩ sửa chỉ ghi cảnh báo. Mẫu ở `configs/critic_rules.yaml`.
+- 2026-12-16 (sau review W1-D): kiểm mục, dòng, cờ, đúng nốt, đúng đơn vị và câu khẳng định chẩn đoán nằm trong node critic (code). Duyệt bị từ chối nếu thiếu dòng hoặc mục bắt buộc; câu khẳng định chẩn đoán do AI soạn còn nguyên văn trong bản cuối thì từ chối duyệt, câu bác sĩ tự viết chỉ ghi cảnh báo. Mẫu ở `configs/critic_rules.yaml`.
 - Việc để lại cho W1-5: câu có trích dẫn `[Tài liệu, mục …, trang …]` được miễn kiểm chẩn đoán, nên phải kiểm trích dẫn có thật trong kết quả RAG.
 - Việc để lại cho W1-2: tên file tải lên (có thể chứa tên bệnh nhân) còn nằm trong cache tạm của Gradio; phải xóa hoặc đặt `delete_cache` (quy tắc 4).
 - Việc để lại cho W1-5: số trong trích dẫn hướng dẫn (ví dụ "mục 4.2") đang bị Critic coi là số viết tay; phải đưa trích dẫn qua placeholder và loại khỏi kiểm số.
@@ -145,3 +145,5 @@ uv run uvicorn lungvfm.api.main:app --reload
 - 2026-12-16 (đổi phương pháp): khớp mask–hộp chỉ là kiểm nhất quán; nguồn độc lập là CT-CLIP và luật HU/hình thái; RQ4 đo precision theo mức tin cậy trên LIDC. TN5 là thí nghiệm cấy lỗi (A1 cũng dùng placeholder), gồm cả đo hiệu năng (TN6 cũ).
 - 2026-12-16 (đổi phương pháp): TN1 bắt buộc loại LUNA16 (~130 ca còn lại, ~30 validation / ~100 test), thêm baseline ngưỡng HU và trần đồng thuận 4 bác sĩ. TN3 còn 20 ca (10/10), nnU-Net chỉ k=10, 3 seed, 100 epoch. Bỏ TN4/VISTA3D (hướng phát triển); thùy lấy từ lungmask. Tên công cụ `segment_lobes_vfm` giữ nguyên tới W1-2.
 - Việc để lại cho W2-1: kiểm Supplementary Table 1 của MedSAM2 (arXiv 2504.03600) về LIDC; thêm `nodule_type` vào schema.
+- 2026-12-16 (TN3): chia train/test trước khi gán nhãn; chỉ 10 ca huấn luyện được VFM gán nhãn trước, 10 ca test gán từ đầu; chỉ số test tính trên các lát đã gán tay.
+- 2026-12-16 (W1-5): đánh giá RAG bằng ~30 câu hỏi có đáp án người dùng tự tra; chỉ số chính là tỉ lệ trích dẫn đúng (tài liệu, mục, trang).

@@ -135,12 +135,13 @@ Chạy thử 2 ca, in danh sách hộp và VRAM. Lập kế hoạch trước.
 2) Retriever: BM25 + bge-m3 (Qdrant local), gộp RRF k=60, rerank bge-reranker-v2-m3 (tắt được bằng config).
    Không tải được mô hình nhúng thì báo lỗi rõ ràng, không âm thầm đổi sang phương án khác.
 3) search_guidelines(query) trả top 3–5 đoạn + trích dẫn [Tài liệu, Mục, Trang N].
-4) eval/rag_eval.py: recall@3, MRR trên eval/rag_queries.jsonl (tạo 10 câu mẫu), so 4 cấu hình
+4) eval/rag_eval.py: tỉ lệ trích dẫn đúng (top-1 và top-3, đúng cả tài liệu, mục, trang), recall@3, MRR trên
+   eval/rag_queries.jsonl (~30 câu hỏi phủ 3 tài liệu; soạn câu nháp, để trống đáp án cho tôi điền), so 4 cấu hình
    vector / BM25 / RRF / RRF+rerank.
 Lập kế hoạch trước.
 ```
-**Bạn tự làm:** viết thêm câu hỏi vào `eval/rag_queries.jsonl` (mỗi câu ghi trang đúng); mở PDF kiểm tra 5 trích dẫn.
-**Xong khi:** trích dẫn đúng trang; có bảng 4 cấu hình.
+**Bạn tự làm:** duyệt ~30 câu trong `eval/rag_queries.jsonl`, tự tra PDF và ghi đáp án (tài liệu, mục, trang) cho từng câu.
+**Xong khi:** có tỉ lệ trích dẫn đúng trên ~30 câu và bảng 4 cấu hình.
 
 ---
 
@@ -189,15 +190,17 @@ Lập kế hoạch trước.
 ```text
 1) data/osic_select.py: chuyển DICOM OSIC sang NIfTI đã resample, chọn 20 ca lát mỏng nhất, phủ đủ phổi;
    lưu configs/splits/osic_selected.json.
-2) scripts/make_draft_fibrosis.py: VFM gán nhãn trước (ngưỡng HU ở đáy phổi/dưới màng phổi làm hộp cho
-   MedSAM2) để tôi chỉnh trong 3D Slicer; 2 lớp: 0 không xơ, 1 xơ.
+2) scripts/make_draft_fibrosis.py: VFM gán nhãn trước CHỈ cho 10 ca huấn luyện (ngưỡng HU ở đáy phổi/dưới màng
+   phổi làm hộp cho MedSAM2) để tôi chỉnh trong 3D Slicer; 2 lớp: 0 không xơ, 1 xơ. Script từ chối ca test.
+   10 ca test tôi gán từ đầu; ghi lại chỉ số các lát đã gán.
 3) docs/labeling_guide.md: mở ca trong 3D Slicer, sửa bằng Segment Editor trên 10–15 lát cách đều, tiêu chí
    nhận diện tổ ong/lưới/kính mờ bằng lời, cách lưu, ghi tiến độ vào labels_progress.csv.
-4) configs/splits/osic_tn3.json: 10 ca huấn luyện, 10 ca test, theo bệnh nhân, seed cố định.
+4) configs/splits/osic_tn3.json: 10 ca huấn luyện, 10 ca test, theo bệnh nhân, seed cố định; tạo file này
+   TRƯỚC khi chạy make_draft_fibrosis.py.
 Lập kế hoạch trước.
 ```
-**Bạn tự làm:** chỉnh nhãn 20 ca (khoảng 20–40 phút/ca). Đây là phần tốn thời gian nhất, làm song song với W2.
-**Xong khi:** có 20 ca nhãn đã chỉnh tay.
+**Bạn tự làm:** chỉnh nhãn 10 ca huấn luyện (khoảng 20–40 phút/ca) và gán từ đầu 10 ca test (lâu hơn). Đây là phần tốn thời gian nhất, làm song song với W2.
+**Xong khi:** có 10 ca huấn luyện đã chỉnh tay và 10 ca test gán từ đầu.
 
 ### W3-2. Ba phương án xơ phổi và TN3
 

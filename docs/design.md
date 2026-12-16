@@ -157,7 +157,7 @@ Vision Orchestrator thực hiện ba bước: gọi CT-CLIP để sàng lọc; v
 
 Verifier là tác tử đặc trưng của đề tài. Đầu vào là đầu ra của tất cả mô hình cho cùng ca; đầu ra là danh sách phát hiện đã hợp nhất, mỗi phát hiện có độ chắc chắn (cao, trung bình, thấp) và các cờ. Phần lớn logic của Verifier là quy tắc tính bằng code (Bảng 4.2); LLM chỉ diễn giải các cờ thành câu mô tả cho bác sĩ.
 
-Khi thiếu xác suất sàng lọc (CT-CLIP không sẵn sàng hoặc lỗi), Verifier gắn cờ cấp ca và không ghi độ chắc chắn “cao”. Chiều ngược của quy tắc sàng lọc (xác suất nốt ≥ \[0,70\] nhưng không có nốt đạt kích thước đối chiếu) cũng là cờ cấp ca. Khi bác sĩ duyệt, bản duyệt bắt buộc còn dòng “cần bác sĩ duyệt” (và nhãn “DỮ LIỆU MÔ PHỎNG” nếu có), nếu thiếu thì từ chối duyệt; cờ bị bỏ được ghi lại.
+Khi thiếu xác suất sàng lọc (CT-CLIP không sẵn sàng hoặc lỗi), Verifier gắn cờ cấp ca và không ghi độ chắc chắn “cao”. Chiều ngược của quy tắc sàng lọc (xác suất nốt ≥ \[0,70\] nhưng không có nốt đạt kích thước đối chiếu) cũng là cờ cấp ca. Khi bác sĩ duyệt, bản duyệt bắt buộc còn dòng “cần bác sĩ duyệt” (và nhãn “DỮ LIỆU MÔ PHỎNG” nếu có), nếu thiếu (hoặc thiếu mục bắt buộc) thì từ chối duyệt; cờ bị bỏ được ghi lại. Câu khẳng định chẩn đoán do AI soạn mà còn nguyên văn trong bản cuối cũng làm việc duyệt bị từ chối.
 
 Khi đầu vào đến từ công cụ giả lập (status = stub), Verifier vẫn chạy các quy tắc để gắn cờ nhưng ghi độ chắc chắn là “chưa đánh giá” (not_assessed), vì đồng thuận giữa các stub không phản ánh độ tin cậy.
 
@@ -206,7 +206,7 @@ Các ngưỡng trong ngoặc vuông được chọn trên tập validation của
 
 ### 4.2.4. Guideline, Writer và Critic
 
-**Guideline** tạo truy vấn từ phát hiện (ví dụ “nốt đặc 8 mm CT sàng lọc nền”), gọi RAG và trả khuyến nghị kèm trích dẫn \[tài liệu, mục, trang\]. **Writer** soạn báo cáo theo khuôn cố định gồm Kỹ thuật, Kết quả nốt phổi, Kết quả xơ phổi, Nhận định, Khuyến nghị, Cờ không chắc chắn và Giới hạn; mọi con số được điền qua placeholder từ JSON. **Critic** gồm hai lớp. Lớp 1 bằng code, không phụ thuộc LLM: mọi con số so với JSON (sai lệch cho phép ±0,1); mỗi dòng chỉ chứa số của đúng một nốt và có nhãn của nốt đó; đơn vị khớp loại trường (mm, mm³, HU, %); đủ bảy mục, dòng bắt buộc và cờ; không có câu khẳng định chẩn đoán (mẫu ở `configs/critic_rules.yaml`, so trên văn bản đã bỏ dấu; bỏ qua cụm phủ định/mục đích và câu có trích dẫn \[tài liệu, mục, trang\]). Lớp 2 bằng LLM chấm theo tiêu chí (khuyến nghị có trích dẫn, ngôn từ thận trọng). Với bản bác sĩ sửa, câu chẩn đoán chỉ được ghi cảnh báo; thiếu mục hoặc dòng bắt buộc thì từ chối duyệt. Bộ lọc theo mẫu không bắt được mọi cách diễn đạt. Writer được sửa tối đa hai vòng. Báo cáo không dùng dấu phân cách hàng nghìn; gặp dạng như 1.436,8 thì Critic và bước duyệt cảnh báo yêu cầu viết lại.
+**Guideline** tạo truy vấn từ phát hiện (ví dụ “nốt đặc 8 mm CT sàng lọc nền”), gọi RAG và trả khuyến nghị kèm trích dẫn \[tài liệu, mục, trang\]. **Writer** soạn báo cáo theo khuôn cố định gồm Kỹ thuật, Kết quả nốt phổi, Kết quả xơ phổi, Nhận định, Khuyến nghị, Cờ không chắc chắn và Giới hạn; mọi con số được điền qua placeholder từ JSON. **Critic** gồm hai lớp. Lớp 1 bằng code, không phụ thuộc LLM: mọi con số so với JSON (sai lệch cho phép ±0,1); mỗi dòng chỉ chứa số của đúng một nốt và có nhãn của nốt đó; đơn vị khớp loại trường (mm, mm³, HU, %); đủ bảy mục, dòng bắt buộc và cờ; không có câu khẳng định chẩn đoán (mẫu ở `configs/critic_rules.yaml`, so trên văn bản đã bỏ dấu; bỏ qua cụm phủ định/mục đích và câu có trích dẫn \[tài liệu, mục, trang\]). Lớp 2 bằng LLM chấm theo tiêu chí (khuyến nghị có trích dẫn, ngôn từ thận trọng). Khi duyệt: thiếu mục hoặc dòng bắt buộc thì từ chối; câu chẩn đoán do AI soạn còn nguyên văn (không tính khác biệt hoa thường, khoảng trắng, markdown, dấu câu cuối) thì từ chối; câu chẩn đoán bác sĩ tự viết chỉ được ghi cảnh báo. Bộ lọc theo mẫu không bắt được mọi cách diễn đạt. Writer được sửa tối đa hai vòng. Báo cáo không dùng dấu phân cách hàng nghìn; gặp dạng như 1.436,8 thì Critic và bước duyệt cảnh báo yêu cầu viết lại.
 
 ## 4.3. Luồng xử lý và đồ thị trạng thái
 
@@ -333,6 +333,8 @@ RetinaNet đề xuất các hộp 3D kèm điểm tin cậy. Với mỗi hộp, 
 
 - **Trả lời:** bắt buộc trích dẫn; không có đoạn phù hợp thì trả lời không tìm thấy.
 
+- **Đánh giá (W1-5):** bộ ~30 câu hỏi guideline trong eval/rag_queries.jsonl, phủ cả ba tài liệu; mỗi câu có đáp án \[tài liệu, mục, trang\] do người dùng tra trong PDF. **Tỉ lệ trích dẫn đúng** = tỉ lệ câu mà trích dẫn đứng đầu đúng tài liệu, mục và trang; báo thêm tỉ lệ đúng trong top 3, recall@3 và MRR cho 4 cấu hình truy xuất. Chỉ số này đo truy xuất và metadata trích dẫn, không đo nội dung câu trả lời do LLM viết.
+
 ## 4.6. Thiết kế cơ sở dữ liệu
 
 **Bảng 4.4. Thiết kế cơ sở dữ liệu**
@@ -432,7 +434,7 @@ Hệ thống được đóng gói bằng Docker: ảnh chứa mã nguồn và th
 | CT-RATE (validation) | CT ngực kèm 18 nhãn bất thường           | \[~200\] ca              | TN2 sàng lọc zero-shot       |
 | OSIC                 | CT bệnh nhân xơ phổi kèm FVC             | 20 ca tự gán nhãn        | TN3 phân đoạn xơ             |
 | Bộ đầu–cuối          | Lấy từ LIDC (ngoài LUNA16) và CT-RATE    | \[20–30\] ca             | TN5 cấy lỗi                  |
-| Hướng dẫn            | PDF Lung-RADS, Fleischner, IPF           | 3 tài liệu               | RAG                          |
+| Hướng dẫn            | PDF Lung-RADS, Fleischner, IPF           | 3 tài liệu, ~30 câu hỏi  | RAG, tỉ lệ trích dẫn đúng    |
 
 > Tránh rò rỉ dữ liệu: RetinaNet (MONAI) đã huấn luyện trên LUNA16 nên không đánh giá trên LUNA16; CT-CLIP huấn luyện trên tập train của CT-RATE nên chỉ dùng tập validation; các ca dùng huấn luyện đầu dò few-shot và nnU-Net không nằm trong tập test.
 
@@ -440,13 +442,15 @@ Hệ thống được đóng gói bằng Docker: ảnh chứa mã nguồn và th
 
 1.  Chọn 20 ca OSIC có lát mỏng và phủ đủ phổi.
 
-2.  VFM gán nhãn trước (MedSAM2 với hộp từ ngưỡng HU trong vùng phổi).
+2.  Chia 10 ca huấn luyện / 10 ca test theo bệnh nhân **trước khi gán nhãn**.
 
-3.  Chỉnh tay trong 3D Slicer trên 10–15 lát cách đều mỗi ca; quy ước hai lớp (xơ / không xơ).
+3.  Nhóm huấn luyện: VFM gán nhãn trước (MedSAM2 với hộp từ ngưỡng HU trong vùng phổi), rồi chỉnh tay trong 3D Slicer.
 
-4.  Ghi tiến độ và người gán vào tệp theo dõi; nếu có bác sĩ hoặc sinh viên y, nhờ kiểm tra lại một phần.
+4.  Nhóm test: gán nhãn từ đầu trong 3D Slicer, không mở hay dùng mask của VFM làm nháp.
 
-> Hạn chế: nhãn chuẩn xuất phát từ mask của VFM nên có thể thiên lệch về phía phương án VFM khi so với nnU-Net. Ghi rõ trong báo cáo; với tập test, rà toàn bộ biên mask chứ không chỉ sửa lỗi lớn.
+5.  Cả hai nhóm làm trên 10–15 lát cách đều mỗi ca, ghi lại chỉ số lát; quy ước hai lớp (xơ / không xơ).
+
+6.  Ghi tiến độ và người gán vào tệp theo dõi; nếu có bác sĩ hoặc sinh viên y, nhờ kiểm tra lại một phần.
 
 ## 5.3. Tiền xử lý và chia dữ liệu
 
@@ -530,7 +534,9 @@ TN4 (tách thùy bằng VISTA3D) đã bỏ, chuyển thành hướng phát tri�
 
 4.  Chạy phương án zero-shot trên tập test (không dùng nhãn huấn luyện).
 
-5.  Báo cáo Dice và sai số phần trăm xơ dạng trung bình ± độ lệch chuẩn. Với 10 ca test, chỉ nêu xu hướng, không kết luận ý nghĩa thống kê.
+5.  Dice và phần trăm xơ trên tập test chỉ tính trên các lát đã gán tay (các lát khác không có nhãn chuẩn).
+
+6.  Báo cáo Dice và sai số phần trăm xơ dạng trung bình ± độ lệch chuẩn. Với 10 ca test, chỉ nêu xu hướng, không kết luận ý nghĩa thống kê.
 
 ### TN5. Kiến trúc tác tử: cấy lỗi và hiệu năng
 
@@ -552,7 +558,7 @@ TN4 (tách thùy bằng VISTA3D) đã bỏ, chuyển thành hướng phát tri�
 |----------|----------------------------------------------------------------------------------------------------------------------------------|--------------------------------------|
 | 1        | Khởi tạo repo; tải LUNA16 subset0, ~130 ca LIDC-IDRI ngoài LUNA16; đăng ký CT-RATE, OSIC; tiền xử lý; tích hợp RetinaNet; RAG với PDF hướng dẫn | Pipeline nền tảng, baseline nốt, RAG |
 | 2        | Tích hợp MedSAM2 (TN1, baseline ngưỡng HU); CT-CLIP trên tập con CT-RATE validation (TN2)                                       | TN1, TN2                             |
-| 3        | VFM gán nhãn trước rồi chỉnh tay 20 ca OSIC; phương án A, B (k = 5, 10) và nnU-Net (k = 10)                                     | TN3                                  |
+| 3        | Gán nhãn 20 ca OSIC (train: chỉnh từ VFM; test: từ đầu); phương án A, B (k = 5, 10) và nnU-Net (k = 10)                                     | TN3                                  |
 | 4        | Đồ thị đa tác tử: Supervisor, Vision Orchestrator, Verifier, Guideline, Writer, Critic; Gemini; giao diện Gradio; chế độ demo    | Hệ thống đầu–cuối                    |
 | 5        | Docker và chạy trên cloud; TN5 (cấy lỗi, đo hiệu năng); phân tích lỗi                                                           | Bảng kết quả TN5                     |
 | 6        | Hoàn thiện báo cáo, slide, video demo; kiểm tra trên laptop                                                                      | Sản phẩm nộp                         |
