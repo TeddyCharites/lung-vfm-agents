@@ -28,6 +28,7 @@ from lungvfm.tool_io import NoduleSegmentInput, ToolInput
 
 STUB_VERSION = "0.0.0-stub"
 NOT_SYNTHETIC = "No model weights: stubs only support synthetic demo cases."
+NO_FIBROSIS_TRUTH = "Synthetic case has fibrosis but no truth mask: the stub cannot report it."
 
 
 def model_info(name: str) -> ModelInfo:
@@ -141,7 +142,8 @@ def segment_fibrosis_vfm(inp: ToolInput) -> FibrosisSegmentResult:
     truth = json.loads((truth_dir / TRUTH_FILE).read_text(encoding="utf-8"))
     if truth["has_fibrosis"]:
         # The truth holds no fibrosis mask, so there is nothing to report
-        return FibrosisSegmentResult(**_common(inp, "fibrosis-vfm", "model_unavailable"))
+        unavailable = _common(inp, "fibrosis-vfm", "model_unavailable")
+        return FibrosisSegmentResult(**unavailable | {"warnings": [NO_FIBROSIS_TRUTH]})
     image = read_image(inp.image_path)
     path = inp.output_dir / "fibrosis_mask.nii.gz"
     empty = np.zeros(image.GetSize()[::-1], dtype=np.uint8)

@@ -57,7 +57,8 @@ Cấu trúc thư mục: theo Phụ lục B của `docs/design.md` (`src/lungvfm/
 ## Quy tắc bắt buộc
 
 1. **Không bịa số liệu.** Mọi con số trong báo cáo đến từ JSON của công cụ. Writer chỉ dùng placeholder
-   (`{nodule_1.diameter_mm}`); Critic lớp 1 kiểm tra bằng code (±0.1).
+   (`{nodule_1.diameter_mm}`); Critic lớp 1 kiểm tra bằng code (±0.1). Báo cáo **không dùng dấu phân cách
+   hàng nghìn** (viết `1436.8`, không viết `1.436,8`).
 2. **Không trả kết quả giả.** Không có trọng số / mô hình lỗi → `status: "model_unavailable"` hoặc `"error"`,
    danh sách rỗng. Không tự tính "confidence". Không đoán thùy phổi (ghi `"unknown"`).
 3. **Ghi đúng mô hình và phiên bản** trong mọi kết quả (`model.name`, `model.version`).
@@ -136,6 +137,6 @@ uv run uvicorn lungvfm.api.main:app --reload
 - Việc để lại cho W1-2: tên file tải lên (có thể chứa tên bệnh nhân) còn nằm trong cache tạm của Gradio; phải xóa hoặc đặt `delete_cache` (quy tắc 4).
 - Việc để lại cho W1-5: số trong trích dẫn hướng dẫn (ví dụ "mục 4.2") đang bị Critic coi là số viết tay; phải đưa trích dẫn qua placeholder và loại khỏi kiểm số.
 - 2026-12-16 (W1-D): demo đầu–cuối dùng tool stub (`status="stub"`, độ chắc chắn `not_assessed`, `LLM_MODE=fake`); thay mô hình thật bằng cách đổi hàm trong `TOOL_REGISTRY`.
-- Còn mở sau review W1-D (không chặn): (a) kiểm số sót số dính sau chữ/ký hiệu (`Ø99mm`, `dài.99 mm`); (b) `1.436,8` bị đọc sai do dấu chấm hàng nghìn; (c) nhánh `has_fibrosis=True` của stub chưa có test, câu cảnh báo sai nghĩa. Sửa (a)–(c) chậm nhất trước W4-2.
+- 2026-12-16 (sau W1-D): đã sửa 3 lỗi còn mở sau review (kiểm số, dấu phân cách hàng nghìn, stub ca có xơ). Critic coi mọi cụm chữ số là số đo, trừ mã ca, `nodule_N`, `mm3`, `2D/3D` và tên mô hình.
 - Việc để lại cho W4-3: từ chối duyệt chỉ nằm ở `CaseRunner.review`; API phải đi qua hàm này.
 - Việc để lại cho W5-2: trước khi đưa ca thật lên cloud, thu hẹp `allowed_paths` về `STORAGE_DIR/demo`.

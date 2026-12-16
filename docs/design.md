@@ -195,7 +195,7 @@ Các ngưỡng trong ngoặc vuông được chọn trên tập validation và b
 
 ### 4.2.4. Guideline, Writer và Critic
 
-**Guideline** tạo truy vấn từ phát hiện (ví dụ “nốt đặc 8 mm CT sàng lọc nền”), gọi RAG và trả khuyến nghị kèm trích dẫn \[tài liệu, mục, trang\]. **Writer** soạn báo cáo theo khuôn cố định gồm Kỹ thuật, Kết quả nốt phổi, Kết quả xơ phổi, Nhận định, Khuyến nghị, Cờ không chắc chắn và Giới hạn; mọi con số được điền qua placeholder từ JSON. **Critic** gồm hai lớp: lớp 1 bằng code trích mọi con số trong báo cáo và so với JSON (sai lệch cho phép ±0,1); lớp 2 bằng LLM chấm theo danh sách tiêu chí (khuyến nghị có trích dẫn, không khẳng định chẩn đoán, có mục giới hạn). Writer được sửa tối đa hai vòng.
+**Guideline** tạo truy vấn từ phát hiện (ví dụ “nốt đặc 8 mm CT sàng lọc nền”), gọi RAG và trả khuyến nghị kèm trích dẫn \[tài liệu, mục, trang\]. **Writer** soạn báo cáo theo khuôn cố định gồm Kỹ thuật, Kết quả nốt phổi, Kết quả xơ phổi, Nhận định, Khuyến nghị, Cờ không chắc chắn và Giới hạn; mọi con số được điền qua placeholder từ JSON. **Critic** gồm hai lớp: lớp 1 bằng code trích mọi con số trong báo cáo và so với JSON (sai lệch cho phép ±0,1); lớp 2 bằng LLM chấm theo danh sách tiêu chí (khuyến nghị có trích dẫn, không khẳng định chẩn đoán, có mục giới hạn). Writer được sửa tối đa hai vòng. Báo cáo không dùng dấu phân cách hàng nghìn; gặp dạng như 1.436,8 thì Critic và bước duyệt cảnh báo yêu cầu viết lại.
 
 ## 4.3. Luồng xử lý và đồ thị trạng thái
 

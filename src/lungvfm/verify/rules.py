@@ -57,7 +57,7 @@ def compare_findings(
     )
     warnings = []
     if p_nodule is None:
-        warnings.append("No screening probability: screening agreement rule skipped.")
+        warnings.append("Không có xác suất sàng lọc: đã bỏ qua quy tắc đối chiếu với sàng lọc.")
     # Agreement between stubs says nothing about reliability, so no level is assigned
     simulated = "stub" in (segmentation.status, screening.status)
 

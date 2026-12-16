@@ -15,12 +15,18 @@ SECTIONS = [
     "Giới hạn",
 ]
 PLACEHOLDER = re.compile(r"\{([A-Za-z_][\w.]*)\}")
-# A number, with or without a unit glued to it ("12,5mm"). Digits preceded by a letter or
-# underscore belong to a name or unit ("nodule_1", "mm3", "mm^3") and are skipped.
-NUMBER = re.compile(r"(?<![\w.,^])-?\d+(?:[.,]\d+)?")
-# Tokens whose digits are not measurements
-NOT_MEASUREMENTS = re.compile(r"\bCT-[0-9a-f]+\b|\b[23]D\b")
-DIMENSION_SIGN = re.compile(r"(?<=\d)\s*[x×]\s*(?=\d)")
+# Every digit run is a measurement, whatever precedes it ("Ø99mm", "dài.99"). A "-" is a
+# sign unless it follows a digit, as in the range "6-8".
+NUMBER = re.compile(r"(?:(?<!\d)-)?\d+(?:[.,]\d+)?")
+# The only tokens whose digits are not measurements
+NOT_MEASUREMENTS = re.compile(
+    r"\bCT-[0-9a-f]+\b|\b[23]D\b|\bnodule_\d+\b|\b(?:medsam2|vista3d|retinanet3d)\b"
+)
+CUBIC_MM = re.compile(r"mm\^?3(?!\d)")
+# Reports use no thousands separators: "1.436,8" or "1,436.8" cannot be read safely
+THOUSANDS = re.compile(
+    r"\d{1,3}(?:\.\d{3})+,\d+|\d{1,3}(?:,\d{3})+\.\d+|\d{1,3}(?:([.,])\d{3})(?:\1\d{3})+"
+)
 TOLERANCE = 0.1
 
 
@@ -35,9 +41,23 @@ def render(template: str, context: dict) -> str:
     return PLACEHOLDER.sub(replace, template)
 
 
+def _clean(text: str) -> str:
+    text = text.replace("\u2212", "-")  # unicode minus
+    return CUBIC_MM.sub("mm", NOT_MEASUREMENTS.sub(" ", text))
+
+
+def thousands_separated(text: str) -> list[str]:
+    """Numbers written with a thousands separator, as they appear in the text."""
+    return [match.group(0) for match in THOUSANDS.finditer(_clean(text))]
+
+
+def thousands_warning(token: str) -> str:
+    return f"Viết lại không dùng dấu phân cách hàng nghìn: {token}"
+
+
 def _numbers(text: str) -> list[float]:
-    text = NOT_MEASUREMENTS.sub(" ", text.replace("\u2212", "-"))  # unicode minus
-    text = DIMENSION_SIGN.sub(" ", text)  # "3x4 mm" holds two numbers
+    # Separated numbers are reported by thousands_separated, not parsed in pieces
+    text = THOUSANDS.sub(" ", _clean(text))
     return [float(n.replace(",", ".")) for n in NUMBER.findall(text)]
 
 
@@ -60,16 +80,22 @@ def check_numbers(template: str, context: dict) -> list[str]:
             issues.append(f"Placeholder không có dữ liệu: {name}")
     for number in _numbers(PLACEHOLDER.sub(" ", template)):
         issues.append(f"Số viết tay, phải dùng placeholder: {number:g}")
+    issues += [thousands_warning(t) for t in thousands_separated(template)]
     for number in unsupported_numbers(render(template, context), context):
         issues.append(f"Số không khớp kết quả công cụ: {number:g}")
     return issues
 
 
+def _plain_dashes(text: str) -> str:
+    """NFC text with "–" written as "-", since doctors type the short one."""
+    return unicodedata.normalize("NFC", text).replace("\u2013", "-")
+
+
 def missing_lines(text: str, simulated: bool) -> list[str]:
     """Lines a report must never lose; approval is refused without them."""
     required = [DISCLAIMER] + ([SIMULATED_LABEL] if simulated else [])
-    text = unicodedata.normalize("NFC", text)
-    return [line for line in required if line not in text]
+    text = _plain_dashes(text)
+    return [line for line in required if _plain_dashes(line) not in text]
 
 
 def missing_flags(text: str, flags: list[dict]) -> list[dict]:

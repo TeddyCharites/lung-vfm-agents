@@ -6,7 +6,13 @@ from pathlib import Path
 from langgraph.types import interrupt
 
 from lungvfm.agents.llm import LLMClient
-from lungvfm.agents.report import check_numbers, missing_flags, render, unsupported_numbers
+from lungvfm.agents.report import (
+    check_numbers,
+    missing_flags,
+    render,
+    thousands_separated,
+    unsupported_numbers,
+)
 from lungvfm.agents.state import CaseState
 from lungvfm.config import Settings
 from lungvfm.schemas import (
@@ -168,12 +174,15 @@ class Agents:
         decision = ReviewDecision(
             **interrupt({"study_id": state["study_id"], "report": state["draft_report"]["text"]})
         )
-        final_text = decision.edited_text or state["draft_report"]["text"]
+        final_text = decision.edited_text
+        if final_text is None:
+            final_text = state["draft_report"]["text"]
         # The doctor has the last word: mismatches in edits are recorded, not blocked
         edited_numbers = unsupported_numbers(final_text, report_context(state))
         review = decision.model_dump(mode="json") | {
             "final_text": final_text,
             "unsupported_numbers": edited_numbers,
+            "thousands_separated": thousands_separated(final_text),
             # A doctor may drop a flag, but the record keeps which ones
             "missing_flags": missing_flags(final_text, state["uncertainty_flags"]),
         }

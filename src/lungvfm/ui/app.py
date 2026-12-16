@@ -6,7 +6,7 @@ import gradio as gr
 import pandas as pd
 
 from lungvfm.agents.graph import ApprovalRejected, CaseRunner
-from lungvfm.agents.report import SIMULATED_LABEL
+from lungvfm.agents.report import SIMULATED_LABEL, thousands_warning
 from lungvfm.config import Settings, load_settings
 from lungvfm.synthetic import make_synthetic_ct
 from lungvfm.ui.render import render_slice, slice_count
@@ -71,6 +71,7 @@ def status_text(state: dict) -> str:
         for flag in review["missing_flags"]:
             where = flag["finding_id"] or "cả ca"
             lines.append(f"Cảnh báo: bản duyệt đã bỏ cờ của {where}: {flag['message']}")
+        lines += [f"Cảnh báo: {thousands_warning(t)}" for t in review["thousands_separated"]]
         if review["unsupported_numbers"]:
             numbers = ", ".join(f"{n:g}" for n in review["unsupported_numbers"])
             lines.append(f"Cảnh báo: số trong bản sửa không có trong kết quả công cụ: {numbers}")

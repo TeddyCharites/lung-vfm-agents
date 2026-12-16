@@ -7,6 +7,7 @@ from lungvfm.agents.graph import ApprovalRejected, CaseRunner
 from lungvfm.agents.llm import FakeLLM
 from lungvfm.agents.nodes import report_context
 from lungvfm.agents.report import DISCLAIMER, SIMULATED_LABEL, unsupported_numbers
+from lungvfm.ui.app import status_text
 
 APPROVE = {"approved": True, "reviewer": "bs-test"}
 
@@ -108,3 +109,41 @@ def test_nodule_count_is_unknown_without_segmentation(settings, tmp_path):
     sitk.WriteImage(sitk.Image(32, 32, 16, sitk.sitkInt16) - 800, str(path))
     state = CaseRunner(settings).start(path)
     assert report_context(state)["summary"]["nodule_count"] is None
+
+
+@pytest.mark.parametrize("text", ["", "  \n "])
+def test_empty_report_cannot_be_approved(settings, synthetic_ct, text):
+    runner = CaseRunner(settings)
+    study_id = runner.start(synthetic_ct)["study_id"]
+    with pytest.raises(ApprovalRejected, match="đang trống"):
+        runner.review(study_id, APPROVE | {"edited_text": text})
+    assert runner.state(study_id)["status"] == "awaiting_review"
+
+
+def test_short_dash_and_thousands_separator_on_review(settings, synthetic_ct):
+    runner = CaseRunner(settings)
+    state = runner.start(synthetic_ct)
+    assert state["verifier_warnings"] == [
+        "Không có xác suất sàng lọc: đã bỏ qua quy tắc đối chiếu với sàng lọc."
+    ]
+    edited = state["draft_report"]["text"].replace("\u2013", "-") + "\nThể tích 1.406,2 mm³."
+
+    state = runner.review(state["study_id"], APPROVE | {"edited_text": edited})
+
+    assert state["status"] == "approved"  # a warning, not a refusal
+    assert state["review"]["thousands_separated"] == ["1.406,2"]
+    assert "hàng nghìn: 1.406,2" in status_text(state)
+
+
+def test_synthetic_case_with_fibrosis_has_no_stub_result(settings, synthetic_ct):
+    truth_path = synthetic_ct.parent / "truth.json"
+    truth = json.loads(truth_path.read_text(encoding="utf-8")) | {"has_fibrosis": True}
+    truth_path.write_text(json.dumps(truth), encoding="utf-8")
+
+    state = CaseRunner(settings).start(synthetic_ct)
+
+    fibrosis = state["model_outputs"]["segment_fibrosis_vfm"]
+    assert fibrosis["status"] == "model_unavailable"
+    assert fibrosis["fibrosis_percent"] is None and fibrosis["mask_path"] is None
+    assert "has fibrosis" in fibrosis["warnings"][0]
+    assert "mô hình xơ phổi chưa sẵn sàng" in state["draft_report"]["text"]

@@ -16,12 +16,13 @@ from lungvfm.io.nifti import read_image, write_image
 
 
 class ApprovalRejected(ValueError):
-    """The text to approve lost a mandatory line; the case stays in review."""
+    """The text cannot be approved; the case stays in review."""
 
     def __init__(self, missing: list[str]):
-        self.missing = missing
+        self.missing = missing  # mandatory lines that were lost
         lines = "; ".join(f"“{line}”" for line in missing)
-        super().__init__(f"Không thể duyệt, báo cáo thiếu dòng: {lines}")
+        reason = f"báo cáo thiếu dòng: {lines}" if missing else "báo cáo đang trống."
+        super().__init__(f"Không thể duyệt, {reason}")
 
 
 class CaseRunner:
@@ -85,7 +86,11 @@ class CaseRunner:
     def review(self, study_id: str, decision: dict) -> CaseState:
         if decision.get("approved"):
             draft = self.state(study_id)["draft_report"]
-            text = decision.get("edited_text") or draft["text"]
+            text = decision.get("edited_text")
+            if text is None:  # approving the draft unchanged
+                text = draft["text"]
+            if not text.strip():
+                raise ApprovalRejected([])
             missing = missing_lines(text, draft["simulated"])
             if missing:
                 raise ApprovalRejected(missing)
