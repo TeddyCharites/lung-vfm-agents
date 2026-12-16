@@ -536,7 +536,7 @@ TN4 (tách thùy bằng VISTA3D) đã bỏ, chuyển thành hướng phát tri�
 
 2.  Đầu dò few-shot: k = 5 và k = 10, lặp 3 seed (k = 5 lấy ngẫu nhiên từ nhóm huấn luyện).
 
-3.  nnU-Net: chỉ k = 10, 3 seed, 100 epoch. Lát chưa chỉnh tay mang **ignore label** (khai báo `ignore` trong dataset.json, giá trị 2) nên không tham gia tính loss; mask nháp của VFM ở các lát đó không được dùng làm nhãn.
+3.  nnU-Net: chỉ k = 10, 3 seed, 100 epoch. Lát chưa chỉnh tay mang **ignore label** (khai báo `ignore` trong dataset.json, giá trị 2) nên không tham gia tính loss; mask nháp của VFM ở các lát đó không được dùng làm nhãn. Đầu dò few-shot cũng chỉ học trên các lát đã chỉnh tay (bỏ lát còn mask nháp khỏi loss), để so sánh RQ2 công bằng.
 
 4.  Chạy phương án zero-shot trên tập test (không dùng nhãn huấn luyện).
 

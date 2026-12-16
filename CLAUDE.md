@@ -149,5 +149,5 @@ uv run uvicorn lungvfm.api.main:app --reload
 - 2026-12-16 (TN3): chia train/test trước khi gán nhãn; chỉ 10 ca huấn luyện được VFM gán nhãn trước, 10 ca test gán từ đầu; chỉ số test tính trên các lát đã gán tay.
 - 2026-12-16 (W1-5): đánh giá RAG bằng ~30 câu hỏi có đáp án người dùng tự tra; chỉ số chính là tỉ lệ trích dẫn đúng (tài liệu, mục, trang).
 - Hạn chế (TN1): chưa loại trừ chồng lấn dữ liệu huấn luyện giữa MedSAM2 và LIDC-IDRI.
-- 2026-12-16 (W3-2): nnU-Net dùng ignore label cho các lát chưa chỉnh tay.
+- 2026-12-16 (W3-2): nnU-Net (ignore label) và đầu dò few-shot đều chỉ học trên các lát đã chỉnh tay, bỏ qua lát còn mask nháp, để so sánh RQ2 công bằng.
 - Hạn chế (duyệt báo cáo): câu chẩn đoán do AI soạn chỉ cần sửa 1 từ là duyệt được, chỉ còn cảnh báo trong `report.json`.
