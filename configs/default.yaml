@@ -1,0 +1,5 @@
+# Non-secret defaults. Environment variables and .env override these.
+data_dir: ~/datasets
+storage_dir: ~/lung-vfm-storage
+device: auto
+demo_mode: false

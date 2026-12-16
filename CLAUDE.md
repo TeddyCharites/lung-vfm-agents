@@ -108,7 +108,7 @@ uv run uvicorn lungvfm.api.main:app --reload
 
 ## Tiến độ
 
-- [ ] W1-1 Khung dự án, môi trường, kiểm tra GPU
+- [x] W1-1 Khung dự án, môi trường, kiểm tra GPU
 - [ ] W1-2 Đọc dữ liệu, ẩn danh, tiền xử lý
 - [ ] W1-3 Script tải dữ liệu
 - [ ] W1-4 RetinaNet baseline
@@ -130,3 +130,4 @@ uv run uvicorn lungvfm.api.main:app --reload
 ## Ghi chú quyết định
 
 - (ghi ngày + quyết định quan trọng, ví dụ chọn bộ trích đặc trưng nào, ngưỡng Verifier đã chọn)
+- 2026-12-16 (W1-1): `torch 2.8.0+cu128`, `torchvision 0.23.0+cu128` (khóa trong `uv.lock`). `STORAGE_DIR` mặc định `~/lung-vfm-storage`. `DATA_DIR`/`STORAGE_DIR` phải là đường dẫn tuyệt đối; dưới `/mnt/` bị từ chối trừ khi `ALLOW_MNT_PATHS=1`.

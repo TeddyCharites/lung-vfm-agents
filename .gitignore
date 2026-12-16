@@ -1,1 +1,44 @@
 reports/
+
+# Data (never commit)
+*.nii
+*.nii.gz
+*.dcm
+*.mhd
+*.raw
+*.zraw
+*.nrrd
+*.h5
+*.npy
+*.npz
+*.zip
+data/storage/
+demo_cases/
+
+# Model weights
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Databases
+*.db
+*.sqlite
+*.sqlite3
+qdrant_local/
+
+# Python and tool caches
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+.pytest_cache/
+.ruff_cache/
+wandb/
