@@ -1,0 +1,120 @@
+# CLAUDE.md — lung-vfm-agents
+
+Đề tài nghiên cứu khoa học sinh viên (cá nhân): **Nghiên cứu mô hình đa tác tử kết hợp Vision Foundation
+Models trong phân tích hình ảnh CT phổi.** Repo này xây **từ đầu**; repo cũ `lung-ct-agents` chỉ để tham khảo,
+không chép code từ đó trừ khi người dùng yêu cầu.
+
+**Thiết kế:** `docs/design.md` là nguồn chính (yêu cầu, kiến trúc, tác tử, công cụ, schema, CSDL, API,
+thí nghiệm, kế hoạch). Đừng đọc cả file mỗi lần: grep đúng mục ("4.2", "4.4.3", "5.7", "Phụ lục B") rồi đọc
+mục đó trước khi code phần liên quan. CLAUDE.md và design.md mâu thuẫn thì hỏi người dùng. Thiết kế đổi thì
+sửa `docs/design.md`.
+
+**Tiến độ:** theo các bước trong `PROMPTS.md` (W1-1 … W6-3). Đánh dấu ở mục "Tiến độ" cuối file này.
+
+## Ngữ cảnh người dùng
+
+- Sinh viên Khoa học Máy tính, đang học. Giải thích ngắn **vì sao** chọn cách làm (1–3 câu), nhất là phần ảnh
+  y tế, VFM và tác tử. Người dùng phải hiểu được code để bảo vệ.
+- Trả lời bằng **tiếng Việt**. Code, tên biến, comment, commit message bằng **tiếng Anh**.
+- Thời gian: **6 tuần**. Ưu tiên luồng đầu–cuối chạy được sớm, rồi mới tối ưu.
+
+## Máy và môi trường
+
+- Windows + **WSL2 Ubuntu**. Repo ở **`E:\projects\lung-vfm-agents`** (trong WSL: `/mnt/e/projects/lung-vfm-agents`).
+- Đọc/ghi nhiều file nhỏ qua `/mnt/e` từ WSL chậm, nên:
+  - **Môi trường Python** đặt trong WSL, không đặt trong repo: `export UV_PROJECT_ENVIRONMENT=$HOME/.venvs/lung-vfm-agents`
+    (ghi vào `~/.bashrc`).
+  - **Dữ liệu và kết quả trung gian** (LUNA16, LIDC, CT-RATE, OSIC, ảnh đã tiền xử lý, trọng số) ở `DATA_DIR=~/datasets`
+    trong WSL (ổ ảo của WSL nằm trên ổ E:). Không đặt dữ liệu huấn luyện trong repo hay dưới `/mnt/*`.
+  - Ổ C gần đầy: không ghi file nặng vào `/mnt/c`.
+- PC: i5-12400F, RAM 32 GB, **RTX 5060 8 GB (Blackwell)**. PyTorch **bắt buộc bản CUDA 12.8 (`cu128`)**.
+- Laptop trình diễn: RTX 3050 6 GB, RAM 16 GB (cùng bản `cu128` chạy được).
+- GPU cloud: RunPod, mẫu PyTorch 2.8 / CUDA 12.8, RTX A5000 24 GB hoặc A40 48 GB. Chỉ dùng từ tuần 3–5 và
+  hôm demo.
+- Python 3.11, quản lý bằng **uv**. LLM: **Gemini API** (Google AI Studio), khóa trong `.env`.
+
+### Giới hạn 8 GB VRAM
+
+- Suy luận 3D: batch 1, `torch.autocast` (AMP), cửa sổ trượt theo config của từng mô hình; hết bộ nhớ thì giảm
+  `roi_size` / `sw_batch_size`. Gọi `torch.cuda.empty_cache()` giữa các mô hình.
+- Mỗi lần chạy mô hình ghi `torch.cuda.max_memory_allocated()` vào kết quả (phục vụ TN6).
+- VISTA3D và CT-CLIP có thể không vừa 8 GB: hỗ trợ chạy trên cloud bằng cùng code (đọc `DEVICE`, đường dẫn từ
+  `.env`).
+- Không chạy LLM cục bộ cùng lúc với mô hình 3D.
+
+## Kiến trúc (tóm tắt)
+
+```
+ui (Gradio, DEMO_MODE) -> api (FastAPI) -> agents (LangGraph)
+supervisor -> vision_orchestrator -> verifier -> guideline -> writer <-> critic -> human_review (interrupt)
+công cụ (MCP): preprocess_ct | screen_ct_clip | detect_nodules | segment_nodule_medsam2 |
+               segment_lobes_vfm | segment_fibrosis_vfm | segment_fibrosis_nnunet | compare_findings | search_guidelines
+dữ liệu: SQLite (kết quả, báo cáo, trace) | thư mục storage (NIfTI, mask) | Qdrant local (vector)
+```
+
+Cấu trúc thư mục: theo Phụ lục B của `docs/design.md` (`src/lungvfm/...`).
+
+## Quy tắc bắt buộc
+
+1. **Không bịa số liệu.** Mọi con số trong báo cáo đến từ JSON của công cụ. Writer chỉ dùng placeholder
+   (`{nodule_1.diameter_mm}`); Critic lớp 1 kiểm tra bằng code (±0.1).
+2. **Không trả kết quả giả.** Không có trọng số / mô hình lỗi → `status: "model_unavailable"` hoặc `"error"`,
+   danh sách rỗng. Không tự tính "confidence". Không đoán thùy phổi (ghi `"unknown"`).
+3. **Ghi đúng mô hình và phiên bản** trong mọi kết quả (`model.name`, `model.version`).
+4. **Ẩn danh DICOM** khi nhận; cờ `anonymized` chỉ `true` khi hàm ẩn danh đã chạy. Không log thông tin bệnh nhân.
+5. **Chống rò rỉ dữ liệu khi đánh giá:** không đánh giá RetinaNet trên LUNA16; CT-CLIP chỉ dùng tập validation
+   CT-RATE; ca huấn luyện few-shot/nnU-Net không nằm trong test. Chia theo bệnh nhân, lưu split ở `configs/splits/`.
+6. **Không commit**: dữ liệu (`*.nii.gz`, `*.dcm`, `*.mhd`, `*.raw`, `*.zip`), trọng số (`*.pt`, `*.pth`,
+   `*.ckpt`, `*.safetensors`), `.env`, khóa API, `data/storage/`, `*.db`, `qdrant_local/`, `demo_cases/`.
+7. Đầu ra công cụ theo **schema Pydantic** trong `src/lungvfm/schemas.py`. Đổi schema thì cập nhật test.
+8. Prompt tác tử ở `src/lungvfm/agents/prompts/*.md` (có phiên bản). Prompt CT-CLIP ở `configs/clip_prompts.yaml`.
+9. Báo cáo sinh ra luôn có dòng: "Báo cáo do AI soạn nháp – cần bác sĩ duyệt", và liệt kê cờ không chắc chắn.
+10. Tôn trọng giấy phép VFM (VISTA3D chỉ cho nghiên cứu). Ghi nguồn dữ liệu và mô hình trong README.
+
+## Cách làm việc
+
+- Trước khi sửa nhiều file: **lập kế hoạch ngắn**, chờ người dùng đồng ý.
+- Mỗi tính năng: code → test (pytest, dữ liệu giả bằng numpy, LLM/công cụ giả lập) → chạy test → báo kết quả.
+  Không báo "xong" khi chưa chạy.
+- Code mô hình: chạy thử **2–3 ca** trước, in thời gian và VRAM, rồi mới chạy cả tập.
+- Lệnh chạy lâu (tải dữ liệu, huấn luyện, chạy hàng loạt): viết script và **đưa người dùng lệnh chạy trong tmux**,
+  không tự chạy trong phiên chat.
+- Mỗi thí nghiệm xuất bảng kết quả ra `eval/results/<TN>.md` và `.csv`, ghi số ca, seed, phiên bản mô hình.
+- Commit nhỏ: `feat: …`, `fix: …`, `test: …`, `docs: …`.
+
+## Lệnh thường dùng
+
+```bash
+uv sync                                   # cài thư viện
+uv run python scripts/check_gpu.py        # kiểm tra GPU
+uv run pytest -q                          # test
+uv run ruff check . --fix                 # lint
+uv run python -m lungvfm.ui.app           # giao diện (DEMO_MODE=1 để chạy chế độ demo)
+uv run uvicorn lungvfm.api.main:app --reload
+```
+(Cập nhật khi lệnh thực tế thay đổi.)
+
+## Tiến độ
+
+- [ ] W1-1 Khung dự án, môi trường, kiểm tra GPU
+- [ ] W1-2 Đọc dữ liệu, ẩn danh, tiền xử lý
+- [ ] W1-3 Script tải dữ liệu
+- [ ] W1-4 RetinaNet baseline
+- [ ] W1-5 RAG hướng dẫn lâm sàng
+- [ ] W2-1 MedSAM2 + TN1
+- [ ] W2-2 CT-CLIP + TN2
+- [ ] W3-1 Gán nhãn xơ phổi (công cụ hỗ trợ)
+- [ ] W3-2 Xơ phổi: zero-shot, few-shot, nnU-Net + TN3
+- [ ] W4-1 Schema, MCP server, Verifier
+- [ ] W4-2 Đồ thị đa tác tử + Gemini
+- [ ] W4-3 API + Gradio + chế độ demo
+- [ ] W5-1 VISTA3D + TN4 (nếu kịp)
+- [ ] W5-2 Docker + cloud
+- [ ] W5-3 TN5, TN6, phân tích lỗi
+- [ ] W6-1 Gói demo cho laptop
+- [ ] W6-2 Hình, bảng cho báo cáo
+- [ ] W6-3 Kiểm tra cuối
+
+## Ghi chú quyết định
+
+- (ghi ngày + quyết định quan trọng, ví dụ chọn bộ trích đặc trưng nào, ngưỡng Verifier đã chọn)
