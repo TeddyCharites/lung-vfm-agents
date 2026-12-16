@@ -202,3 +202,48 @@ def test_claim_in_doctor_edit_only_warns(settings, synthetic_ct):
 
 def test_fenced_json_after_an_introduction_is_read():
     assert parse_json_list('Kết quả:\n```json\n["a"]\n```') == ["a"]
+
+
+AI_CLAIM = "Bệnh nhân bị ung thư phổi."
+
+
+def ai_claim_case(settings, synthetic_ct):
+    """A complete draft in which the AI keeps asserting a diagnosis after every revision."""
+    llm = ScriptedLLM(lambda text: text.replace("## Nhận định\n", f"## Nhận định\n{AI_CLAIM}\n"))
+    runner = CaseRunner(settings, llm)
+    state = runner.start(synthetic_ct)
+    assert AI_CLAIM in state["draft_report"]["text"]
+    return runner, state
+
+
+@pytest.mark.parametrize(
+    "kept",
+    [AI_CLAIM, "- **Bệnh nhân bị ung thư phổi**", "BỆNH NHÂN  BỊ UNG THƯ PHỔI"],
+)
+def test_ai_claim_left_in_the_report_blocks_approval(settings, synthetic_ct, kept):
+    runner, state = ai_claim_case(settings, synthetic_ct)
+    edited = state["draft_report"]["text"].replace(AI_CLAIM, kept)
+
+    with pytest.raises(ApprovalRejected, match="do AI soạn"):
+        runner.review(state["study_id"], APPROVE | {"edited_text": edited})
+    with pytest.raises(ApprovalRejected, match="do AI soạn"):
+        runner.review(state["study_id"], APPROVE)  # approving the draft unchanged
+    assert runner.state(state["study_id"])["status"] == "awaiting_review"
+
+
+@pytest.mark.parametrize("replacement", ["", "Chẩn đoán là ung thư phổi, đã có giải phẫu bệnh."])
+def test_removed_or_rewritten_ai_claim_can_be_approved(settings, synthetic_ct, replacement):
+    runner, state = ai_claim_case(settings, synthetic_ct)
+    edited = state["draft_report"]["text"].replace(AI_CLAIM, replacement)
+
+    state = runner.review(state["study_id"], APPROVE | {"edited_text": edited})
+
+    assert state["status"] == "approved"
+    # the doctor's own claim is recorded as a warning
+    assert state["review"]["forbidden_claims"] == ([replacement] if replacement else [])
+
+
+def test_ai_claim_case_can_still_be_rejected(settings, synthetic_ct):
+    runner, state = ai_claim_case(settings, synthetic_ct)
+    state = runner.review(state["study_id"], APPROVE | {"approved": False})
+    assert state["status"] == "failed"

@@ -61,7 +61,7 @@ class Agents:
     def case_dir(self, study_id: str) -> Path:
         return self.settings.storage_dir / "cases" / study_id
 
-    def _claims(self, text: str) -> list[str]:
+    def claims(self, text: str) -> list[str]:
         return forbidden_claims(text, self.settings.forbidden_claims, self.settings.claim_hedges)
 
     def supervisor(self, state: CaseState) -> dict:
@@ -180,7 +180,7 @@ class Agents:
         issues += check_required(draft["text"], state["uncertainty_flags"], draft["simulated"])
         issues += [
             f"Khẳng định chẩn đoán không được phép: {sentence}"
-            for sentence in self._claims(draft["text"])
+            for sentence in self.claims(draft["text"])
         ]
         answer = self.llm.generate(
             "critic",
@@ -209,8 +209,8 @@ class Agents:
             "final_text": final_text,
             "unsupported_numbers": edited_numbers,
             "thousands_separated": thousands_separated(final_text),
-            # A doctor may state a diagnosis; it is recorded, never blocked
-            "forbidden_claims": self._claims(final_text),
+            # Claims the doctor wrote are recorded; CaseRunner.review refuses the AI's own
+            "forbidden_claims": self.claims(final_text),
             # A doctor may drop a flag, but the record keeps which ones
             "missing_flags": missing_flags(final_text, state["uncertainty_flags"]),
         }

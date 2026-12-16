@@ -150,6 +150,19 @@ def forbidden_claims(text: str, patterns: list[str], hedges: list[str]) -> list[
     return found
 
 
+def kept_sentences(final: list[str], drafted: list[str]) -> list[str]:
+    """Sentences of `final` that are still the drafted ones.
+
+    Case, spacing, markdown, list bullets and end punctuation do not count as a rewrite.
+    """
+
+    def key(sentence: str) -> str:
+        return normalise(sentence).strip(" -+#>|•.!?;:,")
+
+    keys = {key(sentence) for sentence in drafted}
+    return [sentence for sentence in final if key(sentence) in keys]
+
+
 # Unit that must follow a placeholder of each field; other fields take no unit
 FIELD_UNITS = {
     "diameter_mm": "mm",

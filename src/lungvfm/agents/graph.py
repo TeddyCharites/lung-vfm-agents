@@ -9,7 +9,7 @@ from langgraph.types import Command
 
 from lungvfm.agents.llm import LLMClient, get_llm
 from lungvfm.agents.nodes import Agents
-from lungvfm.agents.report import missing_lines, missing_sections
+from lungvfm.agents.report import kept_sentences, missing_lines, missing_sections
 from lungvfm.agents.state import CaseState
 from lungvfm.config import Settings
 from lungvfm.io.nifti import read_image, write_image
@@ -18,12 +18,22 @@ from lungvfm.io.nifti import read_image, write_image
 class ApprovalRejected(ValueError):
     """The text cannot be approved; the case stays in review."""
 
-    def __init__(self, missing: list[str], sections: list[str] | None = None):
+    def __init__(
+        self,
+        missing: list[str],
+        sections: list[str] | None = None,
+        claims: list[str] | None = None,
+    ):
         self.missing = missing  # mandatory lines that were lost
         self.sections = sections or []  # mandatory sections that were lost
+        self.claims = claims or []  # diagnosis sentences written by the AI and still there
         reasons = [
-            f"thiếu {kind}: " + "; ".join(f"“{name}”" for name in names)
-            for kind, names in (("dòng", self.missing), ("mục", self.sections))
+            f"{problem}: " + "; ".join(f"“{name}”" for name in names)
+            for problem, names in (
+                ("thiếu dòng", self.missing),
+                ("thiếu mục", self.sections),
+                ("còn câu khẳng định chẩn đoán do AI soạn", self.claims),
+            )
             if names
         ]
         reason = "báo cáo " + ", ".join(reasons) if reasons else "báo cáo đang trống."
@@ -107,7 +117,9 @@ class CaseRunner:
                 raise ApprovalRejected([])
             missing = missing_lines(text, draft["simulated"])
             sections = missing_sections(text)
-            if missing or sections:
-                raise ApprovalRejected(missing, sections)
+            # The doctor may state a diagnosis, but may not sign off one the AI wrote
+            claims = kept_sentences(self.agents.claims(text), self.agents.claims(draft["text"]))
+            if missing or sections or claims:
+                raise ApprovalRejected(missing, sections, claims)
         self.graph.invoke(Command(resume=decision), self._config(study_id))
         return self.state(study_id)
