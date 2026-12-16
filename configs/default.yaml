@@ -3,3 +3,13 @@ data_dir: ~/datasets
 storage_dir: ~/lung-vfm-storage
 device: auto
 demo_mode: false
+llm_mode: fake
+synthetic_seed: 0
+
+# Verifier thresholds: placeholders, not yet tuned on validation data
+verifier:
+  diameter_gap: 0.30
+  outside_box_fraction: 0.30
+  clip_low: 0.30
+  clip_high: 0.70
+  screening_min_diameter_mm: 6.0

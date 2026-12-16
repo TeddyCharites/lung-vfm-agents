@@ -1,0 +1,110 @@
+import json
+
+import pytest
+import SimpleITK as sitk
+
+from lungvfm.agents.graph import ApprovalRejected, CaseRunner
+from lungvfm.agents.llm import FakeLLM
+from lungvfm.agents.nodes import report_context
+from lungvfm.agents.report import DISCLAIMER, SIMULATED_LABEL, unsupported_numbers
+
+APPROVE = {"approved": True, "reviewer": "bs-test"}
+
+
+class WrongNumberLLM(FakeLLM):
+    """Writes a hand-typed number for the first `bad_drafts` drafts."""
+
+    def __init__(self, bad_drafts):
+        self.bad_drafts = bad_drafts
+
+    def generate(self, prompt_name, variables):
+        text = super().generate(prompt_name, variables)
+        if prompt_name == "writer" and self.bad_drafts > 0:
+            self.bad_drafts -= 1
+            text += "\nKích thước 99.9 mm."
+        return text
+
+
+def test_synthetic_case_until_approval(settings, synthetic_ct):
+    runner = CaseRunner(settings)
+    state = runner.start(synthetic_ct)
+
+    assert state["status"] == "awaiting_review"
+    assert state["critic_issues"] == [] and state["revision_count"] == 0
+    assert runner.graph.get_state(runner._config(state["study_id"])).next == ("human_review",)
+
+    truth = [6.0, 10.0, 14.0]
+    for finding, diameter in zip(state["findings"], truth, strict=True):
+        # within one in-plane voxel of the true size
+        assert finding["values"]["diameter_mm"] == pytest.approx(diameter, abs=2.5)
+        assert finding["values"]["detector_score"] is None
+        assert finding["confidence"] == "not_assessed"
+    assert [f["values"]["lobe"] for f in state["findings"]] == ["RUL", "RLL", "LUL"]
+    statuses = {n: o["status"] for n, o in state["model_outputs"].items()}
+    assert statuses.pop("search_guidelines") == "model_unavailable"
+    assert set(statuses.values()) == {"stub"}
+
+    text = state["draft_report"]["text"]
+    assert DISCLAIMER in text and SIMULATED_LABEL in text
+    assert unsupported_numbers(text, report_context(state)) == []
+
+    state = runner.review(state["study_id"], APPROVE)
+    assert state["status"] == "approved"
+    saved = json.loads((runner.agents.case_dir(state["study_id"]) / "report.json").read_text())
+    assert saved["review"]["reviewer"] == "bs-test"
+
+
+def test_unknown_image_reports_unavailable(settings, tmp_path):
+    image = sitk.Image(32, 32, 16, sitk.sitkInt16) - 800
+    path = tmp_path / "real.nii.gz"
+    sitk.WriteImage(image, str(path))
+
+    state = CaseRunner(settings).start(path)
+
+    assert {o["status"] for o in state["model_outputs"].values()} == {"model_unavailable"}
+    assert state["findings"] == []
+    text = state["draft_report"]["text"]
+    assert "chưa sẵn sàng" in text and "không phát hiện nốt" not in text
+    assert SIMULATED_LABEL not in text
+    assert state["status"] == "awaiting_review"
+
+
+@pytest.mark.parametrize(("bad_drafts", "revisions", "has_issues"), [(1, 1, False), (9, 2, True)])
+def test_critic_revision_loop(settings, synthetic_ct, bad_drafts, revisions, has_issues):
+    state = CaseRunner(settings, WrongNumberLLM(bad_drafts)).start(synthetic_ct)
+    assert state["revision_count"] == revisions
+    assert bool(state["critic_issues"]) is has_issues
+    assert state["status"] == "awaiting_review"
+
+
+@pytest.mark.parametrize("removed", [DISCLAIMER, SIMULATED_LABEL])
+def test_approval_refused_without_mandatory_line(settings, synthetic_ct, removed):
+    runner = CaseRunner(settings)
+    state = runner.start(synthetic_ct)
+    edited = state["draft_report"]["text"].replace(removed, "")
+
+    with pytest.raises(ApprovalRejected) as rejection:
+        runner.review(state["study_id"], APPROVE | {"edited_text": edited})
+
+    assert rejection.value.missing == [removed] and removed in str(rejection.value)
+    assert runner.state(state["study_id"])["status"] == "awaiting_review"
+    assert not (runner.agents.case_dir(state["study_id"]) / "report.json").exists()
+    # the case can still be approved once the line is back
+    assert runner.review(state["study_id"], APPROVE)["status"] == "approved"
+
+
+def test_dropped_flag_is_recorded(settings, synthetic_ct):
+    runner = CaseRunner(settings)
+    state = runner.start(synthetic_ct)
+    flag = state["uncertainty_flags"][0]
+    edited = state["draft_report"]["text"].replace(flag["message"], "")
+    state = runner.review(state["study_id"], APPROVE | {"edited_text": edited})
+    assert state["status"] == "approved"
+    assert state["review"]["missing_flags"] == [flag]
+
+
+def test_nodule_count_is_unknown_without_segmentation(settings, tmp_path):
+    path = tmp_path / "real.nii.gz"
+    sitk.WriteImage(sitk.Image(32, 32, 16, sitk.sitkInt16) - 800, str(path))
+    state = CaseRunner(settings).start(path)
+    assert report_context(state)["summary"]["nodule_count"] is None

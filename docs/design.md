@@ -157,6 +157,10 @@ Vision Orchestrator thực hiện ba bước: gọi CT-CLIP để sàng lọc; v
 
 Verifier là tác tử đặc trưng của đề tài. Đầu vào là đầu ra của tất cả mô hình cho cùng ca; đầu ra là danh sách phát hiện đã hợp nhất, mỗi phát hiện có độ chắc chắn (cao, trung bình, thấp) và các cờ. Phần lớn logic của Verifier là quy tắc tính bằng code (Bảng 4.2); LLM chỉ diễn giải các cờ thành câu mô tả cho bác sĩ.
 
+Khi thiếu xác suất sàng lọc (CT-CLIP không sẵn sàng hoặc lỗi), Verifier gắn cờ cấp ca và không ghi độ chắc chắn “cao”. Chiều ngược của quy tắc sàng lọc (xác suất nốt ≥ \[0,70\] nhưng không có nốt đạt kích thước đối chiếu) cũng là cờ cấp ca. Khi bác sĩ duyệt, bản duyệt bắt buộc còn dòng “cần bác sĩ duyệt” (và nhãn “DỮ LIỆU MÔ PHỎNG” nếu có), nếu thiếu thì từ chối duyệt; cờ bị bỏ được ghi lại.
+
+Khi đầu vào đến từ công cụ giả lập (status = stub), Verifier vẫn chạy các quy tắc để gắn cờ nhưng ghi độ chắc chắn là “chưa đánh giá” (not_assessed), vì đồng thuận giữa các stub không phản ánh độ tin cậy.
+
 **Bảng 4.2. Quy tắc của Verifier**
 
 | **Tình huống**                         | **Cách đo đồng thuận**                                              | **Kết luận**                                 |
@@ -286,7 +290,7 @@ RetinaNet đề xuất các hộp 3D kèm điểm tin cậy. Với mỗi hộp, 
 >
 > "model": {"name": "medsam2", "version": "\<ghi đúng phiên bản\>"},
 >
-> "status": "ok", // ok \| model_unavailable \| error
+> "status": "ok", // ok \| stub \| model_unavailable \| error
 >
 > "nodules": \[
 >
@@ -301,6 +305,8 @@ RetinaNet đề xuất các hộp 3D kèm điểm tin cậy. Với mỗi hộp, 
 > }
 >
 > Số liệu trong ví dụ chỉ minh họa định dạng. Khi mô hình chưa sẵn sàng, công cụ trả status = model_unavailable và danh sách rỗng.
+>
+> status = stub chỉ dùng cho bản demo khung: công cụ suy kết quả từ đáp án đã biết của ca CT tổng hợp, không có điểm tin cậy hay xác suất; giao diện và báo cáo phải ghi “DỮ LIỆU MÔ PHỎNG”.
 
 ## 4.5. Thiết kế hệ RAG
 

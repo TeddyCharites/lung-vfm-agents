@@ -1,0 +1,93 @@
+"""LangGraph wiring (design.md figure 4.1) and helpers to run one case."""
+
+import uuid
+from pathlib import Path
+
+from langgraph.checkpoint.memory import MemorySaver
+from langgraph.graph import END, START, StateGraph
+from langgraph.types import Command
+
+from lungvfm.agents.llm import LLMClient, get_llm
+from lungvfm.agents.nodes import Agents
+from lungvfm.agents.report import missing_lines
+from lungvfm.agents.state import CaseState
+from lungvfm.config import Settings
+from lungvfm.io.nifti import read_image, write_image
+
+
+class ApprovalRejected(ValueError):
+    """The text to approve lost a mandatory line; the case stays in review."""
+
+    def __init__(self, missing: list[str]):
+        self.missing = missing
+        lines = "; ".join(f"“{line}”" for line in missing)
+        super().__init__(f"Không thể duyệt, báo cáo thiếu dòng: {lines}")
+
+
+class CaseRunner:
+    def __init__(self, settings: Settings, llm: LLMClient | None = None):
+        self.agents = Agents(settings, llm or get_llm(settings.llm_mode))
+        self.graph = self._build()
+
+    def _build(self):
+        a = self.agents
+        graph = StateGraph(CaseState)
+        for name in (
+            "supervisor",
+            "vision_orchestrator",
+            "verifier",
+            "guideline",
+            "writer",
+            "critic",
+            "human_review",
+        ):
+            graph.add_node(name, getattr(a, name))
+        graph.add_edge(START, "supervisor")
+        graph.add_conditional_edges(
+            "supervisor",
+            lambda s: "vision_orchestrator" if s["status"] == "processing" else END,
+            ["vision_orchestrator", END],
+        )
+        graph.add_edge("vision_orchestrator", "verifier")
+        graph.add_edge("verifier", "guideline")
+        graph.add_edge("guideline", "writer")
+        graph.add_edge("writer", "critic")
+        graph.add_conditional_edges(
+            "critic",
+            lambda s: "human_review" if s["status"] == "awaiting_review" else "writer",
+            ["writer", "human_review"],
+        )
+        graph.add_edge("human_review", END)
+        return graph.compile(checkpointer=MemorySaver())
+
+    @staticmethod
+    def _config(study_id: str) -> dict:
+        return {"configurable": {"thread_id": study_id}}
+
+    def start(self, image_path: Path) -> CaseState:
+        """Register a NIfTI case under a pseudonymous id and run until human review."""
+        study_id = f"CT-{uuid.uuid4().hex[:8]}"
+        stored = self.agents.case_dir(study_id) / "ct.nii.gz"
+        # Rewriting drops the uploaded file name, which may identify the patient
+        write_image(read_image(image_path), stored)
+        state = {
+            "study_id": study_id,
+            "task": "full_read",
+            "run_config": {"models": "vfm", "agents": "multi"},
+            "preprocess": {"image_path": str(stored), "anonymized": "not_applicable"},
+        }
+        self.graph.invoke(state, self._config(study_id))
+        return self.state(study_id)
+
+    def state(self, study_id: str) -> CaseState:
+        return self.graph.get_state(self._config(study_id)).values
+
+    def review(self, study_id: str, decision: dict) -> CaseState:
+        if decision.get("approved"):
+            draft = self.state(study_id)["draft_report"]
+            text = decision.get("edited_text") or draft["text"]
+            missing = missing_lines(text, draft["simulated"])
+            if missing:
+                raise ApprovalRejected(missing)
+        self.graph.invoke(Command(resume=decision), self._config(study_id))
+        return self.state(study_id)

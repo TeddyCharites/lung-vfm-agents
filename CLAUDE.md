@@ -109,6 +109,7 @@ uv run uvicorn lungvfm.api.main:app --reload
 ## Tiến độ
 
 - [x] W1-1 Khung dự án, môi trường, kiểm tra GPU
+- [x] W1-D Demo khung end-to-end (dữ liệu tổng hợp, tool stub)
 - [ ] W1-2 Đọc dữ liệu, ẩn danh, tiền xử lý
 - [ ] W1-3 Script tải dữ liệu
 - [ ] W1-4 RetinaNet baseline
@@ -131,3 +132,10 @@ uv run uvicorn lungvfm.api.main:app --reload
 
 - (ghi ngày + quyết định quan trọng, ví dụ chọn bộ trích đặc trưng nào, ngưỡng Verifier đã chọn)
 - 2026-12-16 (W1-1): `torch 2.8.0+cu128`, `torchvision 0.23.0+cu128` (khóa trong `uv.lock`). `STORAGE_DIR` mặc định `~/lung-vfm-storage`. `DATA_DIR`/`STORAGE_DIR` phải là đường dẫn tuyệt đối; dưới `/mnt/` bị từ chối trừ khi `ALLOW_MNT_PATHS=1`.
+- 2026-12-16 (W1-D): duyệt báo cáo bị từ chối nếu thiếu dòng bắt buộc; thiếu cờ chỉ cảnh báo và ghi vào `report.json`.
+- Việc để lại cho W1-2: tên file tải lên (có thể chứa tên bệnh nhân) còn nằm trong cache tạm của Gradio; phải xóa hoặc đặt `delete_cache` (quy tắc 4).
+- Việc để lại cho W1-5: số trong trích dẫn hướng dẫn (ví dụ "mục 4.2") đang bị Critic coi là số viết tay; phải đưa trích dẫn qua placeholder và loại khỏi kiểm số.
+- 2026-12-16 (W1-D): demo đầu–cuối dùng tool stub (`status="stub"`, độ chắc chắn `not_assessed`, `LLM_MODE=fake`); thay mô hình thật bằng cách đổi hàm trong `TOOL_REGISTRY`.
+- Còn mở sau review W1-D (không chặn): (a) kiểm số sót số dính sau chữ/ký hiệu (`Ø99mm`, `dài.99 mm`); (b) `1.436,8` bị đọc sai do dấu chấm hàng nghìn; (c) nhánh `has_fibrosis=True` của stub chưa có test, câu cảnh báo sai nghĩa. Sửa (a)–(c) chậm nhất trước W4-2.
+- Việc để lại cho W4-3: từ chối duyệt chỉ nằm ở `CaseRunner.review`; API phải đi qua hàm này.
+- Việc để lại cho W5-2: trước khi đưa ca thật lên cloud, thu hẹp `allowed_paths` về `STORAGE_DIR/demo`.

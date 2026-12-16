@@ -4,6 +4,7 @@ import os
 import re
 from collections.abc import Mapping
 from pathlib import Path
+from typing import Literal
 
 import yaml
 from dotenv import dotenv_values
@@ -16,12 +17,25 @@ MNT_ROOT = Path("/mnt")
 DEVICE_PATTERN = re.compile(r"auto|cpu|cuda(:\d+)?")
 
 
+class VerifierThresholds(BaseModel):
+    """Verifier rule thresholds (design.md table 4.2). Not yet tuned on validation data."""
+
+    diameter_gap: float = 0.30
+    outside_box_fraction: float = 0.30
+    clip_low: float = 0.30
+    clip_high: float = 0.70
+    screening_min_diameter_mm: float = 6.0
+
+
 class Settings(BaseModel):
     data_dir: Path
     storage_dir: Path
     device: str
     demo_mode: bool
     allow_mnt_paths: bool = False
+    llm_mode: Literal["fake", "gemini"] = "fake"
+    synthetic_seed: int = 0
+    verifier: VerifierThresholds = VerifierThresholds()
     gemini_api_key: SecretStr | None = None
     gradio_user: str | None = None
     gradio_password: SecretStr | None = None
@@ -62,6 +76,8 @@ def load_settings(
 
     for source in (dotenv, environ):
         for name in Settings.model_fields:
+            if name == "verifier":  # nested block, YAML only
+                continue
             value = source.get(name.upper())
             if value:
                 values[name] = value
