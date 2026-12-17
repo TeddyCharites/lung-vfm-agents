@@ -88,6 +88,9 @@ def warn(message: str, outputs: int):
     return updates[0] if outputs == 1 else updates
 
 
+CACHE_SECONDS = 600
+
+
 def build_app(settings: Settings | None = None) -> gr.Blocks:
     settings = settings or load_settings()
     runner = CaseRunner(settings)
@@ -174,7 +177,13 @@ def build_app(settings: Settings | None = None) -> gr.Blocks:
             return warn(str(rejection), 2)
         return status_text(state), gr.update(interactive=False)
 
-    with gr.Blocks(title="lung-vfm-agents (demo)", analytics_enabled=False) as app:
+    with gr.Blocks(
+        title="lung-vfm-agents (demo)",
+        analytics_enabled=False,
+        # Uploads are cached under their original file name, which may contain a patient name:
+        # every CACHE_SECONDS delete files older than that (Gradio also clears them on shutdown).
+        delete_cache=(CACHE_SECONDS, CACHE_SECONDS),
+    ) as app:
         gr.Markdown(
             "# Phân tích CT phổi (bản demo khung)\nCông cụ nghiên cứu, không dùng để chẩn đoán."
         )

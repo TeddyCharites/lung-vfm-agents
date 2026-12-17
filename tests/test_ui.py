@@ -68,3 +68,10 @@ def test_half_configured_auth_is_rejected(tmp_path, only):
     environ = {"STORAGE_DIR": str(tmp_path), "DEVICE": "cpu", only: "x"}
     with pytest.raises(ValueError, match="both"):
         launch_app(load_settings(env_file=None, environ=environ), prevent_thread_lock=True)
+
+
+def test_uploaded_files_do_not_stay_in_the_gradio_cache(settings):
+    from lungvfm.ui.app import CACHE_SECONDS, build_app
+
+    assert build_app(settings).delete_cache == (CACHE_SECONDS, CACHE_SECONDS)
+    assert CACHE_SECONDS <= 600
