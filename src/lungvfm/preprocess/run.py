@@ -40,7 +40,9 @@ def discover_cases(root: Path) -> Iterator[Path]:
             yield root
         return
     files = sorted(p for p in root.iterdir() if p.is_file())
-    if files and is_dicom(files[0]):  # a DICOM folder is one case; do not look inside
+    # Any DICOM file makes the folder one case (the first file may be a note or a DICOMDIR)
+    others = (p for p in files if not p.name.lower().endswith(CASE_FILE_SUFFIXES + (".raw",)))
+    if any(is_dicom(p) for p in others):
         yield root
         return
     for child in sorted(root.iterdir()):
@@ -48,9 +50,10 @@ def discover_cases(root: Path) -> Iterator[Path]:
 
 
 def is_finished(case_dir: Path) -> bool:
+    """Only a case whose image, lungs and lobes all worked is skipped on the next run."""
     try:
         meta = json.loads((case_dir / "meta.json").read_text(encoding="utf-8"))
-        return meta.get("status") == "ok"
+        return all(meta.get(k) == "ok" for k in ("status", "lung_status", "lobes_status"))
     except (OSError, ValueError):
         return False
 

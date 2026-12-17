@@ -58,6 +58,7 @@ torchvision = { index = "pytorch-cu128" }
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["eval"]
 
 [tool.ruff]
 line-length = 100

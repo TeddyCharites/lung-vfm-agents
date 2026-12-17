@@ -12,6 +12,10 @@ class ToolInput(BaseModel):
     image_path: Path
     output_dir: Path
     truth_root: Path  # only used by stubs
+    synthetic: bool = False  # explicit flag of a synthetic demo case: run stubs, not models
+    models_dir: Path | None = None  # downloaded weights; None means no weights
+    device: str = "cpu"
+    detector_score_threshold: float = 0.5  # boxes below it are not reported
 
 
 class NoduleSegmentInput(ToolInput):

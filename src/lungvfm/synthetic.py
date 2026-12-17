@@ -21,6 +21,23 @@ NODULES = [
     (14.0, "LUL", (65.0, 0.0, 35.0)),
 ]
 TRUTH_FILE = "truth.json"
+# Written into the NIfTI header ("descrip"), so it stays with the file wherever it is copied
+SYNTHETIC_MARK = "lungvfm:synthetic=true"
+
+
+def mark_synthetic(image: sitk.Image) -> None:
+    image.SetMetaData("ITK_FileNotes", SYNTHETIC_MARK)
+
+
+def is_synthetic_file(path: Path) -> bool:
+    """True only if the file header carries the mark. Nothing is inferred from the voxels."""
+    reader = sitk.ImageFileReader()
+    reader.SetFileName(str(path))
+    reader.ReadImageInformation()
+    keys = ("ITK_FileNotes", "descrip")
+    return any(
+        reader.HasMetaDataKey(k) and reader.GetMetaData(k).strip() == SYNTHETIC_MARK for k in keys
+    )
 
 
 def image_digest(image: sitk.Image) -> str:
@@ -76,6 +93,7 @@ def make_synthetic_ct(out_dir: Path, seed: int = 0) -> Path:
     ct_image.SetSpacing(SPACING_XYZ)
     origin = (float(x[0]), float(y[0]), float(z[0]))
     ct_image.SetOrigin(origin)
+    mark_synthetic(ct_image)
 
     out_dir.mkdir(parents=True, exist_ok=True)
     ct_path = out_dir / "ct.nii.gz"

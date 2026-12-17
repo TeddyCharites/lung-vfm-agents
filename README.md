@@ -17,18 +17,20 @@ Chi tiết thiết kế: [`docs/design.md`](docs/design.md).
 
 ## Trạng thái hiện tại
 
-Mới là **bản khung đầu–cuối trên CT tổng hợp**; chưa chạy được trên ảnh CT thật (mọi công cụ trả
-`model_unavailable`).
+Luồng đầu–cuối chạy trên CT tổng hợp. Trên ảnh CT thật mới có bộ phát hiện nốt (RetinaNet); các công cụ
+còn lại trả `model_unavailable`. Ca tổng hợp được nhận biết bằng cờ ghi trong header NIfTI
+(`lungvfm:synthetic=true`); chỉ ca có cờ này mới dùng stub.
 
 | Thành phần | Trạng thái |
 |---|---|
-| CT-CLIP, RetinaNet, MedSAM2, tách thùy, xơ phổi | **Stub**: đọc đáp án của ca tổng hợp; không có điểm tin cậy hay xác suất |
+| RetinaNet (phát hiện nốt) | Thật trên ảnh không có cờ tổng hợp; ngưỡng điểm 0.5 chưa tinh chỉnh |
+| CT-CLIP, MedSAM2, tách thùy, xơ phổi | **Stub**: đọc đáp án của ca tổng hợp; không có điểm tin cậy hay xác suất |
 | Đo đường kính, thể tích, HU, IoU từ mask | Thật (code), đầu vào đang là mask giả lập |
 | Verifier (quy tắc nốt, thùy, sàng lọc) | Thật; ngưỡng chưa chọn trên validation |
 | Critic lớp 1 (số, đơn vị, mục, cờ, câu chẩn đoán) | Thật |
 | Writer, Critic bằng LLM | **FakeLLM** (khuôn cố định); Gemini chưa có |
 | Đồ thị LangGraph, bước bác sĩ duyệt, giao diện Gradio | Thật (lưu trạng thái trong RAM) |
-| Đọc DICOM và ẩn danh, tiền xử lý | Chưa có |
+| Đọc DICOM và ẩn danh, tiền xử lý | Thật (CLI `lungvfm.preprocess.run`), chưa nối vào giao diện |
 | RAG hướng dẫn, MCP server, API, CSDL, chế độ demo tính sẵn | Chưa có |
 | Số liệu thí nghiệm | Chưa có |
 
@@ -39,6 +41,7 @@ git clone https://github.com/<user>/lung-vfm-agents.git && cd lung-vfm-agents
 uv sync
 cp .env.example .env        # điền GEMINI_API_KEY, DATA_DIR=~/datasets
 uv run python scripts/check_gpu.py
+uv run python scripts/download_retinanet.py   # trọng số RetinaNet (84 MB) vào $DATA_DIR/models
 uv run pytest -q
 ```
 
@@ -55,7 +58,11 @@ IPF 2022. Xem `data/README.md` để tải. Tuân thủ điều khoản của t�
 
 ## Mô hình và giấy phép
 
-Ghi rõ nguồn, phiên bản và giấy phép của MedSAM2, CT-CLIP, MONAI bundle, lungmask,
-nnU-Net trong mục này khi tích hợp.
+- **RetinaNet 3D:** MONAI bundle [`lung_nodule_ct_detection`](https://huggingface.co/MONAI/lung_nodule_ct_detection)
+  0.6.11 (commit `5d768f48`), Apache 2.0; huấn luyện trên LUNA16 (CC BY 4.0).
+- **Đánh giá FROC:** `annotations_excluded.csv` và quy tắc ghép nốt từ gói `evaluationScript.zip` của LUNA16
+  ([Zenodo 3723295](https://zenodo.org/records/3723295), CC BY 4.0).
+
+Ghi thêm nguồn, phiên bản và giấy phép của MedSAM2, CT-CLIP, lungmask, nnU-Net khi tích hợp.
 
 Mã nguồn: giấy phép MIT (xem [`LICENSE`](LICENSE)); mô hình và dữ liệu bên thứ ba giữ giấy phép riêng.

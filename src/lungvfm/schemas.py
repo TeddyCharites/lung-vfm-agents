@@ -118,11 +118,15 @@ class NoduleBox(BaseModel):
     id: int
     box: Box3D
     detector_score: float | None = None
+    center_mm: tuple[float, float, float] | None = None  # world (LPS), as in ITK/.mhd
+    size_mm: tuple[float, float, float] | None = None
 
 
 class NoduleDetectResult(ToolResult):
     result_fields = ("boxes",)
     boxes: list[NoduleBox] = Field(default_factory=list)
+    patch_size: tuple[int, int, int] | None = None  # sliding window really used (model voxels)
+    runtime_s: float | None = None
 
 
 class Nodule(BaseModel):

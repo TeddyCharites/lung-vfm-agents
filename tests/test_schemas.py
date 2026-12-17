@@ -22,7 +22,7 @@ def test_unknown_status_rejected():
 def test_tool_crash_becomes_error(tmp_path):
     inp = ToolInput(
         study_id="CT-x", image_path=tmp_path / "missing.nii.gz", output_dir=tmp_path,
-        truth_root=tmp_path,
+        truth_root=tmp_path, synthetic=True,
     )  # fmt: skip
     result = tools.run_tool("detect_nodules", inp)
     assert result.status == "error" and result.boxes == []

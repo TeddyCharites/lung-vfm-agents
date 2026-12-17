@@ -227,6 +227,22 @@ def test_run_end_to_end_skip_and_no_patient_data(tmp_path, salted):
     assert again == {"done": 0, "skipped": 2, "failed": 0}
 
 
+def test_case_with_failed_lungs_or_lobes_is_not_finished(tmp_path):
+    meta = tmp_path / "meta.json"
+    for lung, lobes, finished in (
+        ("ok", "ok", True), ("error", "unknown", False), ("ok", "timeout", False),
+    ):  # fmt: skip
+        meta.write_text(json.dumps({"status": "ok", "lung_status": lung, "lobes_status": lobes}))
+        assert runner.is_finished(tmp_path) is finished
+
+
+def test_dicom_folder_is_one_case_even_if_first_file_is_not_dicom(tmp_path):
+    folder = tmp_path / "study"
+    write_series(folder, n=3, patient="DOE^JANE")
+    (folder / "0_readme.txt").write_text("not dicom")
+    assert list(runner.discover_cases(tmp_path)) == [folder]
+
+
 def test_run_limit_and_failed_case_is_logged_without_path(tmp_path, salted):
     root = tmp_path / "in"
     root.mkdir()

@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-# Download LUNA16 subset0 + annotations.csv + candidates_V2.csv into $DATA_DIR/luna16.
+# Download LUNA16 subset0 + annotations.csv + candidates_V2.csv into $DATA_DIR/luna16, and
+# annotations_excluded.csv from the official evaluation package evaluationScript.zip
+# (LUNA16 challenge, Zenodo record 3723295, CC BY 4.0).
 #
 # subset0 is ONLY for checking that the RetinaNet pipeline runs end to end (the MONAI bundle was
 # trained on LUNA16). Never use it to report detection performance (CLAUDE.md rule 5).
@@ -17,7 +19,7 @@ require_cmd awk
 # NOTE: URLs come from the LUNA16 page (luna16.grand-challenge.org/Data) and could not be checked
 # from the development sandbox (Zenodo returned 403). The script checks them with --spider first.
 ZENODO="https://zenodo.org/records/3723295/files"
-FILES=(subset0.zip annotations.csv candidates_V2.zip)
+FILES=(subset0.zip annotations.csv candidates_V2.zip evaluationScript.zip)
 OUT="$DATA_DIR/luna16"
 
 total=0
@@ -44,6 +46,8 @@ if [ ! -f "$OUT/candidates_V2.csv" ]; then
   [ -n "$found" ] || { echo "candidates_V2.csv not found after unzip." >&2; exit 1; }
   mv "$found" "$OUT/candidates_V2.csv"
 fi
+unzip -o -j -q "$OUT/evaluationScript.zip" evaluationScript/annotations/annotations_excluded.csv -d "$OUT"
+rm -f "$OUT/evaluationScript.zip"
 unzip -n -q "$OUT/subset0.zip" -d "$OUT"
 rm -f "$OUT/subset0.zip"
 

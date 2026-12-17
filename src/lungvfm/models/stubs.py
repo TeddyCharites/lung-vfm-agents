@@ -46,6 +46,8 @@ def _common(inp: ToolInput, name: str, status: str) -> dict:
 
 
 def _truth_dir(inp: ToolInput) -> Path | None:
+    if not inp.synthetic:
+        return None
     return find_truth(read_image(inp.image_path), inp.truth_root)
 
 

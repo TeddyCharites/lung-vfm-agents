@@ -13,6 +13,7 @@ from lungvfm.agents.report import kept_sentences, missing_lines, missing_section
 from lungvfm.agents.state import CaseState
 from lungvfm.config import Settings
 from lungvfm.io.nifti import read_image, write_image
+from lungvfm.synthetic import is_synthetic_file
 
 
 class ApprovalRejected(ValueError):
@@ -91,6 +92,7 @@ class CaseRunner:
         # Rewriting drops the uploaded file name, which may identify the patient
         try:
             image = read_image(image_path)
+            synthetic = is_synthetic_file(image_path)
         except Exception as error:
             # "from None": the original message may contain the file name
             raise ImageReadError(type(error).__name__) from None
@@ -99,7 +101,11 @@ class CaseRunner:
             "study_id": study_id,
             "task": "full_read",
             "run_config": {"models": "vfm", "agents": "multi"},
-            "preprocess": {"image_path": str(stored), "anonymized": "not_applicable"},
+            "preprocess": {
+                "image_path": str(stored),
+                "anonymized": "not_applicable",
+                "synthetic": synthetic,
+            },
         }
         self.graph.invoke(state, self._config(study_id))
         return self.state(study_id)

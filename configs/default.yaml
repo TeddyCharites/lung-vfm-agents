@@ -13,3 +13,7 @@ verifier:
   clip_low: 0.30
   clip_high: 0.70
   screening_min_diameter_mm: 6.0
+
+# RetinaNet boxes below this score are not reported. NOT tuned yet (tune on LIDC validation).
+detector:
+  score_threshold: 0.5

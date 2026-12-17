@@ -118,6 +118,7 @@ def test_diagonal_elongated_nodule_is_not_flagged(settings, synthetic_ct):
         "image_path": synthetic_ct,
         "output_dir": settings.storage_dir / "cases" / "s",
         "truth_root": settings.storage_dir / "demo",
+        "synthetic": True,
     }
     boxes = stubs.detect_nodules(ToolInput(**base)).boxes
     nodule = stubs.segment_nodule_medsam2(NoduleSegmentInput(**base, boxes=boxes)).nodules[0]

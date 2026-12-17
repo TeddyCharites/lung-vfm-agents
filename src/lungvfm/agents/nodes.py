@@ -87,6 +87,10 @@ class Agents:
             "image_path": state["preprocess"]["image_path"],
             "output_dir": self.case_dir(study_id),
             "truth_root": self.settings.storage_dir / "demo",
+            "synthetic": state["preprocess"].get("synthetic", False),
+            "models_dir": self.settings.data_dir / "models",
+            "device": self.settings.device,
+            "detector_score_threshold": self.settings.detector.score_threshold,
         }
         inp = ToolInput(**base)
         screening = run_tool("screen_ct_clip", inp)

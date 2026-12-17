@@ -297,6 +297,8 @@ flowchart LR
 
 RetinaNet đề xuất các hộp 3D kèm điểm tin cậy. Với mỗi hộp, code lấy lát giữa và hộp 2D tương ứng làm prompt cho MedSAM2; MedSAM2 lan truyền ra mask 3D. Từ mask tính đường kính trục dài, đường kính trung bình hai trục, thể tích, HU trung bình và thùy (giao với mask thùy). Khi đưa vào báo cáo, kích thước nốt theo quy ước đo của Lung-RADS v2026 (Note 2: trục dài và trục ngắn làm tròn đến mm nguyên, đường kính trung bình tính từ đó rồi làm tròn đến mm nguyên; Note 3: tăng trưởng là tăng ≥ 2 mm đường kính trung bình trong 12 tháng); các ngưỡng phân loại chỉ lấy từ PDF, không tự đặt. Cách áp dụng quy ước này vào số đo nội bộ và vào dung sai của Critic được chốt ở W2-1. Phương án so sánh là đường kính ước lượng trực tiếp từ hộp RetinaNet, đối chiếu với đường viền của bác sĩ trong LIDC-IDRI.
 
+**Bộ phát hiện (cài đặt ở W1-4).** MONAI bundle `lung_nodule_ct_detection` 0.6.11; mạng được dựng từ class của MONAI theo `inference.json`, chỉ tải trọng số (kiểm SHA-256). Bundle làm việc trong hệ RAS, đầu ra công cụ đổi về LPS (mm) và chỉ số voxel của ảnh đầu vào. Trọng số được huấn luyện với tâm anchor tại `chỉ_số × stride`, còn MONAI 1.6 đặt tại `chỉ_số × stride + stride//2`; không bù thì mọi hộp lệch khoảng 1/4 cạnh (đo trên 2 ca LUNA16: tới 12.5 mm ở nốt 25 mm; sau khi bù còn 0.3–3.8 mm). Dự án dùng anchor generator tự bù. Patch trong config (512×512×192) không vừa GPU 8 GB: công cụ giảm dần và ghi patch thực dùng (đã gặp 384×384×160, VRAM tối đa khoảng 4.7 GB). Công cụ chỉ trả hộp có điểm ≥ 0.5 (chưa tinh chỉnh; sẽ chọn trên LIDC validation).
+
 ### 4.4.3. Luồng xơ phổi
 
 | **Phương án**          | **Cách làm**                                                                                                 | **Số nhãn cần** |

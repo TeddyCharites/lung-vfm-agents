@@ -10,6 +10,7 @@ import pytest
 import SimpleITK as sitk
 
 from lungvfm.agents.graph import CaseRunner
+from lungvfm.synthetic import mark_synthetic
 from lungvfm.ui.render import render_slice
 
 
@@ -18,8 +19,9 @@ def test_right_lung_nodule_is_labelled_right_and_shown_on_the_left(
     settings, synthetic_ct, tmp_path, stored_orientation
 ):
     upload = tmp_path / "upload.nii.gz"
-    sitk.WriteImage(sitk.DICOMOrient(sitk.ReadImage(str(synthetic_ct)), stored_orientation),
-                    str(upload))  # fmt: skip
+    reoriented = sitk.DICOMOrient(sitk.ReadImage(str(synthetic_ct)), stored_orientation)
+    mark_synthetic(reoriented)  # reorienting drops the header note
+    sitk.WriteImage(reoriented, str(upload))
     state = CaseRunner(settings).start(upload)
 
     nii = nib.load(synthetic_ct.parent / "nodules.nii.gz")

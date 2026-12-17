@@ -167,3 +167,5 @@ uv run uvicorn lungvfm.api.main:app --reload
 - Hạn chế (TN1): chưa loại trừ chồng lấn dữ liệu huấn luyện giữa MedSAM2 và LIDC-IDRI.
 - 2026-12-16 (W3-2): nnU-Net (ignore label) và đầu dò few-shot đều chỉ học trên các lát đã chỉnh tay, bỏ qua lát còn mask nháp, để so sánh RQ2 công bằng.
 - Hạn chế (duyệt báo cáo): câu chẩn đoán do AI soạn chỉ cần sửa 1 từ là duyệt được, chỉ còn cảnh báo trong `report.json`.
+- 2026-12-17 (W1-4): RetinaNet bundle 0.6.11, trọng số ở `$DATA_DIR/models/`. MONAI 1.6 đặt tâm anchor lệch nửa stride so với lúc huấn luyện → dùng `CornerAnchorGenerator`; đổi phiên bản MONAI thì chạy lại `eval/nodule_froc.py --check 2`. GPU 8 GB: patch 384×384×160. Ca tổng hợp nhận biết bằng cờ trong header NIfTI (không đoán từ voxel); chỉ ca có cờ mới dùng stub. `detector.score_threshold` 0.5 chưa tinh chỉnh.
+- **Việc làm tiếp (ghi ngày 2026-12-17, làm ngày 2026-12-18):** (1) trong tmux chạy `uv run python eval/nodule_froc.py` cả 89 ca subset0; (2) `/check`; (3) `/done W1-4`. W1-4 chưa tick vì chưa có bảng FROC. Ca tổng hợp tạo trước W1-4 không có cờ synthetic trong header: tạo lại trước khi dùng demo.

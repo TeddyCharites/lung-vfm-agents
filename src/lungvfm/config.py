@@ -28,6 +28,12 @@ class VerifierThresholds(BaseModel):
     screening_min_diameter_mm: float = 6.0
 
 
+class DetectorSettings(BaseModel):
+    """RetinaNet. The threshold is a placeholder, to be tuned on LIDC validation, not LUNA16."""
+
+    score_threshold: float = Field(default=0.5, ge=0, le=1)
+
+
 class Settings(BaseModel):
     data_dir: Path
     storage_dir: Path
@@ -37,6 +43,7 @@ class Settings(BaseModel):
     llm_mode: Literal["fake", "gemini"] = "fake"
     synthetic_seed: int = 0
     verifier: VerifierThresholds = VerifierThresholds()
+    detector: DetectorSettings = DetectorSettings()
     # Regexes from configs/critic_rules.yaml; an empty list would switch the rule off
     forbidden_claims: list[str] = Field(min_length=1)
     claim_hedges: list[str]
@@ -83,7 +90,7 @@ def load_settings(
 
     for source in (dotenv, environ):
         for name in Settings.model_fields:
-            if name in ("verifier", "forbidden_claims", "claim_hedges"):  # YAML only
+            if name in ("verifier", "detector", "forbidden_claims", "claim_hedges"):  # YAML only
                 continue
             value = source.get(name.upper())
             if value:
