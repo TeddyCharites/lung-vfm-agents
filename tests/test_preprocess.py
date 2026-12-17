@@ -1,0 +1,239 @@
+"""Resampling, windowing, lung segmentation (fake lungmask) and the batch runner."""
+
+import json
+
+import numpy as np
+import pytest
+import SimpleITK as sitk
+
+from dicom_helpers import write_series
+from lungvfm.config import load_settings
+from lungvfm.io.case_id import MissingSaltError
+from lungvfm.preprocess import run as runner
+from lungvfm.preprocess.lungs import ModelLoadError, segment_lungs
+from lungvfm.preprocess.resample import resample_image, window_hu
+from lungvfm.schemas import PreprocessResult
+
+SALT = "test-salt-not-secret"
+
+
+def make_image(shape=(10, 12, 14), spacing=(0.5, 0.5, 2.0), direction=None, value=None):
+    array = value if value is not None else np.arange(np.prod(shape)).reshape(shape) % 200 - 700
+    image = sitk.GetImageFromArray(np.asarray(array, dtype=np.int16))
+    image.SetSpacing(spacing)
+    image.SetOrigin((5.0, -3.0, 20.0))
+    if direction:
+        image.SetDirection(direction)
+    return image
+
+
+# ---- resample / window ----------------------------------------------------------------------
+
+
+def test_resample_changes_spacing_and_keeps_geometry():
+    direction = (0, -1, 0, 1, 0, 0, 0, 0, 1)  # rotated, not identity
+    image = make_image(direction=direction)
+    out = resample_image(image, (1.0, 1.0, 1.0))
+    assert out.GetSpacing() == (1.0, 1.0, 1.0)
+    assert out.GetSize() == (7, 6, 20)  # 14*0.5, 12*0.5, 10*2.0
+    assert out.GetDirection() == image.GetDirection()
+
+    # same physical extent: the lower voxel edge (centre - half a voxel) does not move
+    def lower_edge(img):
+        half = 0.5 * np.array(img.GetSpacing())
+        return np.array(img.GetOrigin()) - np.array(img.GetDirection()).reshape(3, 3) @ half
+
+    assert lower_edge(out) == pytest.approx(lower_edge(image))
+    assert out.GetPixelID() == image.GetPixelID()
+
+
+def test_resample_linear_keeps_hu_range_and_constant_image():
+    flat = resample_image(make_image(value=np.full((10, 12, 14), -850)), (1, 1, 1))
+    assert np.unique(sitk.GetArrayFromImage(flat)).tolist() == [-850]
+    out = sitk.GetArrayFromImage(resample_image(make_image(), (1, 1, 1)))
+    assert out.min() >= -1024 and out.max() <= -500  # nothing outside the input range
+
+
+def test_resample_mask_stays_integer_labels():
+    mask = make_image(value=np.random.default_rng(0).integers(0, 6, (10, 12, 14)))
+    out = sitk.GetArrayFromImage(resample_image(mask, (1, 1, 1), is_mask=True))
+    assert set(np.unique(out)) <= {0, 1, 2, 3, 4, 5}
+
+
+def test_window_hu():
+    array = np.array([-2000, -1350, -600, 150, 400])
+    assert window_hu(array, -1350, 150).tolist() == [-1350, -1350, -600, 150, 150]
+    scaled = window_hu(array, -1350, 150, normalize=True)
+    assert scaled.dtype == np.float32 and scaled.min() == 0.0 and scaled.max() == 1.0
+    with pytest.raises(ValueError):
+        window_hu(array, 10, 10)
+
+
+# ---- lungs ----------------------------------------------------------------------------------
+
+
+class FakeInferer:
+    def __init__(self, name, fail=None):
+        self.name, self.fail = name, fail
+
+    def apply(self, image):
+        if self.fail:
+            raise self.fail
+        shape = sitk.GetArrayViewFromImage(image).shape
+        if self.name == "R231":
+            return np.ones(shape, dtype=np.uint8)
+        return (np.arange(np.prod(shape)).reshape(shape) % 5 + 1).astype(np.uint8)
+
+
+def fake_factory(fail_by_name=None, calls=None):
+    fail_by_name = fail_by_name or {}
+
+    def factory(name, fill, force_cpu):
+        if calls is not None:
+            calls.append((name, force_cpu))
+        err = fail_by_name.get(name)
+        if isinstance(err, ModelLoadError):
+            raise err
+        if err is not None and force_cpu and "CUDA" in str(err):
+            err = None  # a CUDA problem disappears on CPU
+        return FakeInferer(name, err)
+
+    return factory
+
+
+def test_segment_lungs_ok_has_volumes_and_model_version():
+    image = make_image(spacing=(1.0, 1.0, 1.0), shape=(10, 10, 10))
+    out = segment_lungs(image, "cpu", factory=fake_factory())
+    assert out.status == "ok" and out.lobes_status == "ok" and out.device == "cpu"
+    assert out.model.name.startswith("lungmask") and out.model.version
+    assert out.lung_volume_ml == 1.0  # 1000 voxels of 1 mm^3
+    assert sum(out.lobe_volumes_ml.values()) == pytest.approx(1.0, abs=0.1)
+    assert set(out.lobe_volumes_ml) == {"LUL", "LLL", "RUL", "RML", "RLL"}
+
+
+def test_lobe_failure_keeps_lungs_and_lobes_unknown():
+    out = segment_lungs(
+        make_image(), "cpu", factory=fake_factory({"LTRCLobes": RuntimeError("boom")})
+    )
+    assert out.status == "ok" and out.lung_mask is not None
+    assert out.lobes_status == "unknown" and out.lobe_mask is None and out.lobe_volumes_ml == {}
+    assert any("lobes unknown" in w for w in out.warnings)
+
+
+def test_missing_weights_means_model_unavailable():
+    out = segment_lungs(
+        make_image(), "cpu", factory=fake_factory({"R231": ModelLoadError("no weights")})
+    )
+    assert out.status == "model_unavailable" and out.lung_mask is None and out.lobe_mask is None
+
+
+def test_cuda_error_falls_back_to_cpu_and_records_device(monkeypatch):
+    import torch
+
+    monkeypatch.setattr(torch.cuda, "is_available", lambda: True)
+    monkeypatch.setattr(torch.cuda, "reset_peak_memory_stats", lambda: None)
+    monkeypatch.setattr(torch.cuda, "empty_cache", lambda: None)
+    calls = []
+    cuda_error = RuntimeError("CUDA error: no kernel image is available")
+    out = segment_lungs(make_image(), "cuda", factory=fake_factory({"R231": cuda_error}, calls))
+    assert out.status == "ok" and out.device == "cpu"
+    assert ("R231", False) in calls and ("R231", True) in calls
+    assert any("fell back to CPU" in w for w in out.warnings)
+    assert out.peak_vram_mb is None  # nothing measured when the run ended on CPU
+
+
+def test_non_cuda_error_is_an_error_not_a_fallback():
+    out = segment_lungs(
+        make_image(), "cpu", factory=fake_factory({"R231": ValueError("bad input")})
+    )
+    assert out.status == "error" and "bad input" in out.error and out.lung_mask is None
+
+
+def test_cuda_requested_but_missing_uses_cpu(monkeypatch):
+    import torch
+
+    monkeypatch.setattr(torch.cuda, "is_available", lambda: False)
+    out = segment_lungs(make_image(), "cuda", factory=fake_factory())
+    assert out.device == "cpu" and any("none is available" in w for w in out.warnings)
+
+
+# ---- runner ---------------------------------------------------------------------------------
+
+
+@pytest.fixture
+def salted(tmp_path):
+    environ = {"STORAGE_DIR": str(tmp_path / "st"), "DEVICE": "cpu", "CASE_ID_SALT": SALT}
+    return load_settings(env_file=None, environ=environ)
+
+
+def fake_segment(image, device, **_):
+    return segment_lungs(image, "cpu", factory=fake_factory())
+
+
+def test_run_end_to_end_skip_and_no_patient_data(tmp_path, salted):
+    root = tmp_path / "in"
+    write_series(root / "scan_DOE_JANE", n=32, patient="DOE^JANE")
+    (root / "nifti").mkdir()
+    sitk.WriteImage(make_image(shape=(8, 8, 8)), str(root / "nifti" / "one.nii.gz"))
+    out = tmp_path / "out"
+
+    counts = runner.run(root, out, salted, segment=fake_segment)
+    assert counts == {"done": 2, "skipped": 0, "failed": 0}
+    cases = [d for d in out.iterdir() if d.is_dir()]
+    assert len(cases) == 2
+    metas = {}
+    for case in cases:
+        assert (case / "image.nii.gz").exists() and (case / "lung_mask.nii.gz").exists()
+        metas[case.name] = PreprocessResult.model_validate_json((case / "meta.json").read_text())
+    dicom_meta = next(m for m in metas.values() if m.source_format == "dicom")
+    nifti_meta = next(m for m in metas.values() if m.source_format == "nifti")
+    assert dicom_meta.anonymized is True and nifti_meta.anonymized == "not_applicable"
+    assert dicom_meta.lobes_status == "ok" and dicom_meta.device == "cpu"
+    assert dicom_meta.spacing_mm == pytest.approx((0.8, 0.7, 1.0))  # original spacing kept
+    everything = "".join(p.read_text() for p in out.rglob("meta.json"))
+    assert "DOE" not in everything and "scan_" not in everything
+
+    again = runner.run(root, out, salted, segment=fake_segment)
+    assert again == {"done": 0, "skipped": 2, "failed": 0}
+
+
+def test_run_limit_and_failed_case_is_logged_without_path(tmp_path, salted):
+    root = tmp_path / "in"
+    root.mkdir()
+    (root / "bad_DOE.nii.gz").write_bytes(b"not an image")
+    sitk.WriteImage(make_image(shape=(8, 8, 8)), str(root / "good.nii.gz"))
+    out = tmp_path / "out"
+    counts = runner.run(root, out, salted, segment=fake_segment)
+    assert counts == {"done": 1, "skipped": 0, "failed": 1}
+    log = (out / "errors.jsonl").read_text()
+    assert "DOE" not in log and str(tmp_path) not in log
+    assert json.loads(log.splitlines()[0])["case"] == "#1"
+
+    out2 = tmp_path / "out2"
+    sitk.WriteImage(make_image(shape=(8, 8, 8)), str(root / "good2.nii.gz"))
+    assert runner.run(root, out2, salted, limit=1, segment=fake_segment)["failed"] == 1
+
+
+def test_run_without_salt_stops_with_instructions(tmp_path):
+    settings = load_settings(
+        env_file=None, environ={"STORAGE_DIR": str(tmp_path / "st"), "DEVICE": "cpu"}
+    )
+    root = tmp_path / "in"
+    root.mkdir()
+    sitk.WriteImage(make_image(shape=(8, 8, 8)), str(root / "a.nii.gz"))
+    with pytest.raises(MissingSaltError, match="secrets.token_hex"):
+        runner.run(root, tmp_path / "out", settings, segment=fake_segment)
+    assert not (tmp_path / "out" / "errors.jsonl").exists()
+
+
+def test_failed_case_leaves_no_half_written_folder(tmp_path, salted):
+    root = tmp_path / "in"
+    root.mkdir()
+    sitk.WriteImage(make_image(shape=(8, 8, 8)), str(root / "a.nii.gz"))
+
+    def crash(image, device, **_):
+        raise RuntimeError("segmentation crashed")
+
+    out = tmp_path / "out"
+    assert runner.run(root, out, salted, segment=crash)["failed"] == 1
+    assert [p.name for p in out.iterdir()] == ["errors.jsonl"]

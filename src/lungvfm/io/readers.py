@@ -59,14 +59,14 @@ def read_case(
 ) -> LoadedCase:
     """Read one case. The salt is checked first so a missing salt fails before any work."""
     path = Path(path)
+    make_case_id("", case_id_salt)  # fail on a missing salt before any file is touched
     if path.is_dir():
         case = _read_dicom_dir(path, case_id_salt, min_slices)
     elif path.name.lower().endswith(MHD_SUFFIXES + NIFTI_SUFFIXES):
         fmt: SourceFormat = "mhd" if path.name.lower().endswith(MHD_SUFFIXES) else "nifti"
-        stem = path.name.split(".")[0]
         case = LoadedCase(
             image=sitk.ReadImage(str(path)),
-            case_id=make_case_id(f"{fmt}|{stem}", case_id_salt),
+            case_id=make_case_id(_file_key(path), case_id_salt),
             source_format=fmt,
             anonymized="not_applicable",
         )
@@ -109,7 +109,8 @@ def _order_slices(items: list[tuple[Path, pydicom.Dataset]]) -> _Series:
     return _Series([f for _, f, _ in keyed], [p for p, _, _ in keyed], keyed[0][2])
 
 
-def _read_dicom_dir(root: Path, salt: SecretStr | str | None, min_slices: int) -> LoadedCase:
+def _select_series(root: Path, min_slices: int) -> tuple[tuple[str, str], _Series, str]:
+    """Pick the chest CT series in a folder. Returns (study UID, series UID), slices, and a note."""
     groups = _scan_series(root)
     if not groups:
         raise ValueError("No DICOM series with slice positions found.")
@@ -144,6 +145,25 @@ def _read_dicom_dir(root: Path, salt: SecretStr | str | None, min_slices: int) -
     if len(candidates) > 1:
         note += f" {len(candidates) - 1} other usable CT series were not used."
 
+    return key, series, note
+
+
+def identify_case(path: Path, salt: SecretStr | str | None, min_slices: int = MIN_SLICES) -> str:
+    """The case_id `read_case` would give, without reading pixels (used to skip finished cases)."""
+    path = Path(path)
+    if path.is_dir():
+        key, _, _ = _select_series(path, min_slices)
+        return make_case_id("|".join(key), salt)
+    return make_case_id(_file_key(path), salt)
+
+
+def _file_key(path: Path) -> str:
+    fmt = "mhd" if path.name.lower().endswith(MHD_SUFFIXES) else "nifti"
+    return f"{fmt}|{path.name.split('.')[0]}"
+
+
+def _read_dicom_dir(root: Path, salt: SecretStr | str | None, min_slices: int) -> LoadedCase:
+    key, series, note = _select_series(root, min_slices)
     case_id = make_case_id("|".join(key), salt)  # from the ORIGINAL UIDs, before they are replaced
     log.info("%s: %s", case_id, note)
 
