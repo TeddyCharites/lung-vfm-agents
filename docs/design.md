@@ -291,6 +291,8 @@ flowchart LR
 
     **Quy tắc loại ca:** mọi ca có `hu_suspect=true` bị loại khỏi tất cả thí nghiệm (TN1–TN5) và khỏi tiêu chí chọn ca. Báo cáo ghi số ca bị loại theo từng bộ dữ liệu cùng lý do (HU trung vị trong phổi hoặc tỉ lệ voxel bị kẹp).
 
+    **Kết quả tiền xử lý 30 ca OSIC ứng viên** (17/12/2026, mã ở commit `88dc592`, lungmask 0.2.22): xử lý được 29 ca; 1 ca lỗi (vị trí lát trùng nhau, hai ảnh cho mỗi vị trí); 2 ca `hu_suspect` bị loại khỏi mọi thí nghiệm; còn **27 ca sạch dùng được cho TN3** (cần 20). Trong 27 ca đó, 5 ca bị cờ `lobe_lung_mismatch`, còn 22 ca cho các phân tích cần thùy. Không ca nào timeout ở bước thùy.
+
 ### 4.4.2. Luồng nốt phổi
 
 RetinaNet đề xuất các hộp 3D kèm điểm tin cậy. Với mỗi hộp, code lấy lát giữa và hộp 2D tương ứng làm prompt cho MedSAM2; MedSAM2 lan truyền ra mask 3D. Từ mask tính đường kính trục dài, đường kính trung bình hai trục, thể tích, HU trung bình và thùy (giao với mask thùy). Khi đưa vào báo cáo, kích thước nốt theo quy ước đo của Lung-RADS v2026 (Note 2: trục dài và trục ngắn làm tròn đến mm nguyên, đường kính trung bình tính từ đó rồi làm tròn đến mm nguyên; Note 3: tăng trưởng là tăng ≥ 2 mm đường kính trung bình trong 12 tháng); các ngưỡng phân loại chỉ lấy từ PDF, không tự đặt. Cách áp dụng quy ước này vào số đo nội bộ và vào dung sai của Critic được chốt ở W2-1. Phương án so sánh là đường kính ước lượng trực tiếp từ hộp RetinaNet, đối chiếu với đường viền của bác sĩ trong LIDC-IDRI.

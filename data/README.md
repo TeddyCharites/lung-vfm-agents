@@ -43,6 +43,10 @@ uv run python scripts/qc_overlay.py --limit 5        # PNGs in $DATA_DIR/qc, che
   These 30 are chosen before any HU check: after preprocessing, cases with `hu_suspect=true` in
   `meta.json` (some OSIC scans are shifted by about -1000 HU) are excluded from every experiment.
   Count them with `python -m lungvfm.preprocess.summary <preprocess output dir>`.
+  Result on the 30 candidates (2026-12-17, `preprocess.run` at commit `88dc592`, lungmask 0.2.22):
+  29 processed, 1 error (duplicate slice positions, two images per position), 2 `hu_suspect`
+  (excluded), **27 clean for TN3**; 5 of the 27 have `lobe_lung_mismatch`, leaving 22 for analyses
+  that need lobes; 0 lobe timeouts.
 - **LUNA16 URLs** (Zenodo record 3723295) could not be checked from the development sandbox; the
   script tests them before downloading and stops with a clear message if they changed.
 - `qc_overlay.py` draws the annotation circle; lobe masks are overlaid when W1-2 has produced them.

@@ -118,7 +118,7 @@ uv run uvicorn lungvfm.api.main:app --reload
 
 - [x] W1-1 Khung dự án, môi trường, kiểm tra GPU
 - [x] W1-D Demo khung end-to-end (dữ liệu tổng hợp, tool stub)
-- [ ] W1-2 Đọc dữ liệu, ẩn danh, tiền xử lý
+- [x] W1-2 Đọc dữ liệu, ẩn danh, tiền xử lý
 - [ ] W1-3 Script tải dữ liệu
 - [ ] W1-4 RetinaNet baseline
 - [ ] W1-5 RAG hướng dẫn lâm sàng
@@ -148,7 +148,7 @@ uv run uvicorn lungvfm.api.main:app --reload
 - Việc để lại cho W2-1 (hướng đề xuất, chưa code): giữ `diameter_mm` là số thực trong schema (dùng cho sai số TN1); chỉ làm tròn mm nguyên theo Note 2 của Lung-RADS v2026 khi Writer viết báo cáo; Critic so số đã làm tròn trong báo cáo với giá trị công cụ làm tròn đúng cùng cách (một hàm làm tròn dùng chung cho Writer và Critic). Cần đối chiếu với dung sai ±0.1 của quy tắc 1 khi code; chưa sửa code đo.
 - 2026-12-17 (W1-2): thùy = LTRCLobes thô (không hậu xử lý, không fusion) → cắt theo mask R231 → khối lớn nhất mỗi thùy → điền gần nhất (`lobe_fill="nearest"`); fusion lungmask mất >8 phút/ca xơ, hậu xử lý lungmask từng giữ nhầm "RLL" ở đệm bàn chụp. Cờ `lobe_lung_mismatch` (>5% nhãn thùy ngoài mask R231) = nghi ngờ mask thùy (đã gặp: nhãn RLL nằm trên đệm bàn chụp, R231 đúng): không loại khỏi TN3, chỉ loại khỏi phân tích cần thùy. Đọc series: khe lớn nhất ≤ 2×(1+1%) trung vị thì dựng lại lưới z; đúng 1 lát lạc ở đầu/cuối (khe > 5×) thì bỏ (`dropped_outlier_slice`); vị trí z trùng thì từ chối.
 - Việc để lại cho W1-5: câu có trích dẫn `[Tài liệu, mục …, trang …]` được miễn kiểm chẩn đoán, nên phải kiểm trích dẫn có thật trong kết quả RAG.
-- Việc để lại cho W1-2: tên file tải lên (có thể chứa tên bệnh nhân) còn nằm trong cache tạm của Gradio; phải xóa hoặc đặt `delete_cache` (quy tắc 4).
+- 2026-12-17 (W1-2 xong): 30 ca OSIC → 29 xử lý, 1 lỗi (vị trí z trùng), 2 `hu_suspect`, 27 ca sạch cho TN3, 5 `lobe_lung_mismatch` (22 ca cho phân tích cần thùy), 0 timeout; đã xem mask trong 3D Slicer. Cache tải lên của Gradio tự xóa sau 10 phút và khi tắt app (`delete_cache`).
 - Việc để lại cho W1-5: số trong trích dẫn hướng dẫn (ví dụ "mục 4.2") đang bị Critic coi là số viết tay; phải đưa trích dẫn qua placeholder và loại khỏi kiểm số.
 - 2026-12-16 (W1-D): demo đầu–cuối dùng tool stub (`status="stub"`, độ chắc chắn `not_assessed`, `LLM_MODE=fake`); thay mô hình thật bằng cách đổi hàm trong `TOOL_REGISTRY`.
 - 2026-12-16 (sau W1-D): đã sửa 3 lỗi còn mở sau review (kiểm số, dấu phân cách hàng nghìn, stub ca có xơ). Critic coi mọi cụm chữ số là số đo, trừ mã ca, `nodule_N`, `mm3`, `2D/3D` và tên mô hình.
