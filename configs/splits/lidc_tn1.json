@@ -1,0 +1,675 @@
+{
+ "criteria": "patient not in LUNA16; >= 1 nodule outlined by >= 3 radiologists, mean diameter >= 3 mm",
+ "seed": 0,
+ "n_cases": 95,
+ "n_val": 30,
+ "n_test": 65,
+ "total_bytes": 6464852414,
+ "cases": [
+  {
+   "series_uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.303494235102183795724852353824",
+   "patient": "LIDC-IDRI-0078",
+   "split": "test",
+   "n_consensus_nodules": 3,
+   "size_bytes": 45779412
+  },
+  {
+   "series_uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.213233719488315954975724605159",
+   "patient": "LIDC-IDRI-0079",
+   "split": "test",
+   "n_consensus_nodules": 1,
+   "size_bytes": 59465994
+  },
+  {
+   "series_uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.156990013635454707781600846659",
+   "patient": "LIDC-IDRI-0085",
+   "split": "test",
+   "n_consensus_nodules": 1,
+   "size_bytes": 141008538
+  },
+  {
+   "series_uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.286524966129599998397777745271",
+   "patient": "LIDC-IDRI-0098",
+   "split": "test",
+   "n_consensus_nodules": 1,
+   "size_bytes": 54743818
+  },
+  {
+   "series_uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.266485463235825902797310439568",
+   "patient": "LIDC-IDRI-0103",
+   "split": "test",
+   "n_consensus_nodules": 1,
+   "size_bytes": 58426390
+  },
+  {
+   "series_uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.130794651720796841292503408531",
+   "patient": "LIDC-IDRI-0104",
+   "split": "val",
+   "n_consensus_nodules": 1,
+   "size_bytes": 55244712
+  },
+  {
+   "series_uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.696727502904070993160975844791",
+   "patient": "LIDC-IDRI-0107",
+   "split": "test",
+   "n_consensus_nodules": 1,
+   "size_bytes": 71547770
+  },
+  {
+   "series_uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.311102747717834916358933873912",
+   "patient": "LIDC-IDRI-0110",
+   "split": "test",
+   "n_consensus_nodules": 2,
+   "size_bytes": 65791700
+  },
+  {
+   "series_uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.166112018536246672777968137997",
+   "patient": "LIDC-IDRI-0115",
+   "split": "test",
+   "n_consensus_nodules": 1,
+   "size_bytes": 58937520
+  },
+  {
+   "series_uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.295958572786158575287945391206",
+   "patient": "LIDC-IDRI-0117",
+   "split": "val",
+   "n_consensus_nodules": 1,
+   "size_bytes": 64195238
+  },
+  {
+   "series_uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.151647338241909635299641922057",
+   "patient": "LIDC-IDRI-0132",
+   "split": "test",
+   "n_consensus_nodules": 2,
+   "size_bytes": 66849474
+  },
+  {
+   "series_uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.102962801900681595502684962582",
+   "patient": "LIDC-IDRI-0134",
+   "split": "test",
+   "n_consensus_nodules": 2,
+   "size_bytes": 62089790
+  },
+  {
+   "series_uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.207201727479884428632451006739",
+   "patient": "LIDC-IDRI-0136",
+   "split": "val",
+   "n_consensus_nodules": 4,
+   "size_bytes": 80538854
+  },
+  {
+   "series_uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.410251741986998833890312367579",
+   "patient": "LIDC-IDRI-0146",
+   "split": "test",
+   "n_consensus_nodules": 1,
+   "size_bytes": 163198258
+  },
+  {
+   "series_uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.453946099750629491201946672998",
+   "patient": "LIDC-IDRI-0151",
+   "split": "test",
+   "n_consensus_nodules": 1,
+   "size_bytes": 58428866
+  },
+  {
+   "series_uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.115689755198961598722158240121",
+   "patient": "LIDC-IDRI-0154",
+   "split": "test",
+   "n_consensus_nodules": 1,
+   "size_bytes": 60516256
+  },
+  {
+   "series_uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.168042389372367513325505818854",
+   "patient": "LIDC-IDRI-0156",
+   "split": "test",
+   "n_consensus_nodules": 1,
+   "size_bytes": 66819836
+  },
+  {
+   "series_uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.245181799370098278918756923992",
+   "patient": "LIDC-IDRI-0267",
+   "split": "val",
+   "n_consensus_nodules": 1,
+   "size_bytes": 78991902
+  },
+  {
+   "series_uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.166662353777397833477082464008",
+   "patient": "LIDC-IDRI-0296",
+   "split": "val",
+   "n_consensus_nodules": 1,
+   "size_bytes": 63665370
+  },
+  {
+   "series_uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.258063830035095530590787548770",
+   "patient": "LIDC-IDRI-0303",
+   "split": "test",
+   "n_consensus_nodules": 1,
+   "size_bytes": 65273382
+  },
+  {
+   "series_uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.136756942516460150151065708673",
+   "patient": "LIDC-IDRI-0310",
+   "split": "test",
+   "n_consensus_nodules": 1,
+   "size_bytes": 58397346
+  },
+  {
+   "series_uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.322682676064999314374885526223",
+   "patient": "LIDC-IDRI-0315",
+   "split": "test",
+   "n_consensus_nodules": 5,
+   "size_bytes": 61552098
+  },
+  {
+   "series_uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.235381170872316280538332229850",
+   "patient": "LIDC-IDRI-0323",
+   "split": "test",
+   "n_consensus_nodules": 2,
+   "size_bytes": 50527634
+  },
+  {
+   "series_uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.104577655443617884345707415897",
+   "patient": "LIDC-IDRI-0334",
+   "split": "test",
+   "n_consensus_nodules": 3,
+   "size_bytes": 66844728
+  },
+  {
+   "series_uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.266462563888243192390432002410",
+   "patient": "LIDC-IDRI-0337",
+   "split": "test",
+   "n_consensus_nodules": 2,
+   "size_bytes": 61589714
+  },
+  {
+   "series_uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.157537616155071783765339942952",
+   "patient": "LIDC-IDRI-0346",
+   "split": "test",
+   "n_consensus_nodules": 4,
+   "size_bytes": 55240722
+  },
+  {
+   "series_uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.272343160521796269119503632549",
+   "patient": "LIDC-IDRI-0347",
+   "split": "val",
+   "n_consensus_nodules": 3,
+   "size_bytes": 68928212
+  },
+  {
+   "series_uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.236452051640243530449001532111",
+   "patient": "LIDC-IDRI-0351",
+   "split": "val",
+   "n_consensus_nodules": 1,
+   "size_bytes": 54211896
+  },
+  {
+   "series_uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.112020141051733785092412736928",
+   "patient": "LIDC-IDRI-0354",
+   "split": "test",
+   "n_consensus_nodules": 1,
+   "size_bytes": 59447746
+  },
+  {
+   "series_uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.292868422368935585625620199750",
+   "patient": "LIDC-IDRI-0359",
+   "split": "test",
+   "n_consensus_nodules": 2,
+   "size_bytes": 57373188
+  },
+  {
+   "series_uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.449780571702869645673186059985",
+   "patient": "LIDC-IDRI-0360",
+   "split": "test",
+   "n_consensus_nodules": 3,
+   "size_bytes": 146266722
+  },
+  {
+   "series_uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.207544473852086582434957174616",
+   "patient": "LIDC-IDRI-0365",
+   "split": "test",
+   "n_consensus_nodules": 1,
+   "size_bytes": 53167548
+  },
+  {
+   "series_uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.149594025507110912206042203576",
+   "patient": "LIDC-IDRI-0366",
+   "split": "val",
+   "n_consensus_nodules": 1,
+   "size_bytes": 65760802
+  },
+  {
+   "series_uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.326084450802794941185111945926",
+   "patient": "LIDC-IDRI-0368",
+   "split": "val",
+   "n_consensus_nodules": 5,
+   "size_bytes": 58395570
+  },
+  {
+   "series_uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.620476670380256054392660616754",
+   "patient": "LIDC-IDRI-0379",
+   "split": "test",
+   "n_consensus_nodules": 3,
+   "size_bytes": 65760552
+  },
+  {
+   "series_uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.206200456333833579428083808192",
+   "patient": "LIDC-IDRI-0387",
+   "split": "test",
+   "n_consensus_nodules": 1,
+   "size_bytes": 60507916
+  },
+  {
+   "series_uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.948571344159440282864365970915",
+   "patient": "LIDC-IDRI-0390",
+   "split": "val",
+   "n_consensus_nodules": 7,
+   "size_bytes": 56825400
+  },
+  {
+   "series_uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.276831325040358815613434606380",
+   "patient": "LIDC-IDRI-0395",
+   "split": "test",
+   "n_consensus_nodules": 2,
+   "size_bytes": 67865154
+  },
+  {
+   "series_uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.331136451298749863730308327406",
+   "patient": "LIDC-IDRI-0421",
+   "split": "val",
+   "n_consensus_nodules": 2,
+   "size_bytes": 60505902
+  },
+  {
+   "series_uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.118924792893665851774878880764",
+   "patient": "LIDC-IDRI-0426",
+   "split": "val",
+   "n_consensus_nodules": 1,
+   "size_bytes": 61032274
+  },
+  {
+   "series_uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.404303213662391867606219459686",
+   "patient": "LIDC-IDRI-0435",
+   "split": "val",
+   "n_consensus_nodules": 4,
+   "size_bytes": 54751930
+  },
+  {
+   "series_uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.251204142823446211001577555181",
+   "patient": "LIDC-IDRI-0436",
+   "split": "test",
+   "n_consensus_nodules": 1,
+   "size_bytes": 60010370
+  },
+  {
+   "series_uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.300724599751226863091983308838",
+   "patient": "LIDC-IDRI-0439",
+   "split": "val",
+   "n_consensus_nodules": 1,
+   "size_bytes": 61055194
+  },
+  {
+   "series_uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.226813447046845316215094488309",
+   "patient": "LIDC-IDRI-0442",
+   "split": "test",
+   "n_consensus_nodules": 3,
+   "size_bytes": 61035616
+  },
+  {
+   "series_uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.224259636925435364427994488842",
+   "patient": "LIDC-IDRI-0449",
+   "split": "test",
+   "n_consensus_nodules": 1,
+   "size_bytes": 61054956
+  },
+  {
+   "series_uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.140642535005388188316143069436",
+   "patient": "LIDC-IDRI-0475",
+   "split": "val",
+   "n_consensus_nodules": 1,
+   "size_bytes": 55244712
+  },
+  {
+   "series_uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.132435134414676494105851714351",
+   "patient": "LIDC-IDRI-0484",
+   "split": "test",
+   "n_consensus_nodules": 1,
+   "size_bytes": 55797516
+  },
+  {
+   "series_uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.793644252453691436883431768064",
+   "patient": "LIDC-IDRI-0504",
+   "split": "test",
+   "n_consensus_nodules": 1,
+   "size_bytes": 62610932
+  },
+  {
+   "series_uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.200783211179294046901893379828",
+   "patient": "LIDC-IDRI-0509",
+   "split": "test",
+   "n_consensus_nodules": 4,
+   "size_bytes": 72083610
+  },
+  {
+   "series_uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.501205984478455794251416553685",
+   "patient": "LIDC-IDRI-0518",
+   "split": "val",
+   "n_consensus_nodules": 1,
+   "size_bytes": 64715264
+  },
+  {
+   "series_uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.180720061816899490466115851736",
+   "patient": "LIDC-IDRI-0526",
+   "split": "test",
+   "n_consensus_nodules": 5,
+   "size_bytes": 53664246
+  },
+  {
+   "series_uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.271181474656996637903928248007",
+   "patient": "LIDC-IDRI-0527",
+   "split": "val",
+   "n_consensus_nodules": 1,
+   "size_bytes": 67875260
+  },
+  {
+   "series_uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.273509906901630724765262021367",
+   "patient": "LIDC-IDRI-0533",
+   "split": "test",
+   "n_consensus_nodules": 1,
+   "size_bytes": 62087074
+  },
+  {
+   "series_uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.292287048883545067541391539652",
+   "patient": "LIDC-IDRI-0541",
+   "split": "val",
+   "n_consensus_nodules": 1,
+   "size_bytes": 58395126
+  },
+  {
+   "series_uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.110399334711437930497698442208",
+   "patient": "LIDC-IDRI-0550",
+   "split": "test",
+   "n_consensus_nodules": 1,
+   "size_bytes": 60527522
+  },
+  {
+   "series_uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.331079701650130000691651987949",
+   "patient": "LIDC-IDRI-0572",
+   "split": "val",
+   "n_consensus_nodules": 1,
+   "size_bytes": 235876862
+  },
+  {
+   "series_uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.323132750133803288886848693067",
+   "patient": "LIDC-IDRI-0577",
+   "split": "test",
+   "n_consensus_nodules": 3,
+   "size_bytes": 70506012
+  },
+  {
+   "series_uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.228049788831266512062175089637",
+   "patient": "LIDC-IDRI-0595",
+   "split": "test",
+   "n_consensus_nodules": 1,
+   "size_bytes": 52083900
+  },
+  {
+   "series_uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.186809786614942675852829709376",
+   "patient": "LIDC-IDRI-0597",
+   "split": "test",
+   "n_consensus_nodules": 1,
+   "size_bytes": 65236450
+  },
+  {
+   "series_uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.210353683590129128335470610043",
+   "patient": "LIDC-IDRI-0635",
+   "split": "test",
+   "n_consensus_nodules": 1,
+   "size_bytes": 58399344
+  },
+  {
+   "series_uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.175773779529863791864938329989",
+   "patient": "LIDC-IDRI-0640",
+   "split": "val",
+   "n_consensus_nodules": 2,
+   "size_bytes": 64191014
+  },
+  {
+   "series_uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.699408489230474820984000839814",
+   "patient": "LIDC-IDRI-0642",
+   "split": "val",
+   "n_consensus_nodules": 3,
+   "size_bytes": 58929722
+  },
+  {
+   "series_uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.329334252028672866365623335798",
+   "patient": "LIDC-IDRI-0672",
+   "split": "val",
+   "n_consensus_nodules": 1,
+   "size_bytes": 243249138
+  },
+  {
+   "series_uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.213262690132344539993794081003",
+   "patient": "LIDC-IDRI-0706",
+   "split": "test",
+   "n_consensus_nodules": 1,
+   "size_bytes": 67877712
+  },
+  {
+   "series_uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.254921765503801141457177972447",
+   "patient": "LIDC-IDRI-0707",
+   "split": "val",
+   "n_consensus_nodules": 1,
+   "size_bytes": 57351024
+  },
+  {
+   "series_uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.309707676674808510671394142910",
+   "patient": "LIDC-IDRI-0709",
+   "split": "val",
+   "n_consensus_nodules": 2,
+   "size_bytes": 52610202
+  },
+  {
+   "series_uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.205113715251629496479289015582",
+   "patient": "LIDC-IDRI-0713",
+   "split": "test",
+   "n_consensus_nodules": 3,
+   "size_bytes": 61062474
+  },
+  {
+   "series_uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.170135352376311821460213875884",
+   "patient": "LIDC-IDRI-0719",
+   "split": "test",
+   "n_consensus_nodules": 1,
+   "size_bytes": 49488846
+  },
+  {
+   "series_uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.326458819737931581200925000717",
+   "patient": "LIDC-IDRI-0724",
+   "split": "val",
+   "n_consensus_nodules": 1,
+   "size_bytes": 64191072
+  },
+  {
+   "series_uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.244995725416880806339898556632",
+   "patient": "LIDC-IDRI-0741",
+   "split": "test",
+   "n_consensus_nodules": 3,
+   "size_bytes": 167845828
+  },
+  {
+   "series_uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.135512138260421166189966386929",
+   "patient": "LIDC-IDRI-0749",
+   "split": "test",
+   "n_consensus_nodules": 5,
+   "size_bytes": 57352184
+  },
+  {
+   "series_uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.184501854685844606619543150859",
+   "patient": "LIDC-IDRI-0751",
+   "split": "test",
+   "n_consensus_nodules": 6,
+   "size_bytes": 62613688
+  },
+  {
+   "series_uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.205174485766424333452131788504",
+   "patient": "LIDC-IDRI-0773",
+   "split": "test",
+   "n_consensus_nodules": 2,
+   "size_bytes": 57351024
+  },
+  {
+   "series_uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.220747560179730541133819705549",
+   "patient": "LIDC-IDRI-0798",
+   "split": "val",
+   "n_consensus_nodules": 2,
+   "size_bytes": 59975886
+  },
+  {
+   "series_uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.316643107252485100789257057503",
+   "patient": "LIDC-IDRI-0855",
+   "split": "val",
+   "n_consensus_nodules": 9,
+   "size_bytes": 62088370
+  },
+  {
+   "series_uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.293042942258944468818728122049",
+   "patient": "LIDC-IDRI-0861",
+   "split": "test",
+   "n_consensus_nodules": 2,
+   "size_bytes": 60508832
+  },
+  {
+   "series_uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.139030456172925758598108159491",
+   "patient": "LIDC-IDRI-0886",
+   "split": "test",
+   "n_consensus_nodules": 2,
+   "size_bytes": 49970190
+  },
+  {
+   "series_uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.137009552031052971596477963106",
+   "patient": "LIDC-IDRI-0892",
+   "split": "test",
+   "n_consensus_nodules": 4,
+   "size_bytes": 62612834
+  },
+  {
+   "series_uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.762989635154095750732267242621",
+   "patient": "LIDC-IDRI-0904",
+   "split": "val",
+   "n_consensus_nodules": 3,
+   "size_bytes": 53138124
+  },
+  {
+   "series_uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.323646598927268841433920119813",
+   "patient": "LIDC-IDRI-0910",
+   "split": "test",
+   "n_consensus_nodules": 2,
+   "size_bytes": 62086676
+  },
+  {
+   "series_uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.170765551637157813497344006818",
+   "patient": "LIDC-IDRI-0926",
+   "split": "test",
+   "n_consensus_nodules": 1,
+   "size_bytes": 59461724
+  },
+  {
+   "series_uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.231939547329414331267567352432",
+   "patient": "LIDC-IDRI-0935",
+   "split": "val",
+   "n_consensus_nodules": 1,
+   "size_bytes": 63665854
+  },
+  {
+   "series_uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.275124131364875117499826877835",
+   "patient": "LIDC-IDRI-0944",
+   "split": "test",
+   "n_consensus_nodules": 2,
+   "size_bytes": 59982464
+  },
+  {
+   "series_uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.156181515927698299507377083373",
+   "patient": "LIDC-IDRI-0946",
+   "split": "test",
+   "n_consensus_nodules": 1,
+   "size_bytes": 65242616
+  },
+  {
+   "series_uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.152944699527354927160275613434",
+   "patient": "LIDC-IDRI-0949",
+   "split": "test",
+   "n_consensus_nodules": 2,
+   "size_bytes": 54720214
+  },
+  {
+   "series_uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.314917368146772872954571551463",
+   "patient": "LIDC-IDRI-0957",
+   "split": "val",
+   "n_consensus_nodules": 2,
+   "size_bytes": 34199674
+  },
+  {
+   "series_uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.218225745759901171776512645078",
+   "patient": "LIDC-IDRI-0961",
+   "split": "test",
+   "n_consensus_nodules": 3,
+   "size_bytes": 66288906
+  },
+  {
+   "series_uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.110835886706944718242055570943",
+   "patient": "LIDC-IDRI-0962",
+   "split": "test",
+   "n_consensus_nodules": 1,
+   "size_bytes": 64747168
+  },
+  {
+   "series_uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.881807066375601978080868510714",
+   "patient": "LIDC-IDRI-0972",
+   "split": "test",
+   "n_consensus_nodules": 1,
+   "size_bytes": 52086078
+  },
+  {
+   "series_uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.991510467496831189331312523884",
+   "patient": "LIDC-IDRI-0974",
+   "split": "test",
+   "n_consensus_nodules": 2,
+   "size_bytes": 53158868
+  },
+  {
+   "series_uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.230180665627287711381156820813",
+   "patient": "LIDC-IDRI-0980",
+   "split": "test",
+   "n_consensus_nodules": 2,
+   "size_bytes": 54740980
+  },
+  {
+   "series_uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.302876782304722412779805665588",
+   "patient": "LIDC-IDRI-0993",
+   "split": "test",
+   "n_consensus_nodules": 1,
+   "size_bytes": 66305262
+  },
+  {
+   "series_uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.120301525825493211649827266081",
+   "patient": "LIDC-IDRI-0998",
+   "split": "test",
+   "n_consensus_nodules": 5,
+   "size_bytes": 56299396
+  },
+  {
+   "series_uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.686768766518862600747989429768",
+   "patient": "LIDC-IDRI-1000",
+   "split": "test",
+   "n_consensus_nodules": 3,
+   "size_bytes": 54214622
+  },
+  {
+   "series_uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.332510758903897288735539953182",
+   "patient": "LIDC-IDRI-1008",
+   "split": "test",
+   "n_consensus_nodules": 1,
+   "size_bytes": 60517648
+  }
+ ]
+}
