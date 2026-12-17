@@ -160,9 +160,38 @@ def test_nifti_and_mhd_are_not_applicable(tmp_path):
         assert any("3.00 mm" in w for w in case.warnings)
 
 
-def test_below_air_values_are_warned_not_changed(tmp_path):
-    image = sitk.GetImageFromArray(np.full((4, 5, 6), -2000, dtype=np.int16))
-    sitk.WriteImage(image, str(tmp_path / "x.nii.gz"))
-    case = read_case(tmp_path / "x.nii.gz", SALT)
-    assert sitk.GetArrayFromImage(case.image).min() == -2000
-    assert any("120 voxels below -1024" in w for w in case.warnings)
+def test_below_air_values_are_clamped_and_counted_in_nifti_and_mhd(tmp_path):
+    array = np.full((4, 5, 6), -300, dtype=np.int16)
+    array[0] = -2000  # LUNA16 style padding: 30 voxels
+    array[1, 0, :3] = -3024  # 3 more
+    image = sitk.GetImageFromArray(array)
+    for name in ("x.nii.gz", "x.mhd"):
+        sitk.WriteImage(image, str(tmp_path / name))
+        case = read_case(tmp_path / name, SALT)
+        out = sitk.GetArrayFromImage(case.image)
+        assert case.clamped_voxels == 33 and out.min() == -1024
+        assert (out == -300).sum() == 120 - 33  # everything else untouched
+        assert not any("below" in w for w in case.warnings)
+
+
+def test_dicom_below_air_values_are_clamped(tmp_path):
+    # OSIC style: no PixelPaddingValue, outside-FOV voxels hold -2048 (slice value = k - 500)
+    src = write_series(tmp_path / "s", n=32)
+    for f in src.glob("*.dcm"):
+        ds = pydicom.dcmread(f)
+        pixels = np.frombuffer(ds.PixelData, dtype=np.int16).copy().reshape(8, 8)
+        pixels[:2, :2] = -2048
+        ds.PixelData = pixels.tobytes()
+        ds.save_as(f)
+    case = read_case(src, SALT)
+    assert not case.pixel_padding_replaced and case.clamped_voxels == 32 * 4
+    assert sitk.GetArrayFromImage(case.image).min() == -1024
+
+
+def test_clean_image_reports_zero_clamped(tmp_path):
+    assert read_case(write_series(tmp_path / "s", n=32), SALT).clamped_voxels == 0
+
+
+def test_padding_replacement_is_not_counted_as_clamped(tmp_path):
+    case = read_case(write_series(tmp_path / "s", n=32, padding=-2000), SALT)
+    assert case.pixel_padding_replaced and case.clamped_voxels == 0

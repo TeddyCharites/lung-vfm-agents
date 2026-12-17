@@ -136,6 +136,7 @@ uv run uvicorn lungvfm.api.main:app --reload
 - 2026-12-16 (W1-D): duyệt báo cáo bị từ chối nếu thiếu dòng bắt buộc; thiếu cờ chỉ cảnh báo và ghi vào `report.json`.
 - 2026-12-16 (sau review W1-D): `mask_box_disagree` dùng IoU 3D giữa bbox mask và hộp detector (`min_box_iou` 0.5, chưa chọn trên validation); đường kính đo trên lát axial có diện tích mask lớn nhất, trên bao lồi; hộp không có mask → cờ cấp ca `box_without_mask`.
 - 2026-12-16 (sau review W1-D): kiểm mục, dòng, cờ, đúng nốt, đúng đơn vị và câu khẳng định chẩn đoán nằm trong node critic (code). Duyệt bị từ chối nếu thiếu dòng hoặc mục bắt buộc; câu khẳng định chẩn đoán do AI soạn còn nguyên văn trong bản cuối thì từ chối duyệt, câu bác sĩ tự viết chỉ ghi cảnh báo. Mẫu ở `configs/critic_rules.yaml`.
+- 2026-12-17 (W1-2): ảnh chuẩn giữ spacing gốc (LPS, HU); mọi định dạng kẹp giá trị < -1024 HU về -1024 và ghi `clamped_voxels` (OSIC -2048/-3024, LUNA16 -2000). Lát không đều: lệch ≤1% đọc thường, khe ≤2× trung vị thì dựng lại lưới z (`slice_irregular`), lớn hơn thì từ chối. `case_id` = HMAC với `CASE_ID_SALT`.
 - Việc để lại cho W1-5: câu có trích dẫn `[Tài liệu, mục …, trang …]` được miễn kiểm chẩn đoán, nên phải kiểm trích dẫn có thật trong kết quả RAG.
 - Việc để lại cho W1-2: tên file tải lên (có thể chứa tên bệnh nhân) còn nằm trong cache tạm của Gradio; phải xóa hoặc đặt `delete_cache` (quy tắc 4).
 - Việc để lại cho W1-5: số trong trích dẫn hướng dẫn (ví dụ "mục 4.2") đang bị Critic coi là số viết tay; phải đưa trích dẫn qua placeholder và loại khỏi kiểm số.

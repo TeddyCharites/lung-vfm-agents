@@ -174,7 +174,9 @@ def test_run_end_to_end_skip_and_no_patient_data(tmp_path, salted):
     root = tmp_path / "in"
     write_series(root / "scan_DOE_JANE", n=32, patient="DOE^JANE")
     (root / "nifti").mkdir()
-    sitk.WriteImage(make_image(shape=(8, 8, 8)), str(root / "nifti" / "one.nii.gz"))
+    padded = np.full((8, 8, 8), -500, dtype=np.int16)
+    padded[0] = -2048
+    sitk.WriteImage(make_image(value=padded), str(root / "nifti" / "one.nii.gz"))
     out = tmp_path / "out"
 
     counts = runner.run(root, out, salted, segment=fake_segment)
@@ -187,6 +189,7 @@ def test_run_end_to_end_skip_and_no_patient_data(tmp_path, salted):
         metas[case.name] = PreprocessResult.model_validate_json((case / "meta.json").read_text())
     dicom_meta = next(m for m in metas.values() if m.source_format == "dicom")
     nifti_meta = next(m for m in metas.values() if m.source_format == "nifti")
+    assert nifti_meta.clamped_voxels == 64 and dicom_meta.clamped_voxels == 0
     assert dicom_meta.anonymized is True and nifti_meta.anonymized == "not_applicable"
     assert dicom_meta.lobes_status == "ok" and dicom_meta.device == "cpu"
     assert dicom_meta.spacing_mm == pytest.approx((0.8, 0.7, 1.0))  # original spacing kept

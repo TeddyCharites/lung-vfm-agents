@@ -275,7 +275,7 @@ flowchart LR
 
 1.  Đọc DICOM bằng SimpleITK hoặc pydicom; xóa các thẻ định danh theo danh sách cơ bản của chuẩn DICOM PS3.15; ghi cờ anonymized chỉ khi bước này thực sự chạy.
 
-2.  Lưu ảnh HU gốc đã resample (không cắt cửa sổ) để mỗi mô hình tự áp cửa sổ và chuẩn hóa riêng.
+2.  Lưu ảnh HU ở spacing gốc, hướng LPS (không cắt cửa sổ, không resample) để mỗi mô hình tự resample và áp cửa sổ riêng; giá trị dưới -1024 HU (vùng ngoài FOV: -2000, -2048, -3024) được kẹp về -1024 và số voxel đã kẹp ghi vào `clamped_voxels` trong meta.json.
 
 3.  Tách phổi và năm thùy bằng lungmask; nếu không tách được thùy, ghi thùy là “không xác định” thay vì đoán.
 

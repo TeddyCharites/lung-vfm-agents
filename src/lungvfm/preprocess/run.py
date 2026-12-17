@@ -93,6 +93,7 @@ def process_case(
             size_voxels=loaded.image.GetSize(),
             pixel_padding_replaced=loaded.pixel_padding_replaced,
             slice_irregular=loaded.slice_irregular,
+            clamped_voxels=loaded.clamped_voxels,
             image_path=str(final / "image.nii.gz"),
             lung_status=lungs.status,
             device=lungs.device,

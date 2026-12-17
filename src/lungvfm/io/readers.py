@@ -40,6 +40,7 @@ class LoadedCase:
     series_note: str | None = None
     pixel_padding_replaced: bool = False
     slice_irregular: bool = False  # slices were re-gridded to an even z step
+    clamped_voxels: int = 0  # voxels below -1024 HU raised to -1024 (outside-FOV padding)
     warnings: list[str] = field(default_factory=list)
 
 
@@ -79,9 +80,7 @@ def read_case(
         case.warnings.append(
             f"slice spacing {spacing[2]:.2f} mm > {max_slice_mm} mm: small nodules may be missed"
         )
-    low = int((sitk.GetArrayViewFromImage(case.image) < AIR_HU).sum())
-    if low:
-        case.warnings.append(f"{low} voxels below {AIR_HU} HU were left unchanged")
+    case.image, case.clamped_voxels = clamp_below_air(case.image)
     for message in case.warnings:
         log.warning("%s: %s", case.case_id, message)
     return case
@@ -243,3 +242,21 @@ def _regrid_z(image: sitk.Image, positions: list[float]) -> sitk.Image:
     result.SetDirection(image.GetDirection())
     result.SetSpacing((*image.GetSpacing()[:2], step))
     return result
+
+
+def clamp_below_air(image: sitk.Image) -> tuple[sitk.Image, int]:
+    """Raise every value below -1024 HU to -1024 and count them.
+
+    Scanners fill the area outside the field of view with -2000, -2048 or -3024. Real tissue and
+    air never go below -1024, so those voxels carry no information, but they would distort
+    resampling and intensity statistics. The count goes into meta.json so it stays visible.
+    """
+    array = sitk.GetArrayFromImage(image)
+    below = array < AIR_HU
+    count = int(below.sum())
+    if count == 0:
+        return image, 0
+    array[below] = AIR_HU
+    out = sitk.GetImageFromArray(array)
+    out.CopyInformation(image)
+    return out, count

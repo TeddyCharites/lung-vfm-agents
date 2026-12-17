@@ -61,6 +61,7 @@ class PreprocessResult(BaseModel):
     spacing_mm: tuple[float, float, float] | None = None  # (x, y, z), original
     size_voxels: tuple[int, int, int] | None = None  # (x, y, z)
     pixel_padding_replaced: bool = False  # outside-FOV voxels set to -1024 HU
+    clamped_voxels: int = Field(default=0, ge=0)  # voxels below -1024 HU raised to -1024
     slice_irregular: bool = False  # uneven slice gaps were re-gridded to an even z step
     image_path: str | None = None
     lung_status: StepStatus = "model_unavailable"
