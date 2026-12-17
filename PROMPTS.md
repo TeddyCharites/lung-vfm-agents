@@ -128,7 +128,7 @@ Chạy thử 2 ca, in danh sách hộp và VRAM. Lập kế hoạch trước.
 
 ### W1-5. RAG hướng dẫn lâm sàng
 
-**Bạn tự làm:** tải PDF chính thức Lung-RADS v2022 (ACR), Fleischner 2017 (Radiology), hướng dẫn IPF 2022
+**Bạn tự làm:** tải PDF chính thức Lung-RADS v2026 (ACR, phát hành 11/2026; đã có ở `~/datasets/guidelines/Lung-RADS-v2026-Table-and-Notes.pdf`), Fleischner 2017 (Radiology), hướng dẫn IPF 2022
 (AJRCCM) vào `$DATA_DIR/guidelines/`.
 
 ```text
@@ -164,6 +164,11 @@ Lập kế hoạch trước.
 4) eval/tn1_nodule.py: chuẩn = đường viền đồng thuận ≥ 3/4 bác sĩ (pylidc); ghép hộp với nốt chuẩn theo khoảng
    cách tâm; Dice và sai số đường kính (mm) cho hộp RetinaNet, baseline ngưỡng HU + vùng liên thông trong hộp,
    và mask MedSAM2; độ đồng thuận giữa 4 bác sĩ làm trần. Xuất eval/results/tn1.md và .csv.
+   Đo và làm tròn theo Lung-RADS v2026: đọc Note 2 (đo kích thước, trang 3 của PDF) và Note 3 (tăng trưởng và
+   ngưỡng kích thước) trong `~/datasets/guidelines/Lung-RADS-v2026-Table-and-Notes.pdf` TRƯỚC khi viết code đo.
+   Không dùng "làm tròn 1 chữ số" và không đoán ngưỡng nào: mọi ngưỡng và quy tắc làm tròn trích từ PDF kèm số
+   trang; chưa sửa code đo cho tới bước này. Kích thước đưa vào báo cáo theo quy ước của PDF; số đo nội bộ
+   dùng cho sai số TN1 (mm) có giữ nguyên độ chính xác hay không thì hỏi tôi trước khi đổi schema và Critic.
 5) Thêm nodule_type vào schemas.py (mặc định not_assessed); nhãn chuẩn từ texture LIDC.
 6) Kiểm Supplementary Table 1 của MedSAM2 (arXiv 2504.03600) xem có huấn luyện trên LIDC không.
 Chạy thử 2 ca trước, in thời gian và VRAM. Lập kế hoạch trước.

@@ -42,6 +42,12 @@ sửa `docs/design.md`.
   `.env`).
 - Không chạy LLM cục bộ cùng lúc với mô hình 3D.
 
+### Tài liệu hướng dẫn lâm sàng
+
+- PDF hướng dẫn (Lung-RADS v2026, Fleischner 2017, IPF 2022) nằm ở `~/datasets/guidelines/`, **ngoài repo**, có
+  bản quyền (ACR, Radiology, ATS/ERS/JRS/ALAT): không commit, không phân phối lại, chỉ trích dẫn.
+- Lung-RADS dùng bản **v2026** (ACR, phát hành 11/2026), không dùng v2022.
+
 ## Kiến trúc (tóm tắt)
 
 ```
@@ -138,6 +144,8 @@ uv run uvicorn lungvfm.api.main:app --reload
 - 2026-12-16 (sau review W1-D): kiểm mục, dòng, cờ, đúng nốt, đúng đơn vị và câu khẳng định chẩn đoán nằm trong node critic (code). Duyệt bị từ chối nếu thiếu dòng hoặc mục bắt buộc; câu khẳng định chẩn đoán do AI soạn còn nguyên văn trong bản cuối thì từ chối duyệt, câu bác sĩ tự viết chỉ ghi cảnh báo. Mẫu ở `configs/critic_rules.yaml`.
 - 2026-12-17 (W1-2): ảnh chuẩn giữ spacing gốc (LPS, HU); mọi định dạng kẹp giá trị < -1024 HU về -1024 và ghi `clamped_voxels` (OSIC -2048/-3024, LUNA16 -2000). Lát không đều: lệch ≤1% đọc thường, khe ≤2× trung vị thì dựng lại lưới z (`slice_irregular`), lớn hơn thì từ chối. `case_id` = HMAC với `CASE_ID_SALT`.
 - 2026-12-17 (W1-2): OSIC có ca lệch HU ~-1000 trong chính file DICOM (intercept 0). Thêm `hu_suspect` (HU trung vị phổi ngoài [-950,-600] hoặc >20% voxel trong elip nội tiếp bị kẹp). Ca `hu_suspect=true` bị loại khỏi mọi thí nghiệm; báo cáo ghi số ca bị loại và lý do. Không tự hiệu chỉnh HU.
+- 2026-12-17: chuyển Lung-RADS từ v2022 sang **v2026** (tệp `Lung-RADS-v2026-Table-and-Notes.pdf`). Đã đối chiếu trong PDF: Note 2 (trang 3) đo trục dài/ngắn làm tròn mm nguyên, đường kính trung bình cũng làm tròn mm nguyên; Note 3: tăng trưởng = tăng ≥ 2 mm đường kính trung bình trong 12 tháng. Mọi ngưỡng khác phải trích từ PDF, không đoán.
+- Việc để lại cho W2-1: quyết định cách áp quy ước mm nguyên của Lung-RADS v2026 vào `measure`, schema (`diameter_mm` đang là số thực) và dung sai ±0.1 của Critic (quy tắc 1); chưa sửa code đo.
 - Việc để lại cho W1-5: câu có trích dẫn `[Tài liệu, mục …, trang …]` được miễn kiểm chẩn đoán, nên phải kiểm trích dẫn có thật trong kết quả RAG.
 - Việc để lại cho W1-2: tên file tải lên (có thể chứa tên bệnh nhân) còn nằm trong cache tạm của Gradio; phải xóa hoặc đặt `delete_cache` (quy tắc 4).
 - Việc để lại cho W1-5: số trong trích dẫn hướng dẫn (ví dụ "mục 4.2") đang bị Critic coi là số viết tay; phải đưa trích dẫn qua placeholder và loại khỏi kiểm số.

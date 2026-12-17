@@ -50,7 +50,7 @@ uv run python -m lungvfm.ui.app   # giao diện (chạy trên ca tổng hợp)
 
 ## Dữ liệu (không kèm trong repo)
 
-LUNA16, LIDC-IDRI (TCIA), CT-RATE (Hugging Face), OSIC (Kaggle); hướng dẫn Lung-RADS (ACR), Fleischner 2017,
+LUNA16, LIDC-IDRI (TCIA), CT-RATE (Hugging Face), OSIC (Kaggle); hướng dẫn Lung-RADS v2026 (ACR), Fleischner 2017,
 IPF 2022. Xem `data/README.md` để tải. Tuân thủ điều khoản của từng nguồn.
 
 ## Mô hình và giấy phép

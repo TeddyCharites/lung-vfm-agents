@@ -287,7 +287,7 @@ flowchart LR
 
 ### 4.4.2. Luồng nốt phổi
 
-RetinaNet đề xuất các hộp 3D kèm điểm tin cậy. Với mỗi hộp, code lấy lát giữa và hộp 2D tương ứng làm prompt cho MedSAM2; MedSAM2 lan truyền ra mask 3D. Từ mask tính đường kính trục dài, đường kính trung bình hai trục, thể tích, HU trung bình và thùy (giao với mask thùy). Phương án so sánh là đường kính ước lượng trực tiếp từ hộp RetinaNet, đối chiếu với đường viền của bác sĩ trong LIDC-IDRI.
+RetinaNet đề xuất các hộp 3D kèm điểm tin cậy. Với mỗi hộp, code lấy lát giữa và hộp 2D tương ứng làm prompt cho MedSAM2; MedSAM2 lan truyền ra mask 3D. Từ mask tính đường kính trục dài, đường kính trung bình hai trục, thể tích, HU trung bình và thùy (giao với mask thùy). Khi đưa vào báo cáo, kích thước nốt theo quy ước đo của Lung-RADS v2026 (Note 2: trục dài và trục ngắn làm tròn đến mm nguyên, đường kính trung bình tính từ đó rồi làm tròn đến mm nguyên; Note 3: tăng trưởng là tăng ≥ 2 mm đường kính trung bình trong 12 tháng); các ngưỡng phân loại chỉ lấy từ PDF, không tự đặt. Cách áp dụng quy ước này vào số đo nội bộ và vào dung sai của Critic được chốt ở W2-1. Phương án so sánh là đường kính ước lượng trực tiếp từ hộp RetinaNet, đối chiếu với đường viền của bác sĩ trong LIDC-IDRI.
 
 ### 4.4.3. Luồng xơ phổi
 
@@ -329,7 +329,7 @@ RetinaNet đề xuất các hộp 3D kèm điểm tin cậy. Với mỗi hộp, 
 
 ## 4.5. Thiết kế hệ RAG
 
-- **Nguồn:** PDF chính thức của Lung-RADS (ACR), hướng dẫn Fleischner 2017, hướng dẫn IPF 2022 (ATS/ERS/JRS/ALAT).
+- **Nguồn:** PDF chính thức Lung-RADS v2026 (ACR, phát hành 11/2026, bản “Table and Notes”), hướng dẫn Fleischner 2017, hướng dẫn IPF 2022 (ATS/ERS/JRS/ALAT). PDF có bản quyền ACR, đặt ngoài repo ở `~/datasets/guidelines/`, không đưa vào git.
 
 - **Chia đoạn:** theo mục và bảng, 300–600 token, chồng lấp 10–15%; metadata gồm tên tài liệu, phiên bản, tiêu đề mục, số trang thật.
 
@@ -442,7 +442,7 @@ Hệ thống được đóng gói bằng Docker: ảnh chứa mã nguồn và th
 | CT-RATE (validation) | CT ngực kèm 18 nhãn bất thường           | \[~200\] ca              | TN2 sàng lọc zero-shot       |
 | OSIC                 | CT bệnh nhân xơ phổi kèm FVC             | 20 ca tự gán nhãn        | TN3 phân đoạn xơ             |
 | Bộ đầu–cuối          | Lấy từ LIDC (ngoài LUNA16) và CT-RATE    | \[20–30\] ca             | TN5 cấy lỗi                  |
-| Hướng dẫn            | PDF Lung-RADS, Fleischner, IPF           | 3 tài liệu, ~30 câu hỏi  | RAG, tỉ lệ trích dẫn đúng    |
+| Hướng dẫn            | PDF Lung-RADS v2026, Fleischner, IPF     | 3 tài liệu, ~30 câu hỏi  | RAG, tỉ lệ trích dẫn đúng    |
 
 > Tránh rò rỉ dữ liệu: RetinaNet (MONAI) đã huấn luyện trên LUNA16 nên không đánh giá trên LUNA16; CT-CLIP huấn luyện trên tập train của CT-RATE nên chỉ dùng tập validation; các ca dùng huấn luyện đầu dò few-shot và nnU-Net không nằm trong tập test.
 
