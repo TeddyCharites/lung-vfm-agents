@@ -98,17 +98,20 @@ Viết data/README.md và các script (KHÔNG tự chạy, đưa tôi lệnh ch�
 1) data/download_luna16.sh: subset0.zip, annotations.csv, candidates_V2.csv từ nguồn chính thức (Zenodo theo
    trang luna16.grand-challenge.org) vào $DATA_DIR/luna16; wget -c; kiểm tra dung lượng trống; giải nén xong
    xóa zip; đếm số file .mhd.
-2) data/lidc_subset.md: hướng dẫn tải ~130 ca LIDC-IDRI NGOÀI LUNA16 bằng NBIA Data Retriever + script lọc
+2) data/lidc_subset.md: hướng dẫn tải ~130 ca LIDC-IDRI NGOÀI LUNA16 bằng tcia_utils (không cần NBIA Data Retriever) + script lọc
    (so SeriesInstanceUID, loại theo bệnh nhân) và chọn ca có nốt ≥ 3 mm bằng pylidc.
-3) data/download_ct_rate.py: tải tập con validation CT-RATE từ Hugging Face (cần token, tôi đã đồng ý điều
-   khoản), chọn ~200 ca đủ dương/âm cho nhãn nốt phổi và xơ phổi; lưu danh sách vào configs/splits/ct_rate_val.json.
+3) data/download_ct_rate.py: chọn ~200 ca validation CT-RATE (Hugging Face, token đã login sẵn) đủ dương/âm cho
+   nhãn nốt phổi và xơ phổi; ở W1-3 chỉ chạy --dry-run để lưu danh sách vào configs/splits/ct_rate_val.json
+   (KHÔNG tải ảnh; ~42 GB sẽ tải theo lô ở W2-2).
 4) data/download_osic.sh: dùng Kaggle API tải OSIC Pulmonary Fibrosis Progression.
 5) scripts/qc_overlay.py: xuất PNG 3 lát cắt mỗi ca, phủ mask thùy và vòng tròn tại nốt trong annotations.
 Lập kế hoạch trước.
 ```
-**Bạn tự làm:** đăng ký Hugging Face (đồng ý điều khoản CT-RATE, tạo token), Kaggle (`kaggle.json`, đồng ý
-luật cuộc thi OSIC), cài NBIA Data Retriever; chạy các script trong `tmux`; xem ảnh QC.
-**Xong khi:** có LUNA16 subset0 (~89 ca), ~130 ca LIDC ngoài LUNA16, ~200 ca CT-RATE validation, OSIC; ảnh QC đúng vị trí nốt.
+**Bạn tự làm:** đăng ký Hugging Face (đồng ý điều khoản CT-RATE, tạo token), Kaggle (token ở `~/.kaggle/access_token`, đồng ý
+luật cuộc thi OSIC); chạy các script trong `tmux`; xem ảnh QC.
+**Xong khi:** có LUNA16 subset0 (~89 ca, chỉ để kiểm tra pipeline), các ca LIDC ngoài LUNA16 (số thật ghi trong
+`configs/splits/lidc_tn1.json`, có thể < 130), danh sách ~200 ca CT-RATE validation (`ct_rate_val.json`, chưa tải ảnh),
+OSIC (CSV + 30 bệnh nhân ứng viên); ảnh QC đúng vị trí nốt.
 
 ### W1-4. RetinaNet baseline
 
@@ -175,7 +178,9 @@ Chạy thử 2 ca trước, in thời gian và VRAM. Lập kế hoạch trước
    Đo VRAM; nếu không vừa 8 GB thì để code chạy được trên cloud qua biến DEVICE/đường dẫn trong .env.
 2) src/lungvfm/models/ct_clip.py: tiền xử lý đúng như tác giả; screen(image, prompts) trả xác suất cho từng
    bất thường; prompt đọc từ configs/clip_prompts.yaml (3–5 cặp dương/âm mỗi bất thường, lấy trung bình).
-3) eval/tn2_screening.py trên ~200 ca CT-RATE validation: AUC; chọn ngưỡng trên một nửa, báo độ nhạy/độ đặc hiệu
+3) Tải ảnh CT-RATE theo lô 20 ca bằng data/download_ct_rate.py (--batch-size 20 --batch K --no-keep --run-cmd ...):
+   tải lô → chạy CT-CLIP → lưu kết quả (xác suất từng ca) → xóa ảnh, vì cả tập ~42 GB. Lưu kết quả từng lô để chạy tiếp được.
+4) eval/tn2_screening.py trên ~200 ca CT-RATE validation: AUC; chọn ngưỡng trên một nửa, báo độ nhạy/độ đặc hiệu
    trên nửa còn lại. Xuất eval/results/tn2.md.
 Lập kế hoạch trước.
 ```

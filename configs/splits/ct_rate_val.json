@@ -1,0 +1,1609 @@
+{
+ "source": "ibrahimhamamci/CT-RATE (valid_fixed, v2)",
+ "label_source": "valid_predicted_labels.csv (report classifier, not radiologist-read)",
+ "seed": 0,
+ "n_volumes": 200,
+ "total_bytes": 42177436538,
+ "volumes": [
+  {
+   "volume": "valid_1001_a_1.nii.gz",
+   "patient": "valid_1001",
+   "nodule": 1,
+   "fibrosis": 0,
+   "path": "dataset/valid_fixed/valid_1001/valid_1001_a/valid_1001_a_1.nii.gz",
+   "size_bytes": 65781711
+  },
+  {
+   "volume": "valid_100_a_1.nii.gz",
+   "patient": "valid_100",
+   "nodule": 0,
+   "fibrosis": 1,
+   "path": "dataset/valid_fixed/valid_100/valid_100_a/valid_100_a_1.nii.gz",
+   "size_bytes": 116389756
+  },
+  {
+   "volume": "valid_1021_a_1.nii.gz",
+   "patient": "valid_1021",
+   "nodule": 1,
+   "fibrosis": 1,
+   "path": "dataset/valid_fixed/valid_1021/valid_1021_a/valid_1021_a_1.nii.gz",
+   "size_bytes": 94985389
+  },
+  {
+   "volume": "valid_1031_a_1.nii.gz",
+   "patient": "valid_1031",
+   "nodule": 0,
+   "fibrosis": 0,
+   "path": "dataset/valid_fixed/valid_1031/valid_1031_a/valid_1031_a_1.nii.gz",
+   "size_bytes": 87363868
+  },
+  {
+   "volume": "valid_1041_a_1.nii.gz",
+   "patient": "valid_1041",
+   "nodule": 1,
+   "fibrosis": 1,
+   "path": "dataset/valid_fixed/valid_1041/valid_1041_a/valid_1041_a_1.nii.gz",
+   "size_bytes": 272651648
+  },
+  {
+   "volume": "valid_1045_a_1.nii.gz",
+   "patient": "valid_1045",
+   "nodule": 0,
+   "fibrosis": 0,
+   "path": "dataset/valid_fixed/valid_1045/valid_1045_a/valid_1045_a_1.nii.gz",
+   "size_bytes": 70476720
+  },
+  {
+   "volume": "valid_1046_a_1.nii.gz",
+   "patient": "valid_1046",
+   "nodule": 0,
+   "fibrosis": 0,
+   "path": "dataset/valid_fixed/valid_1046/valid_1046_a/valid_1046_a_1.nii.gz",
+   "size_bytes": 86061661
+  },
+  {
+   "volume": "valid_104_a_1.nii.gz",
+   "patient": "valid_104",
+   "nodule": 0,
+   "fibrosis": 1,
+   "path": "dataset/valid_fixed/valid_104/valid_104_a/valid_104_a_1.nii.gz",
+   "size_bytes": 96813825
+  },
+  {
+   "volume": "valid_1050_a_1.nii.gz",
+   "patient": "valid_1050",
+   "nodule": 0,
+   "fibrosis": 0,
+   "path": "dataset/valid_fixed/valid_1050/valid_1050_a/valid_1050_a_1.nii.gz",
+   "size_bytes": 305526729
+  },
+  {
+   "volume": "valid_1066_a_1.nii.gz",
+   "patient": "valid_1066",
+   "nodule": 0,
+   "fibrosis": 0,
+   "path": "dataset/valid_fixed/valid_1066/valid_1066_a/valid_1066_a_1.nii.gz",
+   "size_bytes": 360975294
+  },
+  {
+   "volume": "valid_106_a_1.nii.gz",
+   "patient": "valid_106",
+   "nodule": 1,
+   "fibrosis": 0,
+   "path": "dataset/valid_fixed/valid_106/valid_106_a/valid_106_a_1.nii.gz",
+   "size_bytes": 98129871
+  },
+  {
+   "volume": "valid_1070_a_1.nii.gz",
+   "patient": "valid_1070",
+   "nodule": 0,
+   "fibrosis": 0,
+   "path": "dataset/valid_fixed/valid_1070/valid_1070_a/valid_1070_a_1.nii.gz",
+   "size_bytes": 91602673
+  },
+  {
+   "volume": "valid_1072_a_1.nii.gz",
+   "patient": "valid_1072",
+   "nodule": 0,
+   "fibrosis": 1,
+   "path": "dataset/valid_fixed/valid_1072/valid_1072_a/valid_1072_a_1.nii.gz",
+   "size_bytes": 174545651
+  },
+  {
+   "volume": "valid_1084_a_1.nii.gz",
+   "patient": "valid_1084",
+   "nodule": 0,
+   "fibrosis": 1,
+   "path": "dataset/valid_fixed/valid_1084/valid_1084_a/valid_1084_a_1.nii.gz",
+   "size_bytes": 308398952
+  },
+  {
+   "volume": "valid_1096_a_1.nii.gz",
+   "patient": "valid_1096",
+   "nodule": 0,
+   "fibrosis": 1,
+   "path": "dataset/valid_fixed/valid_1096/valid_1096_a/valid_1096_a_1.nii.gz",
+   "size_bytes": 336708030
+  },
+  {
+   "volume": "valid_1099_a_1.nii.gz",
+   "patient": "valid_1099",
+   "nodule": 1,
+   "fibrosis": 1,
+   "path": "dataset/valid_fixed/valid_1099/valid_1099_a/valid_1099_a_1.nii.gz",
+   "size_bytes": 302015149
+  },
+  {
+   "volume": "valid_1101_a_1.nii.gz",
+   "patient": "valid_1101",
+   "nodule": 0,
+   "fibrosis": 0,
+   "path": "dataset/valid_fixed/valid_1101/valid_1101_a/valid_1101_a_1.nii.gz",
+   "size_bytes": 99487861
+  },
+  {
+   "volume": "valid_1108_a_1.nii.gz",
+   "patient": "valid_1108",
+   "nodule": 0,
+   "fibrosis": 0,
+   "path": "dataset/valid_fixed/valid_1108/valid_1108_a/valid_1108_a_1.nii.gz",
+   "size_bytes": 54544885
+  },
+  {
+   "volume": "valid_111_a_1.nii.gz",
+   "patient": "valid_111",
+   "nodule": 0,
+   "fibrosis": 0,
+   "path": "dataset/valid_fixed/valid_111/valid_111_a/valid_111_a_1.nii.gz",
+   "size_bytes": 350268531
+  },
+  {
+   "volume": "valid_1120_a_1.nii.gz",
+   "patient": "valid_1120",
+   "nodule": 1,
+   "fibrosis": 1,
+   "path": "dataset/valid_fixed/valid_1120/valid_1120_a/valid_1120_a_1.nii.gz",
+   "size_bytes": 319958787
+  },
+  {
+   "volume": "valid_1126_a_1.nii.gz",
+   "patient": "valid_1126",
+   "nodule": 1,
+   "fibrosis": 0,
+   "path": "dataset/valid_fixed/valid_1126/valid_1126_a/valid_1126_a_1.nii.gz",
+   "size_bytes": 68969828
+  },
+  {
+   "volume": "valid_1127_a_1.nii.gz",
+   "patient": "valid_1127",
+   "nodule": 0,
+   "fibrosis": 1,
+   "path": "dataset/valid_fixed/valid_1127/valid_1127_a/valid_1127_a_1.nii.gz",
+   "size_bytes": 226092201
+  },
+  {
+   "volume": "valid_1128_a_1.nii.gz",
+   "patient": "valid_1128",
+   "nodule": 0,
+   "fibrosis": 0,
+   "path": "dataset/valid_fixed/valid_1128/valid_1128_a/valid_1128_a_1.nii.gz",
+   "size_bytes": 264470621
+  },
+  {
+   "volume": "valid_112_a_1.nii.gz",
+   "patient": "valid_112",
+   "nodule": 0,
+   "fibrosis": 0,
+   "path": "dataset/valid_fixed/valid_112/valid_112_a/valid_112_a_1.nii.gz",
+   "size_bytes": 309959245
+  },
+  {
+   "volume": "valid_1136_a_1.nii.gz",
+   "patient": "valid_1136",
+   "nodule": 1,
+   "fibrosis": 0,
+   "path": "dataset/valid_fixed/valid_1136/valid_1136_a/valid_1136_a_1.nii.gz",
+   "size_bytes": 246050916
+  },
+  {
+   "volume": "valid_1146_a_1.nii.gz",
+   "patient": "valid_1146",
+   "nodule": 1,
+   "fibrosis": 0,
+   "path": "dataset/valid_fixed/valid_1146/valid_1146_a/valid_1146_a_1.nii.gz",
+   "size_bytes": 168255704
+  },
+  {
+   "volume": "valid_1148_a_1.nii.gz",
+   "patient": "valid_1148",
+   "nodule": 1,
+   "fibrosis": 1,
+   "path": "dataset/valid_fixed/valid_1148/valid_1148_a/valid_1148_a_1.nii.gz",
+   "size_bytes": 110094685
+  },
+  {
+   "volume": "valid_1149_a_1.nii.gz",
+   "patient": "valid_1149",
+   "nodule": 1,
+   "fibrosis": 1,
+   "path": "dataset/valid_fixed/valid_1149/valid_1149_a/valid_1149_a_1.nii.gz",
+   "size_bytes": 165701027
+  },
+  {
+   "volume": "valid_1155_a_1.nii.gz",
+   "patient": "valid_1155",
+   "nodule": 1,
+   "fibrosis": 0,
+   "path": "dataset/valid_fixed/valid_1155/valid_1155_a/valid_1155_a_1.nii.gz",
+   "size_bytes": 262873181
+  },
+  {
+   "volume": "valid_1158_a_1.nii.gz",
+   "patient": "valid_1158",
+   "nodule": 1,
+   "fibrosis": 1,
+   "path": "dataset/valid_fixed/valid_1158/valid_1158_a/valid_1158_a_1.nii.gz",
+   "size_bytes": 318803312
+  },
+  {
+   "volume": "valid_115_a_1.nii.gz",
+   "patient": "valid_115",
+   "nodule": 0,
+   "fibrosis": 1,
+   "path": "dataset/valid_fixed/valid_115/valid_115_a/valid_115_a_1.nii.gz",
+   "size_bytes": 69135750
+  },
+  {
+   "volume": "valid_116_a_1.nii.gz",
+   "patient": "valid_116",
+   "nodule": 0,
+   "fibrosis": 0,
+   "path": "dataset/valid_fixed/valid_116/valid_116_a/valid_116_a_1.nii.gz",
+   "size_bytes": 305102079
+  },
+  {
+   "volume": "valid_1181_a_1.nii.gz",
+   "patient": "valid_1181",
+   "nodule": 1,
+   "fibrosis": 0,
+   "path": "dataset/valid_fixed/valid_1181/valid_1181_a/valid_1181_a_1.nii.gz",
+   "size_bytes": 274206270
+  },
+  {
+   "volume": "valid_1189_a_1.nii.gz",
+   "patient": "valid_1189",
+   "nodule": 0,
+   "fibrosis": 0,
+   "path": "dataset/valid_fixed/valid_1189/valid_1189_a/valid_1189_a_1.nii.gz",
+   "size_bytes": 64230927
+  },
+  {
+   "volume": "valid_1209_a_1.nii.gz",
+   "patient": "valid_1209",
+   "nodule": 0,
+   "fibrosis": 0,
+   "path": "dataset/valid_fixed/valid_1209/valid_1209_a/valid_1209_a_1.nii.gz",
+   "size_bytes": 333723105
+  },
+  {
+   "volume": "valid_1211_a_1.nii.gz",
+   "patient": "valid_1211",
+   "nodule": 0,
+   "fibrosis": 1,
+   "path": "dataset/valid_fixed/valid_1211/valid_1211_a/valid_1211_a_1.nii.gz",
+   "size_bytes": 299891429
+  },
+  {
+   "volume": "valid_1214_a_1.nii.gz",
+   "patient": "valid_1214",
+   "nodule": 0,
+   "fibrosis": 0,
+   "path": "dataset/valid_fixed/valid_1214/valid_1214_a/valid_1214_a_1.nii.gz",
+   "size_bytes": 181273014
+  },
+  {
+   "volume": "valid_1215_a_1.nii.gz",
+   "patient": "valid_1215",
+   "nodule": 1,
+   "fibrosis": 0,
+   "path": "dataset/valid_fixed/valid_1215/valid_1215_a/valid_1215_a_1.nii.gz",
+   "size_bytes": 66467877
+  },
+  {
+   "volume": "valid_1219_a_1.nii.gz",
+   "patient": "valid_1219",
+   "nodule": 0,
+   "fibrosis": 0,
+   "path": "dataset/valid_fixed/valid_1219/valid_1219_a/valid_1219_a_1.nii.gz",
+   "size_bytes": 93626550
+  },
+  {
+   "volume": "valid_1221_a_1.nii.gz",
+   "patient": "valid_1221",
+   "nodule": 0,
+   "fibrosis": 1,
+   "path": "dataset/valid_fixed/valid_1221/valid_1221_a/valid_1221_a_1.nii.gz",
+   "size_bytes": 91536212
+  },
+  {
+   "volume": "valid_1225_a_1.nii.gz",
+   "patient": "valid_1225",
+   "nodule": 0,
+   "fibrosis": 0,
+   "path": "dataset/valid_fixed/valid_1225/valid_1225_a/valid_1225_a_1.nii.gz",
+   "size_bytes": 296071004
+  },
+  {
+   "volume": "valid_1226_a_1.nii.gz",
+   "patient": "valid_1226",
+   "nodule": 0,
+   "fibrosis": 1,
+   "path": "dataset/valid_fixed/valid_1226/valid_1226_a/valid_1226_a_1.nii.gz",
+   "size_bytes": 318494907
+  },
+  {
+   "volume": "valid_1227_a_1.nii.gz",
+   "patient": "valid_1227",
+   "nodule": 0,
+   "fibrosis": 0,
+   "path": "dataset/valid_fixed/valid_1227/valid_1227_a/valid_1227_a_1.nii.gz",
+   "size_bytes": 327196497
+  },
+  {
+   "volume": "valid_1230_a_1.nii.gz",
+   "patient": "valid_1230",
+   "nodule": 1,
+   "fibrosis": 1,
+   "path": "dataset/valid_fixed/valid_1230/valid_1230_a/valid_1230_a_1.nii.gz",
+   "size_bytes": 278863999
+  },
+  {
+   "volume": "valid_1240_a_1.nii.gz",
+   "patient": "valid_1240",
+   "nodule": 1,
+   "fibrosis": 1,
+   "path": "dataset/valid_fixed/valid_1240/valid_1240_a/valid_1240_a_1.nii.gz",
+   "size_bytes": 315355056
+  },
+  {
+   "volume": "valid_1242_a_1.nii.gz",
+   "patient": "valid_1242",
+   "nodule": 1,
+   "fibrosis": 0,
+   "path": "dataset/valid_fixed/valid_1242/valid_1242_a/valid_1242_a_1.nii.gz",
+   "size_bytes": 326525354
+  },
+  {
+   "volume": "valid_1250_a_1.nii.gz",
+   "patient": "valid_1250",
+   "nodule": 0,
+   "fibrosis": 1,
+   "path": "dataset/valid_fixed/valid_1250/valid_1250_a/valid_1250_a_1.nii.gz",
+   "size_bytes": 123718484
+  },
+  {
+   "volume": "valid_126_a_1.nii.gz",
+   "patient": "valid_126",
+   "nodule": 0,
+   "fibrosis": 1,
+   "path": "dataset/valid_fixed/valid_126/valid_126_a/valid_126_a_1.nii.gz",
+   "size_bytes": 88616149
+  },
+  {
+   "volume": "valid_1278_a_1.nii.gz",
+   "patient": "valid_1278",
+   "nodule": 0,
+   "fibrosis": 1,
+   "path": "dataset/valid_fixed/valid_1278/valid_1278_a/valid_1278_a_1.nii.gz",
+   "size_bytes": 343410508
+  },
+  {
+   "volume": "valid_1291_a_1.nii.gz",
+   "patient": "valid_1291",
+   "nodule": 0,
+   "fibrosis": 1,
+   "path": "dataset/valid_fixed/valid_1291/valid_1291_a/valid_1291_a_1.nii.gz",
+   "size_bytes": 281986736
+  },
+  {
+   "volume": "valid_1301_a_1.nii.gz",
+   "patient": "valid_1301",
+   "nodule": 0,
+   "fibrosis": 0,
+   "path": "dataset/valid_fixed/valid_1301/valid_1301_a/valid_1301_a_1.nii.gz",
+   "size_bytes": 362347636
+  },
+  {
+   "volume": "valid_131_a_1.nii.gz",
+   "patient": "valid_131",
+   "nodule": 0,
+   "fibrosis": 0,
+   "path": "dataset/valid_fixed/valid_131/valid_131_a/valid_131_a_1.nii.gz",
+   "size_bytes": 306317779
+  },
+  {
+   "volume": "valid_136_a_1.nii.gz",
+   "patient": "valid_136",
+   "nodule": 0,
+   "fibrosis": 1,
+   "path": "dataset/valid_fixed/valid_136/valid_136_a/valid_136_a_1.nii.gz",
+   "size_bytes": 335603379
+  },
+  {
+   "volume": "valid_138_a_1.nii.gz",
+   "patient": "valid_138",
+   "nodule": 1,
+   "fibrosis": 0,
+   "path": "dataset/valid_fixed/valid_138/valid_138_a/valid_138_a_1.nii.gz",
+   "size_bytes": 77420421
+  },
+  {
+   "volume": "valid_13_a_1.nii.gz",
+   "patient": "valid_13",
+   "nodule": 0,
+   "fibrosis": 1,
+   "path": "dataset/valid_fixed/valid_13/valid_13_a/valid_13_a_1.nii.gz",
+   "size_bytes": 110685730
+  },
+  {
+   "volume": "valid_144_a_1.nii.gz",
+   "patient": "valid_144",
+   "nodule": 1,
+   "fibrosis": 0,
+   "path": "dataset/valid_fixed/valid_144/valid_144_a/valid_144_a_1.nii.gz",
+   "size_bytes": 175375083
+  },
+  {
+   "volume": "valid_147_a_1.nii.gz",
+   "patient": "valid_147",
+   "nodule": 1,
+   "fibrosis": 0,
+   "path": "dataset/valid_fixed/valid_147/valid_147_a/valid_147_a_1.nii.gz",
+   "size_bytes": 91098225
+  },
+  {
+   "volume": "valid_14_a_1.nii.gz",
+   "patient": "valid_14",
+   "nodule": 0,
+   "fibrosis": 0,
+   "path": "dataset/valid_fixed/valid_14/valid_14_a/valid_14_a_1.nii.gz",
+   "size_bytes": 346670733
+  },
+  {
+   "volume": "valid_150_a_1.nii.gz",
+   "patient": "valid_150",
+   "nodule": 1,
+   "fibrosis": 0,
+   "path": "dataset/valid_fixed/valid_150/valid_150_a/valid_150_a_1.nii.gz",
+   "size_bytes": 322323635
+  },
+  {
+   "volume": "valid_151_a_1.nii.gz",
+   "patient": "valid_151",
+   "nodule": 1,
+   "fibrosis": 1,
+   "path": "dataset/valid_fixed/valid_151/valid_151_a/valid_151_a_1.nii.gz",
+   "size_bytes": 324427844
+  },
+  {
+   "volume": "valid_15_a_1.nii.gz",
+   "patient": "valid_15",
+   "nodule": 0,
+   "fibrosis": 0,
+   "path": "dataset/valid_fixed/valid_15/valid_15_a/valid_15_a_1.nii.gz",
+   "size_bytes": 301511019
+  },
+  {
+   "volume": "valid_160_a_1.nii.gz",
+   "patient": "valid_160",
+   "nodule": 0,
+   "fibrosis": 1,
+   "path": "dataset/valid_fixed/valid_160/valid_160_a/valid_160_a_1.nii.gz",
+   "size_bytes": 261830872
+  },
+  {
+   "volume": "valid_168_a_1.nii.gz",
+   "patient": "valid_168",
+   "nodule": 1,
+   "fibrosis": 1,
+   "path": "dataset/valid_fixed/valid_168/valid_168_a/valid_168_a_1.nii.gz",
+   "size_bytes": 119065512
+  },
+  {
+   "volume": "valid_16_a_1.nii.gz",
+   "patient": "valid_16",
+   "nodule": 0,
+   "fibrosis": 0,
+   "path": "dataset/valid_fixed/valid_16/valid_16_a/valid_16_a_1.nii.gz",
+   "size_bytes": 100056582
+  },
+  {
+   "volume": "valid_179_a_1.nii.gz",
+   "patient": "valid_179",
+   "nodule": 0,
+   "fibrosis": 1,
+   "path": "dataset/valid_fixed/valid_179/valid_179_a/valid_179_a_1.nii.gz",
+   "size_bytes": 306732739
+  },
+  {
+   "volume": "valid_17_a_1.nii.gz",
+   "patient": "valid_17",
+   "nodule": 1,
+   "fibrosis": 0,
+   "path": "dataset/valid_fixed/valid_17/valid_17_a/valid_17_a_1.nii.gz",
+   "size_bytes": 91400752
+  },
+  {
+   "volume": "valid_184_a_1.nii.gz",
+   "patient": "valid_184",
+   "nodule": 0,
+   "fibrosis": 1,
+   "path": "dataset/valid_fixed/valid_184/valid_184_a/valid_184_a_1.nii.gz",
+   "size_bytes": 315334996
+  },
+  {
+   "volume": "valid_185_a_1.nii.gz",
+   "patient": "valid_185",
+   "nodule": 0,
+   "fibrosis": 0,
+   "path": "dataset/valid_fixed/valid_185/valid_185_a/valid_185_a_1.nii.gz",
+   "size_bytes": 294883940
+  },
+  {
+   "volume": "valid_192_a_1.nii.gz",
+   "patient": "valid_192",
+   "nodule": 0,
+   "fibrosis": 0,
+   "path": "dataset/valid_fixed/valid_192/valid_192_a/valid_192_a_1.nii.gz",
+   "size_bytes": 288358136
+  },
+  {
+   "volume": "valid_1_a_1.nii.gz",
+   "patient": "valid_1",
+   "nodule": 1,
+   "fibrosis": 0,
+   "path": "dataset/valid_fixed/valid_1/valid_1_a/valid_1_a_1.nii.gz",
+   "size_bytes": 336395307
+  },
+  {
+   "volume": "valid_206_a_1.nii.gz",
+   "patient": "valid_206",
+   "nodule": 0,
+   "fibrosis": 1,
+   "path": "dataset/valid_fixed/valid_206/valid_206_a/valid_206_a_1.nii.gz",
+   "size_bytes": 288399560
+  },
+  {
+   "volume": "valid_207_a_1.nii.gz",
+   "patient": "valid_207",
+   "nodule": 1,
+   "fibrosis": 1,
+   "path": "dataset/valid_fixed/valid_207/valid_207_a/valid_207_a_1.nii.gz",
+   "size_bytes": 324222023
+  },
+  {
+   "volume": "valid_210_a_1.nii.gz",
+   "patient": "valid_210",
+   "nodule": 0,
+   "fibrosis": 0,
+   "path": "dataset/valid_fixed/valid_210/valid_210_a/valid_210_a_1.nii.gz",
+   "size_bytes": 309969214
+  },
+  {
+   "volume": "valid_213_a_1.nii.gz",
+   "patient": "valid_213",
+   "nodule": 1,
+   "fibrosis": 1,
+   "path": "dataset/valid_fixed/valid_213/valid_213_a/valid_213_a_1.nii.gz",
+   "size_bytes": 102623213
+  },
+  {
+   "volume": "valid_217_a_1.nii.gz",
+   "patient": "valid_217",
+   "nodule": 0,
+   "fibrosis": 0,
+   "path": "dataset/valid_fixed/valid_217/valid_217_a/valid_217_a_1.nii.gz",
+   "size_bytes": 343616312
+  },
+  {
+   "volume": "valid_226_a_1.nii.gz",
+   "patient": "valid_226",
+   "nodule": 0,
+   "fibrosis": 0,
+   "path": "dataset/valid_fixed/valid_226/valid_226_a/valid_226_a_1.nii.gz",
+   "size_bytes": 284119405
+  },
+  {
+   "volume": "valid_227_a_1.nii.gz",
+   "patient": "valid_227",
+   "nodule": 0,
+   "fibrosis": 1,
+   "path": "dataset/valid_fixed/valid_227/valid_227_a/valid_227_a_1.nii.gz",
+   "size_bytes": 298198047
+  },
+  {
+   "volume": "valid_236_a_1.nii.gz",
+   "patient": "valid_236",
+   "nodule": 1,
+   "fibrosis": 1,
+   "path": "dataset/valid_fixed/valid_236/valid_236_a/valid_236_a_1.nii.gz",
+   "size_bytes": 328745365
+  },
+  {
+   "volume": "valid_238_a_1.nii.gz",
+   "patient": "valid_238",
+   "nodule": 1,
+   "fibrosis": 0,
+   "path": "dataset/valid_fixed/valid_238/valid_238_a/valid_238_a_1.nii.gz",
+   "size_bytes": 161038573
+  },
+  {
+   "volume": "valid_23_a_1.nii.gz",
+   "patient": "valid_23",
+   "nodule": 1,
+   "fibrosis": 0,
+   "path": "dataset/valid_fixed/valid_23/valid_23_a/valid_23_a_1.nii.gz",
+   "size_bytes": 110908514
+  },
+  {
+   "volume": "valid_243_a_1.nii.gz",
+   "patient": "valid_243",
+   "nodule": 1,
+   "fibrosis": 0,
+   "path": "dataset/valid_fixed/valid_243/valid_243_a/valid_243_a_1.nii.gz",
+   "size_bytes": 329526941
+  },
+  {
+   "volume": "valid_245_a_1.nii.gz",
+   "patient": "valid_245",
+   "nodule": 0,
+   "fibrosis": 0,
+   "path": "dataset/valid_fixed/valid_245/valid_245_a/valid_245_a_1.nii.gz",
+   "size_bytes": 62981629
+  },
+  {
+   "volume": "valid_260_a_1.nii.gz",
+   "patient": "valid_260",
+   "nodule": 1,
+   "fibrosis": 1,
+   "path": "dataset/valid_fixed/valid_260/valid_260_a/valid_260_a_1.nii.gz",
+   "size_bytes": 306201479
+  },
+  {
+   "volume": "valid_262_a_1.nii.gz",
+   "patient": "valid_262",
+   "nodule": 0,
+   "fibrosis": 0,
+   "path": "dataset/valid_fixed/valid_262/valid_262_a/valid_262_a_1.nii.gz",
+   "size_bytes": 64837194
+  },
+  {
+   "volume": "valid_277_a_1.nii.gz",
+   "patient": "valid_277",
+   "nodule": 1,
+   "fibrosis": 1,
+   "path": "dataset/valid_fixed/valid_277/valid_277_a/valid_277_a_1.nii.gz",
+   "size_bytes": 97926647
+  },
+  {
+   "volume": "valid_278_a_1.nii.gz",
+   "patient": "valid_278",
+   "nodule": 0,
+   "fibrosis": 1,
+   "path": "dataset/valid_fixed/valid_278/valid_278_a/valid_278_a_1.nii.gz",
+   "size_bytes": 109145952
+  },
+  {
+   "volume": "valid_27_a_1.nii.gz",
+   "patient": "valid_27",
+   "nodule": 1,
+   "fibrosis": 1,
+   "path": "dataset/valid_fixed/valid_27/valid_27_a/valid_27_a_1.nii.gz",
+   "size_bytes": 97138360
+  },
+  {
+   "volume": "valid_287_a_1.nii.gz",
+   "patient": "valid_287",
+   "nodule": 1,
+   "fibrosis": 0,
+   "path": "dataset/valid_fixed/valid_287/valid_287_a/valid_287_a_1.nii.gz",
+   "size_bytes": 68869939
+  },
+  {
+   "volume": "valid_28_a_1.nii.gz",
+   "patient": "valid_28",
+   "nodule": 0,
+   "fibrosis": 1,
+   "path": "dataset/valid_fixed/valid_28/valid_28_a/valid_28_a_1.nii.gz",
+   "size_bytes": 266962607
+  },
+  {
+   "volume": "valid_291_a_1.nii.gz",
+   "patient": "valid_291",
+   "nodule": 1,
+   "fibrosis": 1,
+   "path": "dataset/valid_fixed/valid_291/valid_291_a/valid_291_a_1.nii.gz",
+   "size_bytes": 295120332
+  },
+  {
+   "volume": "valid_309_a_1.nii.gz",
+   "patient": "valid_309",
+   "nodule": 1,
+   "fibrosis": 1,
+   "path": "dataset/valid_fixed/valid_309/valid_309_a/valid_309_a_1.nii.gz",
+   "size_bytes": 306868221
+  },
+  {
+   "volume": "valid_311_a_1.nii.gz",
+   "patient": "valid_311",
+   "nodule": 1,
+   "fibrosis": 1,
+   "path": "dataset/valid_fixed/valid_311/valid_311_a/valid_311_a_1.nii.gz",
+   "size_bytes": 56686903
+  },
+  {
+   "volume": "valid_323_a_1.nii.gz",
+   "patient": "valid_323",
+   "nodule": 0,
+   "fibrosis": 0,
+   "path": "dataset/valid_fixed/valid_323/valid_323_a/valid_323_a_1.nii.gz",
+   "size_bytes": 57965325
+  },
+  {
+   "volume": "valid_333_a_1.nii.gz",
+   "patient": "valid_333",
+   "nodule": 1,
+   "fibrosis": 0,
+   "path": "dataset/valid_fixed/valid_333/valid_333_a/valid_333_a_1.nii.gz",
+   "size_bytes": 312992743
+  },
+  {
+   "volume": "valid_335_a_1.nii.gz",
+   "patient": "valid_335",
+   "nodule": 1,
+   "fibrosis": 0,
+   "path": "dataset/valid_fixed/valid_335/valid_335_a/valid_335_a_1.nii.gz",
+   "size_bytes": 71430629
+  },
+  {
+   "volume": "valid_337_a_1.nii.gz",
+   "patient": "valid_337",
+   "nodule": 1,
+   "fibrosis": 0,
+   "path": "dataset/valid_fixed/valid_337/valid_337_a/valid_337_a_1.nii.gz",
+   "size_bytes": 298819949
+  },
+  {
+   "volume": "valid_343_a_1.nii.gz",
+   "patient": "valid_343",
+   "nodule": 0,
+   "fibrosis": 0,
+   "path": "dataset/valid_fixed/valid_343/valid_343_a/valid_343_a_1.nii.gz",
+   "size_bytes": 327670628
+  },
+  {
+   "volume": "valid_349_a_1.nii.gz",
+   "patient": "valid_349",
+   "nodule": 1,
+   "fibrosis": 0,
+   "path": "dataset/valid_fixed/valid_349/valid_349_a/valid_349_a_1.nii.gz",
+   "size_bytes": 86364694
+  },
+  {
+   "volume": "valid_34_a_1.nii.gz",
+   "patient": "valid_34",
+   "nodule": 0,
+   "fibrosis": 1,
+   "path": "dataset/valid_fixed/valid_34/valid_34_a/valid_34_a_1.nii.gz",
+   "size_bytes": 295192150
+  },
+  {
+   "volume": "valid_351_a_1.nii.gz",
+   "patient": "valid_351",
+   "nodule": 1,
+   "fibrosis": 1,
+   "path": "dataset/valid_fixed/valid_351/valid_351_a/valid_351_a_1.nii.gz",
+   "size_bytes": 327915709
+  },
+  {
+   "volume": "valid_36_a_1.nii.gz",
+   "patient": "valid_36",
+   "nodule": 1,
+   "fibrosis": 0,
+   "path": "dataset/valid_fixed/valid_36/valid_36_a/valid_36_a_1.nii.gz",
+   "size_bytes": 181560659
+  },
+  {
+   "volume": "valid_371_a_1.nii.gz",
+   "patient": "valid_371",
+   "nodule": 1,
+   "fibrosis": 0,
+   "path": "dataset/valid_fixed/valid_371/valid_371_a/valid_371_a_1.nii.gz",
+   "size_bytes": 331785536
+  },
+  {
+   "volume": "valid_377_a_1.nii.gz",
+   "patient": "valid_377",
+   "nodule": 1,
+   "fibrosis": 1,
+   "path": "dataset/valid_fixed/valid_377/valid_377_a/valid_377_a_1.nii.gz",
+   "size_bytes": 91854873
+  },
+  {
+   "volume": "valid_386_a_1.nii.gz",
+   "patient": "valid_386",
+   "nodule": 1,
+   "fibrosis": 1,
+   "path": "dataset/valid_fixed/valid_386/valid_386_a/valid_386_a_1.nii.gz",
+   "size_bytes": 313598574
+  },
+  {
+   "volume": "valid_389_a_1.nii.gz",
+   "patient": "valid_389",
+   "nodule": 1,
+   "fibrosis": 0,
+   "path": "dataset/valid_fixed/valid_389/valid_389_a/valid_389_a_1.nii.gz",
+   "size_bytes": 239389006
+  },
+  {
+   "volume": "valid_38_a_1.nii.gz",
+   "patient": "valid_38",
+   "nodule": 0,
+   "fibrosis": 1,
+   "path": "dataset/valid_fixed/valid_38/valid_38_a/valid_38_a_1.nii.gz",
+   "size_bytes": 63920873
+  },
+  {
+   "volume": "valid_395_a_1.nii.gz",
+   "patient": "valid_395",
+   "nodule": 1,
+   "fibrosis": 1,
+   "path": "dataset/valid_fixed/valid_395/valid_395_a/valid_395_a_1.nii.gz",
+   "size_bytes": 163208609
+  },
+  {
+   "volume": "valid_400_a_1.nii.gz",
+   "patient": "valid_400",
+   "nodule": 1,
+   "fibrosis": 0,
+   "path": "dataset/valid_fixed/valid_400/valid_400_a/valid_400_a_1.nii.gz",
+   "size_bytes": 61919917
+  },
+  {
+   "volume": "valid_418_a_1.nii.gz",
+   "patient": "valid_418",
+   "nodule": 1,
+   "fibrosis": 1,
+   "path": "dataset/valid_fixed/valid_418/valid_418_a/valid_418_a_1.nii.gz",
+   "size_bytes": 105065250
+  },
+  {
+   "volume": "valid_427_a_1.nii.gz",
+   "patient": "valid_427",
+   "nodule": 0,
+   "fibrosis": 1,
+   "path": "dataset/valid_fixed/valid_427/valid_427_a/valid_427_a_1.nii.gz",
+   "size_bytes": 86707503
+  },
+  {
+   "volume": "valid_428_a_1.nii.gz",
+   "patient": "valid_428",
+   "nodule": 1,
+   "fibrosis": 1,
+   "path": "dataset/valid_fixed/valid_428/valid_428_a/valid_428_a_1.nii.gz",
+   "size_bytes": 298404056
+  },
+  {
+   "volume": "valid_433_a_1.nii.gz",
+   "patient": "valid_433",
+   "nodule": 0,
+   "fibrosis": 0,
+   "path": "dataset/valid_fixed/valid_433/valid_433_a/valid_433_a_1.nii.gz",
+   "size_bytes": 95145554
+  },
+  {
+   "volume": "valid_437_a_1.nii.gz",
+   "patient": "valid_437",
+   "nodule": 0,
+   "fibrosis": 1,
+   "path": "dataset/valid_fixed/valid_437/valid_437_a/valid_437_a_1.nii.gz",
+   "size_bytes": 347658860
+  },
+  {
+   "volume": "valid_441_a_1.nii.gz",
+   "patient": "valid_441",
+   "nodule": 0,
+   "fibrosis": 1,
+   "path": "dataset/valid_fixed/valid_441/valid_441_a/valid_441_a_1.nii.gz",
+   "size_bytes": 296044781
+  },
+  {
+   "volume": "valid_469_a_1.nii.gz",
+   "patient": "valid_469",
+   "nodule": 0,
+   "fibrosis": 1,
+   "path": "dataset/valid_fixed/valid_469/valid_469_a/valid_469_a_1.nii.gz",
+   "size_bytes": 293101546
+  },
+  {
+   "volume": "valid_476_a_1.nii.gz",
+   "patient": "valid_476",
+   "nodule": 1,
+   "fibrosis": 1,
+   "path": "dataset/valid_fixed/valid_476/valid_476_a/valid_476_a_1.nii.gz",
+   "size_bytes": 107343582
+  },
+  {
+   "volume": "valid_482_a_1.nii.gz",
+   "patient": "valid_482",
+   "nodule": 1,
+   "fibrosis": 0,
+   "path": "dataset/valid_fixed/valid_482/valid_482_a/valid_482_a_1.nii.gz",
+   "size_bytes": 328013155
+  },
+  {
+   "volume": "valid_483_a_1.nii.gz",
+   "patient": "valid_483",
+   "nodule": 1,
+   "fibrosis": 1,
+   "path": "dataset/valid_fixed/valid_483/valid_483_a/valid_483_a_1.nii.gz",
+   "size_bytes": 330834716
+  },
+  {
+   "volume": "valid_487_a_1.nii.gz",
+   "patient": "valid_487",
+   "nodule": 0,
+   "fibrosis": 1,
+   "path": "dataset/valid_fixed/valid_487/valid_487_a/valid_487_a_1.nii.gz",
+   "size_bytes": 327774055
+  },
+  {
+   "volume": "valid_493_a_1.nii.gz",
+   "patient": "valid_493",
+   "nodule": 1,
+   "fibrosis": 1,
+   "path": "dataset/valid_fixed/valid_493/valid_493_a/valid_493_a_1.nii.gz",
+   "size_bytes": 91040796
+  },
+  {
+   "volume": "valid_495_a_1.nii.gz",
+   "patient": "valid_495",
+   "nodule": 0,
+   "fibrosis": 1,
+   "path": "dataset/valid_fixed/valid_495/valid_495_a/valid_495_a_1.nii.gz",
+   "size_bytes": 303589938
+  },
+  {
+   "volume": "valid_497_a_1.nii.gz",
+   "patient": "valid_497",
+   "nodule": 0,
+   "fibrosis": 1,
+   "path": "dataset/valid_fixed/valid_497/valid_497_a/valid_497_a_1.nii.gz",
+   "size_bytes": 104814782
+  },
+  {
+   "volume": "valid_510_a_1.nii.gz",
+   "patient": "valid_510",
+   "nodule": 0,
+   "fibrosis": 1,
+   "path": "dataset/valid_fixed/valid_510/valid_510_a/valid_510_a_1.nii.gz",
+   "size_bytes": 329101541
+  },
+  {
+   "volume": "valid_524_a_1.nii.gz",
+   "patient": "valid_524",
+   "nodule": 0,
+   "fibrosis": 0,
+   "path": "dataset/valid_fixed/valid_524/valid_524_a/valid_524_a_1.nii.gz",
+   "size_bytes": 273889572
+  },
+  {
+   "volume": "valid_534_a_1.nii.gz",
+   "patient": "valid_534",
+   "nodule": 0,
+   "fibrosis": 0,
+   "path": "dataset/valid_fixed/valid_534/valid_534_a/valid_534_a_1.nii.gz",
+   "size_bytes": 59536165
+  },
+  {
+   "volume": "valid_541_a_1.nii.gz",
+   "patient": "valid_541",
+   "nodule": 1,
+   "fibrosis": 1,
+   "path": "dataset/valid_fixed/valid_541/valid_541_a/valid_541_a_1.nii.gz",
+   "size_bytes": 93360274
+  },
+  {
+   "volume": "valid_547_a_1.nii.gz",
+   "patient": "valid_547",
+   "nodule": 0,
+   "fibrosis": 1,
+   "path": "dataset/valid_fixed/valid_547/valid_547_a/valid_547_a_1.nii.gz",
+   "size_bytes": 350510126
+  },
+  {
+   "volume": "valid_549_a_1.nii.gz",
+   "patient": "valid_549",
+   "nodule": 1,
+   "fibrosis": 1,
+   "path": "dataset/valid_fixed/valid_549/valid_549_a/valid_549_a_1.nii.gz",
+   "size_bytes": 104526935
+  },
+  {
+   "volume": "valid_559_a_1.nii.gz",
+   "patient": "valid_559",
+   "nodule": 1,
+   "fibrosis": 0,
+   "path": "dataset/valid_fixed/valid_559/valid_559_a/valid_559_a_1.nii.gz",
+   "size_bytes": 266401889
+  },
+  {
+   "volume": "valid_55_a_1.nii.gz",
+   "patient": "valid_55",
+   "nodule": 0,
+   "fibrosis": 0,
+   "path": "dataset/valid_fixed/valid_55/valid_55_a/valid_55_a_1.nii.gz",
+   "size_bytes": 314647750
+  },
+  {
+   "volume": "valid_561_a_1.nii.gz",
+   "patient": "valid_561",
+   "nodule": 1,
+   "fibrosis": 1,
+   "path": "dataset/valid_fixed/valid_561/valid_561_a/valid_561_a_1.nii.gz",
+   "size_bytes": 66247495
+  },
+  {
+   "volume": "valid_565_a_1.nii.gz",
+   "patient": "valid_565",
+   "nodule": 1,
+   "fibrosis": 0,
+   "path": "dataset/valid_fixed/valid_565/valid_565_a/valid_565_a_1.nii.gz",
+   "size_bytes": 62824901
+  },
+  {
+   "volume": "valid_568_a_1.nii.gz",
+   "patient": "valid_568",
+   "nodule": 1,
+   "fibrosis": 1,
+   "path": "dataset/valid_fixed/valid_568/valid_568_a/valid_568_a_1.nii.gz",
+   "size_bytes": 95748816
+  },
+  {
+   "volume": "valid_582_a_1.nii.gz",
+   "patient": "valid_582",
+   "nodule": 0,
+   "fibrosis": 0,
+   "path": "dataset/valid_fixed/valid_582/valid_582_a/valid_582_a_1.nii.gz",
+   "size_bytes": 309003782
+  },
+  {
+   "volume": "valid_593_a_1.nii.gz",
+   "patient": "valid_593",
+   "nodule": 1,
+   "fibrosis": 1,
+   "path": "dataset/valid_fixed/valid_593/valid_593_a/valid_593_a_1.nii.gz",
+   "size_bytes": 306688149
+  },
+  {
+   "volume": "valid_594_a_1.nii.gz",
+   "patient": "valid_594",
+   "nodule": 1,
+   "fibrosis": 1,
+   "path": "dataset/valid_fixed/valid_594/valid_594_a/valid_594_a_1.nii.gz",
+   "size_bytes": 191290288
+  },
+  {
+   "volume": "valid_601_a_1.nii.gz",
+   "patient": "valid_601",
+   "nodule": 0,
+   "fibrosis": 1,
+   "path": "dataset/valid_fixed/valid_601/valid_601_a/valid_601_a_1.nii.gz",
+   "size_bytes": 346641338
+  },
+  {
+   "volume": "valid_604_a_1.nii.gz",
+   "patient": "valid_604",
+   "nodule": 0,
+   "fibrosis": 1,
+   "path": "dataset/valid_fixed/valid_604/valid_604_a/valid_604_a_1.nii.gz",
+   "size_bytes": 344907795
+  },
+  {
+   "volume": "valid_610_a_1.nii.gz",
+   "patient": "valid_610",
+   "nodule": 1,
+   "fibrosis": 0,
+   "path": "dataset/valid_fixed/valid_610/valid_610_a/valid_610_a_1.nii.gz",
+   "size_bytes": 85212266
+  },
+  {
+   "volume": "valid_614_a_1.nii.gz",
+   "patient": "valid_614",
+   "nodule": 1,
+   "fibrosis": 1,
+   "path": "dataset/valid_fixed/valid_614/valid_614_a/valid_614_a_1.nii.gz",
+   "size_bytes": 325158232
+  },
+  {
+   "volume": "valid_623_a_1.nii.gz",
+   "patient": "valid_623",
+   "nodule": 0,
+   "fibrosis": 0,
+   "path": "dataset/valid_fixed/valid_623/valid_623_a/valid_623_a_1.nii.gz",
+   "size_bytes": 93840195
+  },
+  {
+   "volume": "valid_626_a_1.nii.gz",
+   "patient": "valid_626",
+   "nodule": 0,
+   "fibrosis": 1,
+   "path": "dataset/valid_fixed/valid_626/valid_626_a/valid_626_a_1.nii.gz",
+   "size_bytes": 312770686
+  },
+  {
+   "volume": "valid_628_a_1.nii.gz",
+   "patient": "valid_628",
+   "nodule": 1,
+   "fibrosis": 0,
+   "path": "dataset/valid_fixed/valid_628/valid_628_a/valid_628_a_1.nii.gz",
+   "size_bytes": 308473515
+  },
+  {
+   "volume": "valid_639_a_1.nii.gz",
+   "patient": "valid_639",
+   "nodule": 1,
+   "fibrosis": 0,
+   "path": "dataset/valid_fixed/valid_639/valid_639_a/valid_639_a_1.nii.gz",
+   "size_bytes": 323284092
+  },
+  {
+   "volume": "valid_645_a_1.nii.gz",
+   "patient": "valid_645",
+   "nodule": 0,
+   "fibrosis": 1,
+   "path": "dataset/valid_fixed/valid_645/valid_645_a/valid_645_a_1.nii.gz",
+   "size_bytes": 72098497
+  },
+  {
+   "volume": "valid_653_a_1.nii.gz",
+   "patient": "valid_653",
+   "nodule": 1,
+   "fibrosis": 1,
+   "path": "dataset/valid_fixed/valid_653/valid_653_a/valid_653_a_1.nii.gz",
+   "size_bytes": 100016382
+  },
+  {
+   "volume": "valid_655_a_1.nii.gz",
+   "patient": "valid_655",
+   "nodule": 1,
+   "fibrosis": 0,
+   "path": "dataset/valid_fixed/valid_655/valid_655_a/valid_655_a_1.nii.gz",
+   "size_bytes": 302960131
+  },
+  {
+   "volume": "valid_666_a_1.nii.gz",
+   "patient": "valid_666",
+   "nodule": 0,
+   "fibrosis": 1,
+   "path": "dataset/valid_fixed/valid_666/valid_666_a/valid_666_a_1.nii.gz",
+   "size_bytes": 336616738
+  },
+  {
+   "volume": "valid_675_a_1.nii.gz",
+   "patient": "valid_675",
+   "nodule": 0,
+   "fibrosis": 0,
+   "path": "dataset/valid_fixed/valid_675/valid_675_a/valid_675_a_1.nii.gz",
+   "size_bytes": 332412931
+  },
+  {
+   "volume": "valid_677_a_1.nii.gz",
+   "patient": "valid_677",
+   "nodule": 1,
+   "fibrosis": 1,
+   "path": "dataset/valid_fixed/valid_677/valid_677_a/valid_677_a_1.nii.gz",
+   "size_bytes": 109656730
+  },
+  {
+   "volume": "valid_684_a_1.nii.gz",
+   "patient": "valid_684",
+   "nodule": 1,
+   "fibrosis": 1,
+   "path": "dataset/valid_fixed/valid_684/valid_684_a/valid_684_a_1.nii.gz",
+   "size_bytes": 348656159
+  },
+  {
+   "volume": "valid_692_a_1.nii.gz",
+   "patient": "valid_692",
+   "nodule": 0,
+   "fibrosis": 1,
+   "path": "dataset/valid_fixed/valid_692/valid_692_a/valid_692_a_1.nii.gz",
+   "size_bytes": 60940601
+  },
+  {
+   "volume": "valid_699_a_1.nii.gz",
+   "patient": "valid_699",
+   "nodule": 1,
+   "fibrosis": 0,
+   "path": "dataset/valid_fixed/valid_699/valid_699_a/valid_699_a_1.nii.gz",
+   "size_bytes": 263823563
+  },
+  {
+   "volume": "valid_69_a_1.nii.gz",
+   "patient": "valid_69",
+   "nodule": 1,
+   "fibrosis": 1,
+   "path": "dataset/valid_fixed/valid_69/valid_69_a/valid_69_a_1.nii.gz",
+   "size_bytes": 336070939
+  },
+  {
+   "volume": "valid_708_a_1.nii.gz",
+   "patient": "valid_708",
+   "nodule": 0,
+   "fibrosis": 0,
+   "path": "dataset/valid_fixed/valid_708/valid_708_a/valid_708_a_1.nii.gz",
+   "size_bytes": 324368902
+  },
+  {
+   "volume": "valid_712_a_1.nii.gz",
+   "patient": "valid_712",
+   "nodule": 1,
+   "fibrosis": 0,
+   "path": "dataset/valid_fixed/valid_712/valid_712_a/valid_712_a_1.nii.gz",
+   "size_bytes": 247639026
+  },
+  {
+   "volume": "valid_713_a_1.nii.gz",
+   "patient": "valid_713",
+   "nodule": 1,
+   "fibrosis": 1,
+   "path": "dataset/valid_fixed/valid_713/valid_713_a/valid_713_a_1.nii.gz",
+   "size_bytes": 60914230
+  },
+  {
+   "volume": "valid_715_a_1.nii.gz",
+   "patient": "valid_715",
+   "nodule": 1,
+   "fibrosis": 0,
+   "path": "dataset/valid_fixed/valid_715/valid_715_a/valid_715_a_1.nii.gz",
+   "size_bytes": 338761598
+  },
+  {
+   "volume": "valid_721_a_1.nii.gz",
+   "patient": "valid_721",
+   "nodule": 1,
+   "fibrosis": 0,
+   "path": "dataset/valid_fixed/valid_721/valid_721_a/valid_721_a_1.nii.gz",
+   "size_bytes": 95239861
+  },
+  {
+   "volume": "valid_72_a_1.nii.gz",
+   "patient": "valid_72",
+   "nodule": 0,
+   "fibrosis": 0,
+   "path": "dataset/valid_fixed/valid_72/valid_72_a/valid_72_a_1.nii.gz",
+   "size_bytes": 104412227
+  },
+  {
+   "volume": "valid_730_a_1.nii.gz",
+   "patient": "valid_730",
+   "nodule": 0,
+   "fibrosis": 1,
+   "path": "dataset/valid_fixed/valid_730/valid_730_a/valid_730_a_1.nii.gz",
+   "size_bytes": 240078826
+  },
+  {
+   "volume": "valid_737_a_1.nii.gz",
+   "patient": "valid_737",
+   "nodule": 0,
+   "fibrosis": 0,
+   "path": "dataset/valid_fixed/valid_737/valid_737_a/valid_737_a_1.nii.gz",
+   "size_bytes": 293310756
+  },
+  {
+   "volume": "valid_749_a_1.nii.gz",
+   "patient": "valid_749",
+   "nodule": 0,
+   "fibrosis": 1,
+   "path": "dataset/valid_fixed/valid_749/valid_749_a/valid_749_a_1.nii.gz",
+   "size_bytes": 244453303
+  },
+  {
+   "volume": "valid_753_a_1.nii.gz",
+   "patient": "valid_753",
+   "nodule": 1,
+   "fibrosis": 0,
+   "path": "dataset/valid_fixed/valid_753/valid_753_a/valid_753_a_1.nii.gz",
+   "size_bytes": 347759600
+  },
+  {
+   "volume": "valid_769_a_1.nii.gz",
+   "patient": "valid_769",
+   "nodule": 1,
+   "fibrosis": 0,
+   "path": "dataset/valid_fixed/valid_769/valid_769_a/valid_769_a_1.nii.gz",
+   "size_bytes": 103533653
+  },
+  {
+   "volume": "valid_783_a_1.nii.gz",
+   "patient": "valid_783",
+   "nodule": 1,
+   "fibrosis": 0,
+   "path": "dataset/valid_fixed/valid_783/valid_783_a/valid_783_a_1.nii.gz",
+   "size_bytes": 254659586
+  },
+  {
+   "volume": "valid_784_a_1.nii.gz",
+   "patient": "valid_784",
+   "nodule": 0,
+   "fibrosis": 0,
+   "path": "dataset/valid_fixed/valid_784/valid_784_a/valid_784_a_1.nii.gz",
+   "size_bytes": 88460084
+  },
+  {
+   "volume": "valid_788_a_1.nii.gz",
+   "patient": "valid_788",
+   "nodule": 0,
+   "fibrosis": 0,
+   "path": "dataset/valid_fixed/valid_788/valid_788_a/valid_788_a_1.nii.gz",
+   "size_bytes": 318091033
+  },
+  {
+   "volume": "valid_78_a_1.nii.gz",
+   "patient": "valid_78",
+   "nodule": 0,
+   "fibrosis": 0,
+   "path": "dataset/valid_fixed/valid_78/valid_78_a/valid_78_a_1.nii.gz",
+   "size_bytes": 319052883
+  },
+  {
+   "volume": "valid_795_a_1.nii.gz",
+   "patient": "valid_795",
+   "nodule": 1,
+   "fibrosis": 0,
+   "path": "dataset/valid_fixed/valid_795/valid_795_a/valid_795_a_1.nii.gz",
+   "size_bytes": 102928998
+  },
+  {
+   "volume": "valid_797_a_1.nii.gz",
+   "patient": "valid_797",
+   "nodule": 1,
+   "fibrosis": 1,
+   "path": "dataset/valid_fixed/valid_797/valid_797_a/valid_797_a_1.nii.gz",
+   "size_bytes": 75849879
+  },
+  {
+   "volume": "valid_806_a_1.nii.gz",
+   "patient": "valid_806",
+   "nodule": 1,
+   "fibrosis": 0,
+   "path": "dataset/valid_fixed/valid_806/valid_806_a/valid_806_a_1.nii.gz",
+   "size_bytes": 88738654
+  },
+  {
+   "volume": "valid_808_a_1.nii.gz",
+   "patient": "valid_808",
+   "nodule": 0,
+   "fibrosis": 0,
+   "path": "dataset/valid_fixed/valid_808/valid_808_a/valid_808_a_1.nii.gz",
+   "size_bytes": 306220363
+  },
+  {
+   "volume": "valid_810_a_1.nii.gz",
+   "patient": "valid_810",
+   "nodule": 0,
+   "fibrosis": 1,
+   "path": "dataset/valid_fixed/valid_810/valid_810_a/valid_810_a_1.nii.gz",
+   "size_bytes": 104945934
+  },
+  {
+   "volume": "valid_817_a_1.nii.gz",
+   "patient": "valid_817",
+   "nodule": 1,
+   "fibrosis": 1,
+   "path": "dataset/valid_fixed/valid_817/valid_817_a/valid_817_a_1.nii.gz",
+   "size_bytes": 74403374
+  },
+  {
+   "volume": "valid_829_a_1.nii.gz",
+   "patient": "valid_829",
+   "nodule": 0,
+   "fibrosis": 1,
+   "path": "dataset/valid_fixed/valid_829/valid_829_a/valid_829_a_1.nii.gz",
+   "size_bytes": 75804384
+  },
+  {
+   "volume": "valid_835_a_1.nii.gz",
+   "patient": "valid_835",
+   "nodule": 1,
+   "fibrosis": 0,
+   "path": "dataset/valid_fixed/valid_835/valid_835_a/valid_835_a_1.nii.gz",
+   "size_bytes": 349742101
+  },
+  {
+   "volume": "valid_837_a_1.nii.gz",
+   "patient": "valid_837",
+   "nodule": 1,
+   "fibrosis": 1,
+   "path": "dataset/valid_fixed/valid_837/valid_837_a/valid_837_a_1.nii.gz",
+   "size_bytes": 273311067
+  },
+  {
+   "volume": "valid_844_a_1.nii.gz",
+   "patient": "valid_844",
+   "nodule": 0,
+   "fibrosis": 1,
+   "path": "dataset/valid_fixed/valid_844/valid_844_a/valid_844_a_1.nii.gz",
+   "size_bytes": 311340135
+  },
+  {
+   "volume": "valid_858_a_1.nii.gz",
+   "patient": "valid_858",
+   "nodule": 1,
+   "fibrosis": 0,
+   "path": "dataset/valid_fixed/valid_858/valid_858_a/valid_858_a_1.nii.gz",
+   "size_bytes": 81738635
+  },
+  {
+   "volume": "valid_861_a_1.nii.gz",
+   "patient": "valid_861",
+   "nodule": 0,
+   "fibrosis": 0,
+   "path": "dataset/valid_fixed/valid_861/valid_861_a/valid_861_a_1.nii.gz",
+   "size_bytes": 305319882
+  },
+  {
+   "volume": "valid_871_a_1.nii.gz",
+   "patient": "valid_871",
+   "nodule": 0,
+   "fibrosis": 0,
+   "path": "dataset/valid_fixed/valid_871/valid_871_a/valid_871_a_1.nii.gz",
+   "size_bytes": 65603072
+  },
+  {
+   "volume": "valid_879_a_1.nii.gz",
+   "patient": "valid_879",
+   "nodule": 1,
+   "fibrosis": 1,
+   "path": "dataset/valid_fixed/valid_879/valid_879_a/valid_879_a_1.nii.gz",
+   "size_bytes": 294123939
+  },
+  {
+   "volume": "valid_87_a_1.nii.gz",
+   "patient": "valid_87",
+   "nodule": 1,
+   "fibrosis": 1,
+   "path": "dataset/valid_fixed/valid_87/valid_87_a/valid_87_a_1.nii.gz",
+   "size_bytes": 293079280
+  },
+  {
+   "volume": "valid_880_a_1.nii.gz",
+   "patient": "valid_880",
+   "nodule": 0,
+   "fibrosis": 1,
+   "path": "dataset/valid_fixed/valid_880/valid_880_a/valid_880_a_1.nii.gz",
+   "size_bytes": 301324289
+  },
+  {
+   "volume": "valid_900_a_1.nii.gz",
+   "patient": "valid_900",
+   "nodule": 0,
+   "fibrosis": 1,
+   "path": "dataset/valid_fixed/valid_900/valid_900_a/valid_900_a_1.nii.gz",
+   "size_bytes": 88841861
+  },
+  {
+   "volume": "valid_906_a_1.nii.gz",
+   "patient": "valid_906",
+   "nodule": 0,
+   "fibrosis": 1,
+   "path": "dataset/valid_fixed/valid_906/valid_906_a/valid_906_a_1.nii.gz",
+   "size_bytes": 333355078
+  },
+  {
+   "volume": "valid_907_a_1.nii.gz",
+   "patient": "valid_907",
+   "nodule": 1,
+   "fibrosis": 0,
+   "path": "dataset/valid_fixed/valid_907/valid_907_a/valid_907_a_1.nii.gz",
+   "size_bytes": 149623025
+  },
+  {
+   "volume": "valid_908_a_1.nii.gz",
+   "patient": "valid_908",
+   "nodule": 1,
+   "fibrosis": 1,
+   "path": "dataset/valid_fixed/valid_908/valid_908_a/valid_908_a_1.nii.gz",
+   "size_bytes": 113163635
+  },
+  {
+   "volume": "valid_90_a_1.nii.gz",
+   "patient": "valid_90",
+   "nodule": 0,
+   "fibrosis": 0,
+   "path": "dataset/valid_fixed/valid_90/valid_90_a/valid_90_a_1.nii.gz",
+   "size_bytes": 82985924
+  },
+  {
+   "volume": "valid_914_a_1.nii.gz",
+   "patient": "valid_914",
+   "nodule": 1,
+   "fibrosis": 1,
+   "path": "dataset/valid_fixed/valid_914/valid_914_a/valid_914_a_1.nii.gz",
+   "size_bytes": 77598043
+  },
+  {
+   "volume": "valid_919_a_1.nii.gz",
+   "patient": "valid_919",
+   "nodule": 0,
+   "fibrosis": 1,
+   "path": "dataset/valid_fixed/valid_919/valid_919_a/valid_919_a_1.nii.gz",
+   "size_bytes": 93113906
+  },
+  {
+   "volume": "valid_933_a_1.nii.gz",
+   "patient": "valid_933",
+   "nodule": 1,
+   "fibrosis": 0,
+   "path": "dataset/valid_fixed/valid_933/valid_933_a/valid_933_a_1.nii.gz",
+   "size_bytes": 162411249
+  },
+  {
+   "volume": "valid_936_a_1.nii.gz",
+   "patient": "valid_936",
+   "nodule": 1,
+   "fibrosis": 1,
+   "path": "dataset/valid_fixed/valid_936/valid_936_a/valid_936_a_1.nii.gz",
+   "size_bytes": 71578390
+  },
+  {
+   "volume": "valid_939_a_1.nii.gz",
+   "patient": "valid_939",
+   "nodule": 0,
+   "fibrosis": 0,
+   "path": "dataset/valid_fixed/valid_939/valid_939_a/valid_939_a_1.nii.gz",
+   "size_bytes": 304677646
+  },
+  {
+   "volume": "valid_965_a_1.nii.gz",
+   "patient": "valid_965",
+   "nodule": 1,
+   "fibrosis": 1,
+   "path": "dataset/valid_fixed/valid_965/valid_965_a/valid_965_a_1.nii.gz",
+   "size_bytes": 298256393
+  },
+  {
+   "volume": "valid_968_a_1.nii.gz",
+   "patient": "valid_968",
+   "nodule": 0,
+   "fibrosis": 1,
+   "path": "dataset/valid_fixed/valid_968/valid_968_a/valid_968_a_1.nii.gz",
+   "size_bytes": 292195220
+  },
+  {
+   "volume": "valid_981_a_1.nii.gz",
+   "patient": "valid_981",
+   "nodule": 1,
+   "fibrosis": 0,
+   "path": "dataset/valid_fixed/valid_981/valid_981_a/valid_981_a_1.nii.gz",
+   "size_bytes": 60849092
+  },
+  {
+   "volume": "valid_982_a_1.nii.gz",
+   "patient": "valid_982",
+   "nodule": 1,
+   "fibrosis": 0,
+   "path": "dataset/valid_fixed/valid_982/valid_982_a/valid_982_a_1.nii.gz",
+   "size_bytes": 98717098
+  },
+  {
+   "volume": "valid_989_a_1.nii.gz",
+   "patient": "valid_989",
+   "nodule": 1,
+   "fibrosis": 0,
+   "path": "dataset/valid_fixed/valid_989/valid_989_a/valid_989_a_1.nii.gz",
+   "size_bytes": 101077135
+  }
+ ]
+}
