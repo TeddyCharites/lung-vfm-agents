@@ -179,7 +179,7 @@ def test_diagnosis_claims_are_caught(settings, text):
         "Bệnh nhân bí tiểu.",
         "Bệnh nhân bị dị ứng thuốc cản quang.",
         report.DISCLAIMER,
-        "Bệnh nhân bị ung thư cần theo dõi [Lung-RADS 2022, mục 4.2, trang 3].",
+        "Bệnh nhân bị ung thư cần theo dõi [Lung-RADS 2026, mục 4.2, trang 3].",
     ],
 )
 def test_hedged_and_cited_sentences_pass(settings, text):

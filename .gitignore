@@ -42,3 +42,5 @@ dist/
 .pytest_cache/
 .ruff_cache/
 wandb/
+# Guideline PDFs are copyrighted and live outside the repo (~/datasets/guidelines)
+*.pdf

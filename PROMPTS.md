@@ -168,7 +168,9 @@ Lập kế hoạch trước.
    ngưỡng kích thước) trong `~/datasets/guidelines/Lung-RADS-v2026-Table-and-Notes.pdf` TRƯỚC khi viết code đo.
    Không dùng "làm tròn 1 chữ số" và không đoán ngưỡng nào: mọi ngưỡng và quy tắc làm tròn trích từ PDF kèm số
    trang; chưa sửa code đo cho tới bước này. Kích thước đưa vào báo cáo theo quy ước của PDF; số đo nội bộ
-   dùng cho sai số TN1 (mm) có giữ nguyên độ chính xác hay không thì hỏi tôi trước khi đổi schema và Critic.
+   dùng cho sai số TN1 (mm): hướng đề xuất là giữ diameter_mm số thực trong schema, chỉ làm tròn mm nguyên theo
+   Note 2 khi Writer viết báo cáo; Critic so số đã làm tròn với giá trị công cụ làm tròn cùng cách (một hàm
+   dùng chung). Lập kế hoạch rồi hỏi tôi trước khi đổi schema hoặc Critic.
 5) Thêm nodule_type vào schemas.py (mặc định not_assessed); nhãn chuẩn từ texture LIDC.
 6) Kiểm Supplementary Table 1 của MedSAM2 (arXiv 2504.03600) xem có huấn luyện trên LIDC không.
 Chạy thử 2 ca trước, in thời gian và VRAM. Lập kế hoạch trước.
