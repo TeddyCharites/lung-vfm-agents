@@ -5,7 +5,7 @@
 Per case the output folder `<output>/<case_id>/` holds image.nii.gz, lung_mask.nii.gz,
 lobe_mask.nii.gz (only if lobes worked) and meta.json (a PreprocessResult). Finished cases
 (meta.json with status ok) are skipped; failures are logged to `<output>/errors.jsonl` and the
-run goes on. Paths and patient data are never written to the log.
+run goes on. Paths, UIDs and third-party error text are never written to the log.
 """
 
 import argparse
@@ -21,10 +21,11 @@ import SimpleITK as sitk
 
 from lungvfm.config import Settings, load_settings
 from lungvfm.io.anonymize import is_dicom
-from lungvfm.io.case_id import MissingSaltError
+from lungvfm.io.case_id import MissingSaltError, make_case_id
 from lungvfm.io.readers import MHD_SUFFIXES, NIFTI_SUFFIXES, identify_case, read_case
 from lungvfm.preprocess.lungs import DEFAULT_LOBE_TIMEOUT_S, LungOutput, segment_lungs
 from lungvfm.preprocess.qc import check_hu
+from lungvfm.safelog import SafeError, describe_error, redact, setup_safe_logging
 from lungvfm.schemas import PreprocessResult
 
 log = logging.getLogger("lungvfm.preprocess")
@@ -74,7 +75,6 @@ def process_case(
         if lungs.status == "ok":
             sitk.WriteImage(lungs.lung_mask, str(tmp / "lung_mask.nii.gz"), useCompression=True)
             fields |= {
-                "lung_model": lungs.model,
                 "lung_mask_path": str(final / "lung_mask.nii.gz"),
                 "lung_volume_ml": lungs.lung_volume_ml,
             }
@@ -86,9 +86,13 @@ def process_case(
                     "lobe_volumes_ml": lungs.lobe_volumes_ml,
                     "lobe_fill": lungs.lobe_fill,
                     "lobe_filled_percent": lungs.lobe_filled_percent,
-                    "lobes_outside_lung_fraction": lungs.lobes_outside_lung_fraction,
-                    "lobe_lung_mismatch": lungs.lobe_lung_mismatch,
                 }
+        # recorded even when no lobe mask is kept
+        fields |= {
+            "lung_model": lungs.model,
+            "lobes_outside_lung_fraction": lungs.lobes_outside_lung_fraction,
+            "lobe_lung_mismatch": lungs.lobe_lung_mismatch,
+        }
         hu = check_hu(loaded.image, lungs.lung_mask, loaded.clamped_fov_fraction)
         for reason in hu.reasons:
             log.warning("%s: %s", loaded.case_id, reason)
@@ -127,9 +131,22 @@ def process_case(
         raise
 
 
-def _safe_message(exc: Exception, source: Path) -> str:
-    """Error text without the input path (it may contain a patient name)."""
-    return f"{type(exc).__name__}: {str(exc).replace(str(source), '<input>')}"[:500]
+def _load_errors(path: Path) -> dict[str, str]:
+    """Current failures, one per case. Old "#n" entries (listing position) are dropped."""
+    if not path.exists():
+        return {}
+    items = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line]
+    return {i["case"]: i["error"] for i in items if not i["case"].startswith("#")}
+
+
+def _save_errors(path: Path, errors: dict[str, str]) -> None:
+    if not errors:
+        path.unlink(missing_ok=True)
+        return
+    tmp = path.with_suffix(".tmp")
+    lines = [json.dumps({"case": c, "error": e}) + "\n" for c, e in sorted(errors.items())]
+    tmp.write_text("".join(lines), encoding="utf-8")
+    tmp.replace(path)
 
 
 def run(
@@ -140,32 +157,48 @@ def run(
     segment: Callable[..., LungOutput] = segment_lungs,
     lobe_timeout_s: float | None = DEFAULT_LOBE_TIMEOUT_S,
 ) -> dict[str, int]:
+    """Process every new case. errors.jsonl holds the cases that are failing now, once each."""
+    if not Path(input_path).exists():
+        raise SafeError("--input does not exist")
+    sources = list(discover_cases(input_path))
+    if not sources:
+        raise SafeError("no DICOM folder, .mhd, .mha, .nii or .nii.gz case found in --input")
     output.mkdir(parents=True, exist_ok=True)
+    errors = _load_errors(output / "errors.jsonl")
     counts = {"done": 0, "skipped": 0, "failed": 0}
-    for number, source in enumerate(discover_cases(input_path), start=1):
+    for source in sources:
         if limit is not None and counts["done"] + counts["failed"] >= limit:
             break
-        label = f"#{number}"  # position in the listing, never the path
+        case_id = None
         try:
-            if is_finished(output / identify_case(source, settings.case_id_salt)):
+            case_id = identify_case(source, settings.case_id_salt)
+            if is_finished(output / case_id):
                 counts["skipped"] += 1
-                continue
-            start = time.perf_counter()
-            result = process_case(source, output, settings, segment, lobe_timeout_s)
-            counts["done"] += 1
-            log.info(
-                "%s %s ok in %.1fs (lungs: %s, lobes: %s)", label, result.case_id,
-                time.perf_counter() - start, result.lung_status, result.lobes_status,
-            )  # fmt: skip
+                errors.pop(case_id, None)
+            else:
+                start = time.perf_counter()
+                result = process_case(source, output, settings, segment, lobe_timeout_s)
+                counts["done"] += 1
+                errors.pop(case_id, None)
+                log.info(
+                    "%s ok in %.1fs (lungs: %s, lobes: %s)", result.case_id,
+                    time.perf_counter() - start, result.lung_status, result.lobes_status,
+                )  # fmt: skip
+            errors.pop(_input_key(source, settings), None)
         except MissingSaltError:
             raise  # nothing can run without a salt; do not log it once per case
         except Exception as exc:  # noqa: BLE001  one bad case must not stop the batch
             counts["failed"] += 1
-            message = _safe_message(exc, source)
-            log.error("%s failed: %s", label, message)
-            with (output / "errors.jsonl").open("a", encoding="utf-8") as fh:
-                fh.write(json.dumps({"case": label, "error": message}) + "\n")
+            key = case_id or _input_key(source, settings)
+            errors[key] = describe_error(exc)
+            log.error("%s failed: %s", key, errors[key])
+        _save_errors(output / "errors.jsonl", errors)
     return counts
+
+
+def _input_key(source: Path, settings: Settings) -> str:
+    """Stable, non-identifying key for an input that fails before it has a case_id."""
+    return make_case_id(str(source.resolve()), settings.case_id_salt).replace("case-", "input-")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -178,14 +211,22 @@ def main(argv: list[str] | None = None) -> int:
         help="kill the lobe step after this long; the lung mask is kept (default 300)",
     )  # fmt: skip
     args = parser.parse_args(argv)
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
-    settings = load_settings()
+    setup_safe_logging()
+    sitk.ProcessObject.SetGlobalWarningDisplay(False)  # ITK writes straight to stderr
+    try:
+        settings = load_settings()
+    except ValueError as exc:  # configuration, not patient data
+        print(redact(str(exc)), file=sys.stderr)
+        return 2
     try:
         counts = run(
             args.input, args.output, settings, args.limit, lobe_timeout_s=args.lobe_timeout
         )
     except MissingSaltError as exc:
         print(exc, file=sys.stderr)
+        return 2
+    except Exception as exc:  # noqa: BLE001  no traceback: it would quote paths
+        print(describe_error(exc), file=sys.stderr)
         return 2
     print(json.dumps(counts))
     return 1 if counts["failed"] else 0

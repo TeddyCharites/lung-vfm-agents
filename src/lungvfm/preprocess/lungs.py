@@ -20,6 +20,7 @@ from pathlib import Path
 import numpy as np
 import SimpleITK as sitk
 
+from lungvfm.safelog import SafeError, describe_error
 from lungvfm.schemas import KnownLobe, ModelInfo, StepStatus
 
 log = logging.getLogger(__name__)
@@ -67,6 +68,9 @@ DEFAULT_LOBE_TIMEOUT_S = 300.0
 # More than this share of the lobe-labelled voxels outside the R231 lung mask means the LOBE mask is
 # suspect: seen once, where LTRCLobes put "RLL" on the table mattress and lost the real lobe.
 LOBES_OUTSIDE_LUNG_MAX = 0.05
+# A smaller lung mask means segmentation failed (or the HU scale is wrong), not a small patient.
+# Design choice: the smallest real mask on 28 OSIC cases was 1871 mL, the failed one 0.8 mL.
+MIN_LUNG_VOLUME_ML = 500.0
 
 
 def _lungmask_factory(name: str, fill: str | None, force_cpu: bool):
@@ -83,7 +87,7 @@ def _lungmask_factory(name: str, fill: str | None, force_cpu: bool):
             volume_postprocessing=name != "LTRCLobes",
         )
     except Exception as exc:  # noqa: BLE001  download or checkpoint problems
-        raise ModelLoadError(f"lungmask {name}: {exc}") from exc
+        raise ModelLoadError(f"lungmask {name}: {describe_error(exc)}") from exc
 
 
 def lungmask_version() -> str:
@@ -204,7 +208,7 @@ def _lobe_worker(runner: LobeRunner, workdir: str, device: str) -> None:
         np.save(work / "lobes.npy", np.asarray(lobes, dtype=np.uint8))
         result = {"ok": True, "device": out.device, "peak_vram_mb": peak, "warnings": out.warnings}
     except Exception as exc:  # noqa: BLE001  reported to the parent, which keeps the lungs
-        result = {"ok": False, "error": f"{type(exc).__name__}: {exc}"}
+        result = {"ok": False, "error": describe_error(exc)}
     (work / "result.json").write_text(json.dumps(result))
 
 
@@ -241,7 +245,7 @@ def run_lobes_isolated(
             raise RuntimeError(f"lobe process died (exit code {process.exitcode})")
         result = json.loads((work / "result.json").read_text())
         if not result["ok"]:
-            raise RuntimeError(result["error"])
+            raise SafeError(result["error"])  # already described in the child
         out.device = result["device"]
         out.warnings.extend(result["warnings"])
         if result["peak_vram_mb"] is not None:
@@ -284,10 +288,23 @@ def segment_lungs(
         out.status, out.error = "model_unavailable", str(exc)
         return out
     except Exception as exc:  # noqa: BLE001
-        out.error = f"R231: {type(exc).__name__}: {exc}"
+        out.error = f"R231: {describe_error(exc)}"
         return out
     out.status = "ok"
     out.model = ModelInfo(name="lungmask R231 + LTRCLobes", version=lungmask_version())
+    voxel_ml = float(np.prod(image.GetSpacing())) / 1000.0
+    lung_ml = float((lungs > 0).sum()) * voxel_ml
+    if lung_ml < MIN_LUNG_VOLUME_ML:
+        out.status = "error"
+        out.error = (
+            f"lung mask is {lung_ml:.1f} mL, below the {MIN_LUNG_VOLUME_ML:.0f} mL minimum "
+            "(segmentation failed or wrong HU scale)"
+        )
+        log.warning("%s", out.error)
+        out.runtime_s = round(time.perf_counter() - start, 2)
+        if use_cuda:
+            torch.cuda.empty_cache()
+        return out
     out.lung_mask = _to_image(lungs > 0, image)
     if use_cuda:
         torch.cuda.empty_cache()  # free R231 before the lobe model (8 GB limit)
@@ -323,25 +340,23 @@ def segment_lungs(
         out.warnings.append(f"lobes timeout: {exc}; lung mask kept, lobes unknown")
         log.warning("%s", out.warnings[-1])
     except Exception as exc:  # noqa: BLE001  lobes stay "unknown", lungs are kept
-        out.warnings.append(f"lobes unknown: {type(exc).__name__}")
-        log.warning("LTRCLobes failed: %s", exc)
+        out.warnings.append(f"lobes unknown: {describe_error(exc)}")
+        log.warning("%s", out.warnings[-1])
 
-    voxel_ml = float(np.prod(image.GetSpacing())) / 1000.0
-    out.lung_volume_ml = round(_count(out.lung_mask) * voxel_ml, 1)
+    out.lung_volume_ml = round(lung_ml, 1)
     if out.lobe_mask is not None:
         labels = sitk.GetArrayViewFromImage(out.lobe_mask)
-        for label, lobe in LOBE_LABELS.items():
-            volume = round(float((labels == label).sum()) * voxel_ml, 1)
-            out.lobe_volumes_ml[lobe] = volume
-            if volume == 0:
-                out.warnings.append(f"lobe {lobe} is empty")
+        counts = {lobe: int((labels == label).sum()) for label, lobe in LOBE_LABELS.items()}
+        empty = [lobe for lobe, count in counts.items() if count == 0]
+        if empty:  # an incomplete lobe mask is not reported as a result
+            out.lobe_mask, out.lobe_fill, out.lobe_filled_percent = None, None, None
+            out.warnings.append(f"lobes unknown: empty lobe(s) {', '.join(empty)}")
+            log.warning("%s", out.warnings[-1])
+        else:
+            out.lobe_volumes_ml = {n: round(c * voxel_ml, 1) for n, c in counts.items()}
     out.runtime_s = round(time.perf_counter() - start, 2)
     if use_cuda and out.device != "cpu":
         peaks = [torch.cuda.max_memory_allocated() / 2**20, out.child_peak_vram_mb or 0.0]
         out.peak_vram_mb = round(max(peaks), 1)
         torch.cuda.empty_cache()
     return out
-
-
-def _count(mask: sitk.Image) -> int:
-    return int((sitk.GetArrayViewFromImage(mask) > 0).sum())

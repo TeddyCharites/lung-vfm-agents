@@ -9,12 +9,19 @@ import SimpleITK as sitk
 from dicom_helpers import write_series
 from lungvfm.config import load_settings
 from lungvfm.io.case_id import MissingSaltError
+from lungvfm.preprocess import lungs as lungs_module
 from lungvfm.preprocess import run as runner
 from lungvfm.preprocess.lungs import ModelLoadError, segment_lungs
 from lungvfm.preprocess.resample import resample_image, window_hu
 from lungvfm.schemas import PreprocessResult
 
 SALT = "test-salt-not-secret"
+
+
+@pytest.fixture(autouse=True)
+def tiny_phantoms_are_allowed(monkeypatch):
+    """Test images are a few mL; the real minimum lung volume is tested on its own."""
+    monkeypatch.setattr(lungs_module, "MIN_LUNG_VOLUME_ML", 0.0)
 
 
 def make_image(shape=(10, 12, 14), spacing=(0.5, 0.5, 2.0), direction=None, value=None):
@@ -86,9 +93,9 @@ class FakeInferer:
             lung = np.zeros(shape, dtype=np.uint8)
             lung[..., : int(shape[-1] * self.lung_fraction)] = 1
             return lung
-        # five contiguous slabs along x, so each lobe is one connected component
-        x = np.indices(shape)[2]
-        return (x * 5 // shape[2] + 1).astype(np.uint8)
+        # five contiguous slabs along y, so each lobe is one connected component
+        y = np.indices(shape)[1]
+        return (y * 5 // shape[1] + 1).astype(np.uint8)
 
 
 def fake_factory(fail_by_name=None, calls=None):
@@ -165,7 +172,8 @@ def test_non_cuda_error_is_an_error_not_a_fallback():
         lobe_timeout_s=None,
         factory=fake_factory({"R231": ValueError("bad input")}),
     )
-    assert out.status == "error" and "bad input" in out.error and out.lung_mask is None
+    assert out.status == "error" and "ValueError" in out.error and out.lung_mask is None
+    assert "bad input" not in out.error  # third-party text is never kept
 
 
 def test_cuda_requested_but_missing_uses_cpu(monkeypatch):
@@ -229,7 +237,7 @@ def test_run_limit_and_failed_case_is_logged_without_path(tmp_path, salted):
     assert counts == {"done": 1, "skipped": 0, "failed": 1}
     log = (out / "errors.jsonl").read_text()
     assert "DOE" not in log and str(tmp_path) not in log
-    assert json.loads(log.splitlines()[0])["case"] == "#1"
+    assert json.loads(log.splitlines()[0])["case"].startswith("case-")
 
     out2 = tmp_path / "out2"
     sitk.WriteImage(make_image(shape=(8, 8, 8)), str(root / "good2.nii.gz"))
@@ -356,9 +364,9 @@ def test_summary_counts_clean_suspect_and_error(tmp_path):
     meta("case-d", lobes_status="unknown")
     meta("case-f", lobes_status="timeout")
     meta("case-e", status="error")
-    (tmp_path / "errors.jsonl").write_text('{"case": "#7", "error": "x"}\n' * 2)
+    (tmp_path / "errors.jsonl").write_text('{"case": "input-1", "error": "x"}\n' * 2)
     result = summarize(tmp_path)
-    assert (result["clean"], result["hu_suspect"], result["error"]) == (4, 1, 2)
+    assert (result["clean"], result["hu_suspect"], result["error"]) == (4, 1, 2)  # e and input-1
     assert result["clean_but_lobes_timeout"] == 1 and result["lobes_timeout_cases"] == ["case-f"]
     assert result["hu_suspect_cases"] == ["case-c"]
     assert result["lung_failed_cases"] == ["case-d"]
@@ -489,7 +497,7 @@ def test_segment_lungs_fills_gaps_and_reports_percent():
         def apply(self, image):
             labels = super().apply(image)
             if self.name == "LTRCLobes":
-                labels[:, :, 4:6] = 0  # unlabelled stripe inside the lung
+                labels[:, :, 8:] = 0  # unlabelled stripe at one side of the lung
             return labels
 
     def factory(name, fill, force_cpu):
@@ -573,13 +581,16 @@ def test_segment_lungs_recovers_lobe_when_raw_label_is_outside():
             raw = np.zeros(shape, np.uint8)
             raw[:, :10, :10] = 3
             raw[:, :6, 10:] = 5  # real RLL inside the lung (600 voxels)
+            raw[:, 6:7, 10:] = 1  # the other lobes, 100 voxels each
+            raw[:, 8:9, 10:] = 2
+            raw[:, 9:10, 10:] = 4
             raw[:, 12:, :] = 5  # bigger blob on the table (1600 voxels)
             return raw
 
     out = segment_lungs(image, "cpu", factory=lambda n, f, c: Mattress(n), lobe_timeout_s=None)
     assert out.lobe_volumes_ml["RLL"] > 0.5 and out.lobe_volumes_ml["RUL"] >= 1.0
-    assert out.lobes_outside_lung_fraction == 0.5 and out.lobe_lung_mismatch  # 1600 of 3200
-    assert out.lobe_filled_percent == 20.0  # the 400 lung voxels neither lobe covered
+    assert out.lobes_outside_lung_fraction == 0.4571 and out.lobe_lung_mismatch  # 1600 of 3500
+    assert out.lobe_filled_percent == 5.0  # the 100 lung voxels no lobe covered
 
 
 def test_ltrclobes_is_built_without_lungmask_postprocessing(monkeypatch):
@@ -593,3 +604,169 @@ def test_ltrclobes_is_built_without_lungmask_postprocessing(monkeypatch):
         _lungmask_factory(name, None, True)
     assert seen["R231"]["volume_postprocessing"] is True
     assert seen["LTRCLobes"]["volume_postprocessing"] is False
+
+
+# ---- rule 4: nothing identifying in logs or output files ---------------------------------------
+
+LEAKY = "cannot open /data/NGUYEN VAN A/1.2.840.113619.2.55.3.6789/slice.dcm for NGUYEN VAN A"
+LEAKS = ("NGUYEN", "VAN A", "1.2.840", "slice.dcm", "/data")
+
+
+def test_redact_and_describe_error_hide_paths_uids_and_third_party_text():
+    from lungvfm.safelog import SafeError, describe_error, redact
+
+    assert not any(word in redact(LEAKY) for word in LEAKS)
+    assert redact(r"bad file C:\Users\NGUYEN VAN A\x.dcm") == "bad file <path>"
+    assert redact("uid 1.2.840.10008.5.1 and lungmask 0.2.22") == "uid <uid> and lungmask 0.2.22"
+    # a relative path with spaces would survive a regex, so third-party text is dropped entirely
+    text = describe_error(RuntimeError("cannot open NGUYEN VAN A/x.raw"))
+    assert text == "RuntimeError"
+    assert describe_error(SafeError("slices are missing")) == "SafeError: slices are missing"
+
+
+@pytest.mark.parametrize("where", ["segment", "lobes"])
+def test_exception_with_a_patient_path_never_reaches_logs_or_files(tmp_path, salted, caplog, where):
+    root = tmp_path / "in"
+    root.mkdir()
+    sitk.WriteImage(make_image(shape=(8, 8, 8)), str(root / "NGUYEN_VAN_A.nii.gz"))
+
+    def segment(image, device, **_):
+        if where == "segment":
+            raise RuntimeError(LEAKY)
+        fail = fake_factory({"LTRCLobes": RuntimeError(LEAKY)})
+        return segment_lungs(image, "cpu", factory=fail, lobe_timeout_s=None)
+
+    out = tmp_path / "out"
+    with caplog.at_level("INFO"):
+        runner.run(root, out, salted, segment=segment)
+    written = "".join(p.read_text() for p in out.rglob("*") if p.suffix in (".json", ".jsonl"))
+    assert not any(word in written + caplog.text for word in LEAKS)
+    assert "RuntimeError" in written and "RuntimeError" in caplog.text
+    assert "case-" in caplog.text  # the case is still identifiable to us
+
+
+def test_log_filter_hides_third_party_messages_and_tracebacks():
+    import logging
+
+    from lungvfm.safelog import RedactingFilter
+
+    def record(name, level, msg, exc=None):
+        r = logging.LogRecord(name, level, __file__, 1, msg, (), exc)
+        return r, RedactingFilter().filter(r)
+
+    r, kept = record("pydicom", logging.WARNING, "Invalid value for PN: 'NGUYEN^VAN'")
+    assert kept and "NGUYEN" not in r.getMessage()
+    assert record("lungmask", logging.INFO, LEAKY)[1] is False
+    error = (RuntimeError, RuntimeError(LEAKY), None)
+    r, _ = record("lungvfm.x", logging.ERROR, LEAKY, error)
+    assert not any(w in r.getMessage() for w in LEAKS) and r.exc_info is None
+
+
+def test_unreadable_case_is_logged_by_a_non_identifying_key(tmp_path, salted):
+    root = tmp_path / "in"
+    folder = root / "NGUYEN_VAN_A"
+    write_series(folder, n=3)  # too few slices: fails before it has a case_id
+    out = tmp_path / "out"
+    assert runner.run(root, out, salted, segment=fake_segment)["failed"] == 1
+    line = json.loads((out / "errors.jsonl").read_text())
+    assert line["case"].startswith("input-") and "NGUYEN" not in line["error"]
+    assert "No usable CT series" in line["error"]  # our own reason is kept
+
+
+# ---- rule 2: no result that looks fine but is not ----------------------------------------------
+
+
+def test_tiny_or_empty_lung_mask_is_an_error_with_a_reason(monkeypatch):
+    monkeypatch.setattr(lungs_module, "MIN_LUNG_VOLUME_ML", 500.0)
+    image = make_image(spacing=(1.0, 1.0, 1.0), shape=(10, 10, 10))  # 1 mL of "lung"
+    for fraction in (1.0, 0.0):
+        monkeypatch.setattr(FakeInferer, "lung_fraction", fraction)
+        out = segment_lungs(image, "cpu", factory=fake_factory(), lobe_timeout_s=None)
+        assert out.status == "error" and "below the 500 mL minimum" in out.error
+        assert out.lung_mask is None and out.lobe_mask is None and out.lung_volume_ml is None
+        assert out.model is not None  # rule 3: the model that failed is still named
+
+
+def test_lung_volume_at_the_minimum_passes(monkeypatch):
+    monkeypatch.setattr(lungs_module, "MIN_LUNG_VOLUME_ML", 500.0)
+    image = make_image(spacing=(10.0, 10.0, 1.0), shape=(10, 10, 50))  # 500 mL
+    out = segment_lungs(image, "cpu", factory=fake_factory(), lobe_timeout_s=None)
+    assert out.status == "ok" and out.lung_volume_ml == 500.0
+
+
+def test_an_empty_lobe_means_lobes_unknown():
+    class NoRML(FakeInferer):
+        def apply(self, image):
+            labels = super().apply(image)
+            if self.name == "LTRCLobes":
+                labels[labels == 4] = 3
+            return labels
+
+    out = segment_lungs(make_image(), "cpu", factory=lambda n, f, c: NoRML(n), lobe_timeout_s=None)
+    assert out.status == "ok" and out.lobes_status == "unknown"
+    assert out.lobe_mask is None and out.lobe_volumes_ml == {} and out.lobe_fill is None
+    assert any("empty lobe(s) RML" in w for w in out.warnings)
+
+
+def test_meta_and_summary_for_failed_lungs(tmp_path, salted, monkeypatch):
+    from lungvfm.preprocess.summary import summarize
+
+    monkeypatch.setattr(lungs_module, "MIN_LUNG_VOLUME_ML", 500.0)
+    root = tmp_path / "in"
+    root.mkdir()
+    sitk.WriteImage(make_image(shape=(8, 8, 8)), str(root / "a.nii.gz"))
+    out = tmp_path / "out"
+    runner.run(root, out, salted, segment=fake_segment)
+    meta = PreprocessResult.model_validate_json(next(out.rglob("meta.json")).read_text())
+    assert meta.status == "ok" and meta.lung_status == "error" and meta.lung_model is not None
+    assert meta.lung_mask_path is None and any("minimum" in w for w in meta.warnings)
+    result = summarize(out)
+    assert (result["clean"], result["clean_for_tn3"], result["clean_for_lobe_analysis"]) == (
+        1,
+        0,
+        0,
+    )
+
+
+# ---- errors.jsonl and wrong directories --------------------------------------------------------
+
+
+def test_rerun_does_not_count_an_error_twice_and_a_fixed_case_leaves(tmp_path, salted):
+    from lungvfm.preprocess.summary import summarize
+
+    root = tmp_path / "in"
+    root.mkdir()
+    sitk.WriteImage(make_image(shape=(8, 8, 8)), str(root / "a.nii.gz"))
+
+    def crash(image, device, **_):
+        raise RuntimeError("x")
+
+    out = tmp_path / "out"
+    for _ in range(3):
+        runner.run(root, out, salted, segment=crash)
+    assert len((out / "errors.jsonl").read_text().splitlines()) == 1
+    assert summarize(out)["error"] == 1
+    runner.run(root, out, salted, segment=fake_segment)
+    assert not (out / "errors.jsonl").exists() and summarize(out)["error"] == 0
+
+
+def test_summary_of_old_duplicated_log_counts_each_case_once(tmp_path):
+    from lungvfm.preprocess.summary import summarize
+
+    (tmp_path / "errors.jsonl").write_text('{"case": "#15", "error": "x"}\n' * 3)
+    assert summarize(tmp_path)["error"] == 1
+
+
+def test_wrong_directories_are_errors_not_zeros(tmp_path, salted, capsys):
+    from lungvfm.preprocess import summary
+    from lungvfm.safelog import SafeError
+
+    (tmp_path / "empty").mkdir()
+    for wrong in (tmp_path / "nope", tmp_path / "empty"):
+        assert summary.main([str(wrong)]) == 2
+        captured = capsys.readouterr()
+        assert captured.out == "" and "Check the path" in captured.err
+    with pytest.raises(SafeError, match="does not exist"):
+        runner.run(tmp_path / "nope", tmp_path / "o", salted)
+    with pytest.raises(SafeError, match="case found"):
+        runner.run(tmp_path / "empty", tmp_path / "o", salted)

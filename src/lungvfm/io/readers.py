@@ -18,6 +18,7 @@ from pydantic import SecretStr
 
 from lungvfm.io.anonymize import anonymize_files, is_dicom
 from lungvfm.io.case_id import make_case_id
+from lungvfm.safelog import SafeError
 from lungvfm.schemas import SourceFormat
 
 log = logging.getLogger(__name__)
@@ -77,7 +78,9 @@ def read_case(
             anonymized="not_applicable",
         )
     else:
-        raise ValueError("Unsupported input: use a DICOM folder, .mhd/.mha or .nii/.nii.gz.")
+        raise SafeError(
+            "Unsupported input: use a DICOM folder or an .mhd, .mha, .nii or .nii.gz file."
+        )
 
     case.image = sitk.DICOMOrient(case.image, "LPS")
     spacing = case.image.GetSpacing()
@@ -117,7 +120,7 @@ def _select_series(root: Path, min_slices: int) -> tuple[tuple[str, str], _Serie
     """Pick the chest CT series in a folder. Returns (study UID, series UID), slices, and a note."""
     groups = _scan_series(root)
     if not groups:
-        raise ValueError("No DICOM series with slice positions found.")
+        raise SafeError("No DICOM series with slice positions found.")
 
     candidates: dict[tuple[str, str], _Series] = {}
     rejected: dict[str, int] = defaultdict(int)
@@ -133,7 +136,7 @@ def _select_series(root: Path, min_slices: int) -> tuple[tuple[str, str], _Serie
         else:
             candidates[key] = _order_slices(items)
     if not candidates:
-        raise ValueError(f"No usable CT series ({len(groups)} found; rejected: {dict(rejected)}).")
+        raise SafeError(f"No usable CT series ({len(groups)} found; rejected: {dict(rejected)}).")
 
     def sort_key(item):  # most slices first; on a tie, the smaller median slice step
         series = item[1]
@@ -181,7 +184,7 @@ def _check_slice_spacing(series: _Series) -> tuple[_Series, bool]:
     steps = np.diff(positions)
     if steps.min() <= 0:
         repeated = len(positions) - len(np.unique(positions))
-        raise ValueError(
+        raise SafeError(
             f"Duplicate slice positions in the series ({repeated} of {len(positions)} slices share "
             "a position with another slice; probably two images per position)."
         )
@@ -198,7 +201,7 @@ def _check_slice_spacing(series: _Series) -> tuple[_Series, bool]:
     regular = bool(np.ptp(steps) <= REGULAR_TOLERANCE * median_step)
     limit = MAX_GAP_RATIO * (1 + REGULAR_TOLERANCE) * median_step
     if not regular and steps.max() > limit:
-        raise ValueError(
+        raise SafeError(
             f"Series has a gap of {steps.max() / median_step:.1f}x the median slice step "
             f"(limit {MAX_GAP_RATIO}x + 1%): slices are missing."
         )
