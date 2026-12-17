@@ -23,7 +23,7 @@ from lungvfm.config import Settings, load_settings
 from lungvfm.io.anonymize import is_dicom
 from lungvfm.io.case_id import MissingSaltError
 from lungvfm.io.readers import MHD_SUFFIXES, NIFTI_SUFFIXES, identify_case, read_case
-from lungvfm.preprocess.lungs import LungOutput, segment_lungs
+from lungvfm.preprocess.lungs import DEFAULT_LOBE_TIMEOUT_S, LungOutput, segment_lungs
 from lungvfm.preprocess.qc import check_hu
 from lungvfm.schemas import PreprocessResult
 
@@ -59,6 +59,7 @@ def process_case(
     output: Path,
     settings: Settings,
     segment: Callable[..., LungOutput] = segment_lungs,
+    lobe_timeout_s: float | None = DEFAULT_LOBE_TIMEOUT_S,
 ) -> PreprocessResult:
     """Process one case; the folder appears under its case_id only when complete."""
     loaded = read_case(source, settings.case_id_salt)
@@ -68,7 +69,7 @@ def process_case(
     tmp.mkdir(parents=True)
     try:
         sitk.WriteImage(loaded.image, str(tmp / "image.nii.gz"), useCompression=True)
-        lungs = segment(loaded.image, settings.device)
+        lungs = segment(loaded.image, settings.device, lobe_timeout_s=lobe_timeout_s)
         fields: dict = {}
         if lungs.status == "ok":
             sitk.WriteImage(lungs.lung_mask, str(tmp / "lung_mask.nii.gz"), useCompression=True)
@@ -77,10 +78,10 @@ def process_case(
                 "lung_mask_path": str(final / "lung_mask.nii.gz"),
                 "lung_volume_ml": lungs.lung_volume_ml,
             }
+            fields["lobes_status"] = lungs.lobes_status  # ok, unknown or timeout
             if lungs.lobe_mask is not None:
                 sitk.WriteImage(lungs.lobe_mask, str(tmp / "lobe_mask.nii.gz"), useCompression=True)
                 fields |= {
-                    "lobes_status": "ok",
                     "lobe_mask_path": str(final / "lobe_mask.nii.gz"),
                     "lobe_volumes_ml": lungs.lobe_volumes_ml,
                 }
@@ -132,6 +133,7 @@ def run(
     settings: Settings,
     limit: int | None = None,
     segment: Callable[..., LungOutput] = segment_lungs,
+    lobe_timeout_s: float | None = DEFAULT_LOBE_TIMEOUT_S,
 ) -> dict[str, int]:
     output.mkdir(parents=True, exist_ok=True)
     counts = {"done": 0, "skipped": 0, "failed": 0}
@@ -144,7 +146,7 @@ def run(
                 counts["skipped"] += 1
                 continue
             start = time.perf_counter()
-            result = process_case(source, output, settings, segment)
+            result = process_case(source, output, settings, segment, lobe_timeout_s)
             counts["done"] += 1
             log.info(
                 "%s %s ok in %.1fs (lungs: %s, lobes: %s)", label, result.case_id,
@@ -166,11 +168,17 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--input", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--limit", type=int, default=None, help="process at most N new cases")
+    parser.add_argument(
+        "--lobe-timeout", type=float, default=DEFAULT_LOBE_TIMEOUT_S, metavar="SECONDS",
+        help="kill the lobe step after this long; the lung mask is kept (default 300)",
+    )  # fmt: skip
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     settings = load_settings()
     try:
-        counts = run(args.input, args.output, settings, args.limit)
+        counts = run(
+            args.input, args.output, settings, args.limit, lobe_timeout_s=args.lobe_timeout
+        )
     except MissingSaltError as exc:
         print(exc, file=sys.stderr)
         return 2

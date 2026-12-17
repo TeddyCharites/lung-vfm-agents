@@ -103,7 +103,7 @@ def fake_factory(fail_by_name=None, calls=None):
 
 def test_segment_lungs_ok_has_volumes_and_model_version():
     image = make_image(spacing=(1.0, 1.0, 1.0), shape=(10, 10, 10))
-    out = segment_lungs(image, "cpu", factory=fake_factory())
+    out = segment_lungs(image, "cpu", lobe_timeout_s=None, factory=fake_factory())
     assert out.status == "ok" and out.lobes_status == "ok" and out.device == "cpu"
     assert out.model.name.startswith("lungmask") and out.model.version
     assert out.lung_volume_ml == 1.0  # 1000 voxels of 1 mm^3
@@ -113,7 +113,10 @@ def test_segment_lungs_ok_has_volumes_and_model_version():
 
 def test_lobe_failure_keeps_lungs_and_lobes_unknown():
     out = segment_lungs(
-        make_image(), "cpu", factory=fake_factory({"LTRCLobes": RuntimeError("boom")})
+        make_image(),
+        "cpu",
+        lobe_timeout_s=None,
+        factory=fake_factory({"LTRCLobes": RuntimeError("boom")}),
     )
     assert out.status == "ok" and out.lung_mask is not None
     assert out.lobes_status == "unknown" and out.lobe_mask is None and out.lobe_volumes_ml == {}
@@ -122,7 +125,10 @@ def test_lobe_failure_keeps_lungs_and_lobes_unknown():
 
 def test_missing_weights_means_model_unavailable():
     out = segment_lungs(
-        make_image(), "cpu", factory=fake_factory({"R231": ModelLoadError("no weights")})
+        make_image(),
+        "cpu",
+        lobe_timeout_s=None,
+        factory=fake_factory({"R231": ModelLoadError("no weights")}),
     )
     assert out.status == "model_unavailable" and out.lung_mask is None and out.lobe_mask is None
 
@@ -135,7 +141,9 @@ def test_cuda_error_falls_back_to_cpu_and_records_device(monkeypatch):
     monkeypatch.setattr(torch.cuda, "empty_cache", lambda: None)
     calls = []
     cuda_error = RuntimeError("CUDA error: no kernel image is available")
-    out = segment_lungs(make_image(), "cuda", factory=fake_factory({"R231": cuda_error}, calls))
+    out = segment_lungs(
+        make_image(), "cuda", lobe_timeout_s=None, factory=fake_factory({"R231": cuda_error}, calls)
+    )
     assert out.status == "ok" and out.device == "cpu"
     assert ("R231", False) in calls and ("R231", True) in calls
     assert any("fell back to CPU" in w for w in out.warnings)
@@ -144,7 +152,10 @@ def test_cuda_error_falls_back_to_cpu_and_records_device(monkeypatch):
 
 def test_non_cuda_error_is_an_error_not_a_fallback():
     out = segment_lungs(
-        make_image(), "cpu", factory=fake_factory({"R231": ValueError("bad input")})
+        make_image(),
+        "cpu",
+        lobe_timeout_s=None,
+        factory=fake_factory({"R231": ValueError("bad input")}),
     )
     assert out.status == "error" and "bad input" in out.error and out.lung_mask is None
 
@@ -153,7 +164,7 @@ def test_cuda_requested_but_missing_uses_cpu(monkeypatch):
     import torch
 
     monkeypatch.setattr(torch.cuda, "is_available", lambda: False)
-    out = segment_lungs(make_image(), "cuda", factory=fake_factory())
+    out = segment_lungs(make_image(), "cuda", lobe_timeout_s=None, factory=fake_factory())
     assert out.device == "cpu" and any("none is available" in w for w in out.warnings)
 
 
@@ -167,7 +178,7 @@ def salted(tmp_path):
 
 
 def fake_segment(image, device, **_):
-    return segment_lungs(image, "cpu", factory=fake_factory())
+    return segment_lungs(image, "cpu", lobe_timeout_s=None, factory=fake_factory())
 
 
 def test_run_end_to_end_skip_and_no_patient_data(tmp_path, salted):
@@ -307,7 +318,7 @@ def test_run_writes_hu_suspect_to_meta(tmp_path, salted):
     sitk.WriteImage(good, str(root / "good.nii.gz"))
 
     def segment(image, device, **_):  # fake lungs: the phantom's lung disc
-        out = segment_lungs(image, "cpu", factory=fake_factory())
+        out = segment_lungs(image, "cpu", lobe_timeout_s=None, factory=fake_factory())
         r = np.hypot(*(np.indices(sitk.GetArrayViewFromImage(image).shape)[1:] - 31.5))
         mask = sitk.GetImageFromArray((r < 22).astype(np.uint8))
         mask.CopyInformation(image)
@@ -335,9 +346,110 @@ def test_summary_counts_clean_suspect_and_error(tmp_path):
     meta("case-b")
     meta("case-c", hu_suspect=True)
     meta("case-d", lobes_status="unknown")
+    meta("case-f", lobes_status="timeout")
     meta("case-e", status="error")
     (tmp_path / "errors.jsonl").write_text('{"case": "#7", "error": "x"}\n' * 2)
     result = summarize(tmp_path)
-    assert (result["clean"], result["hu_suspect"], result["error"]) == (3, 1, 2)
+    assert (result["clean"], result["hu_suspect"], result["error"]) == (4, 1, 2)
+    assert result["clean_but_lobes_timeout"] == 1 and result["lobes_timeout_cases"] == ["case-f"]
     assert result["hu_suspect_cases"] == ["case-c"]
     assert result["lung_failed_cases"] == ["case-d"]
+
+
+# ---- lobe timeout (child process) -------------------------------------------------------------
+
+
+def slow_lobe_runner(image, device, out):
+    """Stands in for a lungmask fusion step that never finishes."""
+    import time
+
+    time.sleep(120)
+
+
+def quick_lobe_runner(image, device, out):
+    shape = sitk.GetArrayViewFromImage(image).shape
+    out.warnings.append("from child")
+    return (np.arange(np.prod(shape)).reshape(shape) % 5 + 1).astype(np.uint8)
+
+
+def crashing_lobe_runner(image, device, out):
+    raise ValueError("lobe model exploded")
+
+
+def lungs_only_segment(runner, timeout):
+    def segment(image, device, **_):
+        return segment_lungs(
+            image, "cpu", factory=fake_factory(), lobe_timeout_s=timeout, lobe_runner=runner
+        )
+
+    return segment
+
+
+def test_lobe_timeout_keeps_lungs_and_kills_the_child():
+    import time
+
+    start = time.perf_counter()
+    out = segment_lungs(
+        make_image(), "cpu", factory=fake_factory(), lobe_timeout_s=3, lobe_runner=slow_lobe_runner
+    )
+    assert time.perf_counter() - start < 60  # the 120 s sleep was cut short
+    assert out.status == "ok" and out.lung_mask is not None and out.lung_volume_ml > 0
+    assert out.lobes_status == "timeout" and out.lobe_mask is None and out.lobe_volumes_ml == {}
+    assert any("lobes timeout" in w for w in out.warnings)
+
+
+def test_lobe_child_returns_mask_and_warnings():
+    out = segment_lungs(
+        make_image(),
+        "cpu",
+        factory=fake_factory(),
+        lobe_timeout_s=60,
+        lobe_runner=quick_lobe_runner,
+    )
+    assert out.lobes_status == "ok" and set(out.lobe_volumes_ml) == {
+        "LUL",
+        "LLL",
+        "RUL",
+        "RML",
+        "RLL",
+    }
+    assert "from child" in out.warnings
+
+
+def test_lobe_child_error_is_unknown_not_timeout():
+    out = segment_lungs(
+        make_image(), "cpu", factory=fake_factory(), lobe_timeout_s=60,
+        lobe_runner=crashing_lobe_runner,
+    )  # fmt: skip
+    assert out.status == "ok" and out.lobes_status == "unknown" and out.lobes_timed_out is False
+    assert any("lobes unknown" in w for w in out.warnings)
+
+
+def test_run_goes_on_after_a_lobe_timeout_and_records_it(tmp_path, salted):
+    root = tmp_path / "in"
+    root.mkdir()
+    for name in ("a.nii.gz", "b.nii.gz"):
+        sitk.WriteImage(make_image(shape=(8, 8, 8)), str(root / name))
+    out = tmp_path / "out"
+    segment = lungs_only_segment(slow_lobe_runner, 2)
+    assert runner.run(root, out, salted, segment=segment) == {"done": 2, "skipped": 0, "failed": 0}
+    metas = [PreprocessResult.model_validate_json(p.read_text()) for p in out.rglob("meta.json")]
+    assert all(m.lobes_status == "timeout" and m.lung_status == "ok" for m in metas)
+    assert all(m.lung_mask_path and not m.lobe_mask_path for m in metas)
+    assert all(any("lobes timeout" in w for w in m.warnings) for m in metas)
+    from lungvfm.preprocess.summary import summarize
+
+    assert summarize(out)["clean_but_lobes_timeout"] == 2
+
+
+def test_schema_timeout_status_cannot_carry_lobes():
+    with pytest.raises(Exception, match="lobes_status=timeout"):
+        schemas_preprocess(lobes_status="timeout", lobe_volumes_ml={"RUL": 1.0})
+
+
+def schemas_preprocess(**kw):
+    base = {
+        "case_id": "c", "status": "ok", "image_path": "/s/i.nii.gz",
+        "lung_status": "ok", "lung_model": {"name": "m", "version": "1"},
+    }  # fmt: skip
+    return PreprocessResult(**(base | kw))

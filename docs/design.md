@@ -277,7 +277,7 @@ flowchart LR
 
 2.  Lưu ảnh HU ở spacing gốc, hướng LPS (không cắt cửa sổ, không resample) để mỗi mô hình tự resample và áp cửa sổ riêng; giá trị dưới -1024 HU (vùng ngoài FOV: -2000, -2048, -3024) được kẹp về -1024 và số voxel đã kẹp ghi vào `clamped_voxels` trong meta.json.
 
-3.  Tách phổi và năm thùy bằng lungmask; nếu không tách được thùy, ghi thùy là “không xác định” thay vì đoán.
+3.  Tách phổi và năm thùy bằng lungmask; nếu không tách được thùy, ghi thùy là “không xác định” thay vì đoán. Bước thùy chạy trong tiến trình con và bị ngắt sau 300 giây (bước fusion trên CPU từng treo hơn 10 phút); khi đó giữ mặt nạ phổi R231, `lobes_status="timeout"`, thùy không xác định, ghi vào meta.json và log, và lô vẫn chạy tiếp.
 
 4.  Lưu ảnh và mask dạng NIfTI cùng tệp JSON metadata (spacing, thể tích phổi).
 

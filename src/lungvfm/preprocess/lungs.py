@@ -6,10 +6,14 @@ guessed. lungmask labels: R231 1 = right, 2 = left; LTRCLobes 1 LUL, 2 LLL, 3 RU
 """
 
 import importlib.metadata
+import json
 import logging
+import multiprocessing
+import tempfile
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from pathlib import Path
 
 import numpy as np
 import SimpleITK as sitk
@@ -39,13 +43,21 @@ class LungOutput:
     warnings: list[str] = field(default_factory=list)
     error: str | None = None
 
+    lobes_timed_out: bool = False
+    child_peak_vram_mb: float | None = None
+
     @property
     def lobes_status(self) -> str:
-        return "ok" if self.lobe_mask is not None else "unknown"
+        if self.lobe_mask is not None:
+            return "ok"
+        return "timeout" if self.lobes_timed_out else "unknown"
 
 
 # factory(model_name, fill_model, force_cpu) -> object with .apply(sitk.Image) -> ndarray (z, y, x)
 InfererFactory = Callable[[str, str | None, bool], object]
+# runner(image, device, out) -> lobe label array (z, y, x); may append to out.warnings/out.device
+LobeRunner = Callable[[sitk.Image, str, "LungOutput"], np.ndarray]
+DEFAULT_LOBE_TIMEOUT_S = 300.0
 
 
 def _lungmask_factory(name: str, fill: str | None, force_cpu: bool):
@@ -93,16 +105,105 @@ def _to_image(array: np.ndarray, reference: sitk.Image) -> sitk.Image:
     return mask
 
 
+def lungmask_lobes(
+    image: sitk.Image,
+    device: str,
+    out: "LungOutput",
+    factory: InfererFactory = _lungmask_factory,
+) -> np.ndarray:
+    """LTRCLobes with R231 as fill model (the slow "fusion" step on CPU)."""
+    return _apply(factory, "LTRCLobes", "R231", image, device, out)
+
+
+class LobeTimeoutError(TimeoutError):
+    """The lobe step did not finish in time and its process was killed."""
+
+
+def _lobe_worker(runner: LobeRunner, workdir: str, device: str) -> None:
+    """Child process: load the image, run `runner`, write lobes.npy and result.json."""
+    work = Path(workdir)
+    try:
+        meta = json.loads((work / "geometry.json").read_text())
+        image = sitk.GetImageFromArray(np.load(work / "image.npy"))
+        image.SetOrigin(meta["origin"])
+        image.SetSpacing(meta["spacing"])
+        image.SetDirection(meta["direction"])
+        out = LungOutput(status="ok", device=device)
+        peak = None
+        if device != "cpu":
+            import torch
+
+            torch.cuda.reset_peak_memory_stats()
+        lobes = runner(image, device, out)
+        if device != "cpu" and out.device != "cpu":
+            import torch
+
+            peak = round(torch.cuda.max_memory_allocated() / 2**20, 1)
+        np.save(work / "lobes.npy", np.asarray(lobes, dtype=np.uint8))
+        result = {"ok": True, "device": out.device, "peak_vram_mb": peak, "warnings": out.warnings}
+    except Exception as exc:  # noqa: BLE001  reported to the parent, which keeps the lungs
+        result = {"ok": False, "error": f"{type(exc).__name__}: {exc}"}
+    (work / "result.json").write_text(json.dumps(result))
+
+
+def run_lobes_isolated(
+    runner: LobeRunner, image: sitk.Image, device: str, timeout_s: float, out: "LungOutput"
+) -> np.ndarray:
+    """Run the lobe step in a child process so a hang can be killed (raises LobeTimeoutError).
+
+    "spawn" (not fork) because the parent already holds a CUDA context. The image goes through
+    temporary files; the child's CUDA peak and device are copied back into `out`.
+    """
+    with tempfile.TemporaryDirectory(prefix="lungvfm-lobes-") as tmp:
+        work = Path(tmp)
+        np.save(work / "image.npy", sitk.GetArrayFromImage(image))
+        geometry = {
+            "origin": image.GetOrigin(),
+            "spacing": image.GetSpacing(),
+            "direction": image.GetDirection(),
+        }
+        (work / "geometry.json").write_text(json.dumps(geometry))
+        process = multiprocessing.get_context("spawn").Process(
+            target=_lobe_worker, args=(runner, tmp, device), daemon=True
+        )
+        process.start()
+        process.join(timeout_s)
+        if process.is_alive():
+            process.terminate()
+            process.join(10)
+            if process.is_alive():
+                process.kill()
+                process.join()
+            raise LobeTimeoutError(f"lobe step exceeded {timeout_s:g} s")
+        if not (work / "result.json").exists():
+            raise RuntimeError(f"lobe process died (exit code {process.exitcode})")
+        result = json.loads((work / "result.json").read_text())
+        if not result["ok"]:
+            raise RuntimeError(result["error"])
+        out.device = result["device"]
+        out.warnings.extend(result["warnings"])
+        if result["peak_vram_mb"] is not None:
+            out.child_peak_vram_mb = result["peak_vram_mb"]
+        return np.load(work / "lobes.npy")
+
+
 def segment_lungs(
     image: sitk.Image,
     device: str = "cpu",
     *,
     factory: InfererFactory = _lungmask_factory,
+    lobe_timeout_s: float | None = DEFAULT_LOBE_TIMEOUT_S,
+    lobe_runner: LobeRunner = lungmask_lobes,
 ) -> LungOutput:
     """Lung mask (0/1) and lobe mask (0..5, see LOBE_LABELS) on the image grid.
 
     `device` is the already resolved DEVICE ("cpu", "cuda" or "cuda:N"). The device that was
     really used (CPU after a CUDA error) is returned in `LungOutput.device`.
+
+    The lobe step runs in a child process and is killed after `lobe_timeout_s` (the fusion step
+    once hung for more than 10 minutes on CPU). On timeout the R231 lung mask is kept, the lobes
+    are "unknown" and `lobes_status` is "timeout". `lobe_timeout_s=None` runs it in-process (used
+    by tests with a fake `factory`); a custom `lobe_runner` must be a module-level function.
     """
     import torch
 
@@ -130,8 +231,18 @@ def segment_lungs(
         torch.cuda.empty_cache()  # free R231 before the lobe model (8 GB limit)
 
     try:
-        lobes = _apply(factory, "LTRCLobes", "R231", image, out.device, out)
+        if lobe_timeout_s is None:
+            runner = lobe_runner
+            if runner is lungmask_lobes:
+                runner = lambda img, dev, o: lungmask_lobes(img, dev, o, factory)  # noqa: E731
+            lobes = runner(image, out.device, out)
+        else:
+            lobes = run_lobes_isolated(lobe_runner, image, out.device, lobe_timeout_s, out)
         out.lobe_mask = _to_image(lobes, image)
+    except LobeTimeoutError as exc:
+        out.lobes_timed_out = True
+        out.warnings.append(f"lobes timeout: {exc}; lung mask kept, lobes unknown")
+        log.warning("%s", out.warnings[-1])
     except Exception as exc:  # noqa: BLE001  lobes stay "unknown", lungs are kept
         out.warnings.append(f"lobes unknown: {type(exc).__name__}")
         log.warning("LTRCLobes failed: %s", exc)
@@ -147,7 +258,8 @@ def segment_lungs(
                 out.warnings.append(f"lobe {lobe} is empty")
     out.runtime_s = round(time.perf_counter() - start, 2)
     if use_cuda and out.device != "cpu":
-        out.peak_vram_mb = round(torch.cuda.max_memory_allocated() / 2**20, 1)
+        peaks = [torch.cuda.max_memory_allocated() / 2**20, out.child_peak_vram_mb or 0.0]
+        out.peak_vram_mb = round(max(peaks), 1)
         torch.cuda.empty_cache()
     return out
 

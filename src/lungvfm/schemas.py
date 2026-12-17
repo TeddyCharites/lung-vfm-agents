@@ -71,7 +71,7 @@ class PreprocessResult(BaseModel):
     lung_model: ModelInfo | None = None
     lung_mask_path: str | None = None
     lobe_mask_path: str | None = None
-    lobes_status: Literal["ok", "unknown"] = "unknown"
+    lobes_status: Literal["ok", "unknown", "timeout"] = "unknown"  # timeout: lobe step killed
     lung_volume_ml: float | None = None
     lobe_volumes_ml: dict[KnownLobe, float] = Field(default_factory=dict)
     device: str | None = None  # device lungmask really used (CPU after a CUDA fallback)
@@ -93,8 +93,8 @@ class PreprocessResult(BaseModel):
                 raise ValueError(f"lung_status={self.lung_status} must not carry lung results")
         elif self.lung_model is None:
             raise ValueError("lung_status=ok needs lung_model (name and version)")
-        if self.lobes_status == "unknown" and (self.lobe_mask_path or self.lobe_volumes_ml):
-            raise ValueError("lobes_status=unknown must not carry lobe results")
+        if self.lobes_status != "ok" and (self.lobe_mask_path or self.lobe_volumes_ml):
+            raise ValueError(f"lobes_status={self.lobes_status} must not carry lobe results")
         return self
 
 
