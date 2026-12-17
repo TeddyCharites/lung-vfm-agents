@@ -34,6 +34,8 @@ dependencies = [
 
 [project.optional-dependencies]
 train = ["nnunetv2"]
+# Download scripts in data/; pylidc is NOT here (it needs NumPy < 1.24), see data/lidc_dump_nodules.py
+data = ["tcia-utils", "kaggle>=1.8", "six", "huggingface-hub"]
 
 [dependency-groups]
 dev = ["pytest", "ruff"]
