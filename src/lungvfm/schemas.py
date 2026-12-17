@@ -39,6 +39,61 @@ class ToolResult(BaseModel):
         return self.status in ("ok", "stub")
 
 
+SourceFormat = Literal["dicom", "mhd", "nifti"]
+StepStatus = Literal["ok", "model_unavailable", "error"]
+KnownLobe = Literal["LUL", "LLL", "RUL", "RML", "RLL"]
+
+
+class PreprocessResult(BaseModel):
+    """Output of preprocessing one case (design.md 4.4.1).
+
+    The stored image keeps the original spacing (LPS, raw HU, nothing clipped); each model resamples
+    it itself, so small nodules are interpolated only once. Lung/lobe masks come from lungmask; if
+    it fails the image is still valid and the masks are empty with lobes "unknown", never guessed.
+    """
+
+    case_id: str  # salted hash, never derived from patient data in clear
+    status: Literal["ok", "error"]
+    source_format: SourceFormat | None = None
+    # True only when anonymize_dicom actually ran; "not_applicable" for NIfTI/MHD input
+    anonymized: bool | Literal["not_applicable"] = False
+    series_note: str | None = None  # which DICOM series was chosen and why
+    spacing_mm: tuple[float, float, float] | None = None  # (x, y, z), original
+    size_voxels: tuple[int, int, int] | None = None  # (x, y, z)
+    pixel_padding_replaced: bool = False  # outside-FOV voxels set to -1024 HU
+    slice_irregular: bool = False  # uneven slice gaps were re-gridded to an even z step
+    image_path: str | None = None
+    lung_status: StepStatus = "model_unavailable"
+    lung_model: ModelInfo | None = None
+    lung_mask_path: str | None = None
+    lobe_mask_path: str | None = None
+    lobes_status: Literal["ok", "unknown"] = "unknown"
+    lung_volume_ml: float | None = None
+    lobe_volumes_ml: dict[KnownLobe, float] = Field(default_factory=dict)
+    device: str | None = None  # device lungmask really used (CPU after a CUDA fallback)
+    runtime_s: float | None = None
+    peak_vram_mb: float | None = None
+    warnings: list[str] = Field(default_factory=list)
+    error: str | None = None
+
+    @model_validator(mode="after")
+    def _consistent(self):
+        if self.status == "error":
+            if self.image_path or self.lung_mask_path or self.lobe_mask_path:
+                raise ValueError("status=error must not carry output paths")
+        elif self.image_path is None:
+            raise ValueError("status=ok needs image_path")
+        if self.lung_status != "ok":
+            if (self.lung_mask_path or self.lobe_mask_path or self.lung_volume_ml is not None
+                    or self.lobe_volumes_ml or self.lobes_status == "ok"):  # fmt: skip
+                raise ValueError(f"lung_status={self.lung_status} must not carry lung results")
+        elif self.lung_model is None:
+            raise ValueError("lung_status=ok needs lung_model (name and version)")
+        if self.lobes_status == "unknown" and (self.lobe_mask_path or self.lobe_volumes_ml):
+            raise ValueError("lobes_status=unknown must not carry lobe results")
+        return self
+
+
 class Box3D(BaseModel):
     """Voxel indices in (x, y, z) order; the end index is exclusive."""
 

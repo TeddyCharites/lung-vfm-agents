@@ -1,0 +1,158 @@
+{
+  "source": "kaggle osic-pulmonary-fibrosis-progression",
+  "seed": 0,
+  "criteria": "slice thickness <= 2.5 mm, >= 100 slices",
+  "n_patients_in_zip": 176,
+  "patients": [
+    {
+      "patient": "ID00026637202179561894768",
+      "slice_thickness_mm": 1.0,
+      "n_slices": 239
+    },
+    {
+      "patient": "ID00027637202179689871102",
+      "slice_thickness_mm": 2.0,
+      "n_slices": 358
+    },
+    {
+      "patient": "ID00030637202181211009029",
+      "slice_thickness_mm": 0.625,
+      "n_slices": 433
+    },
+    {
+      "patient": "ID00051637202185848464638",
+      "slice_thickness_mm": 2.0,
+      "n_slices": 122
+    },
+    {
+      "patient": "ID00073637202198167792918",
+      "slice_thickness_mm": 2.0,
+      "n_slices": 355
+    },
+    {
+      "patient": "ID00075637202198610425520",
+      "slice_thickness_mm": 0.9,
+      "n_slices": 320
+    },
+    {
+      "patient": "ID00102637202206574119190",
+      "slice_thickness_mm": 1.25,
+      "n_slices": 233
+    },
+    {
+      "patient": "ID00104637202208063407045",
+      "slice_thickness_mm": 0.5,
+      "n_slices": 498
+    },
+    {
+      "patient": "ID00123637202217151272140",
+      "slice_thickness_mm": 1.0,
+      "n_slices": 258
+    },
+    {
+      "patient": "ID00134637202223873059688",
+      "slice_thickness_mm": 1.0,
+      "n_slices": 451
+    },
+    {
+      "patient": "ID00136637202224951350618",
+      "slice_thickness_mm": 0.75,
+      "n_slices": 404
+    },
+    {
+      "patient": "ID00138637202231603868088",
+      "slice_thickness_mm": 1.0,
+      "n_slices": 304
+    },
+    {
+      "patient": "ID00167637202237397919352",
+      "slice_thickness_mm": 1.25,
+      "n_slices": 221
+    },
+    {
+      "patient": "ID00169637202238024117706",
+      "slice_thickness_mm": 2.5,
+      "n_slices": 115
+    },
+    {
+      "patient": "ID00173637202238329754031",
+      "slice_thickness_mm": 1.25,
+      "n_slices": 602
+    },
+    {
+      "patient": "ID00180637202240177410333",
+      "slice_thickness_mm": 0.5,
+      "n_slices": 577
+    },
+    {
+      "patient": "ID00202637202249376026949",
+      "slice_thickness_mm": 0.5,
+      "n_slices": 825
+    },
+    {
+      "patient": "ID00213637202257692916109",
+      "slice_thickness_mm": 2.0,
+      "n_slices": 268
+    },
+    {
+      "patient": "ID00219637202258203123958",
+      "slice_thickness_mm": 1.0,
+      "n_slices": 375
+    },
+    {
+      "patient": "ID00228637202259965313869",
+      "slice_thickness_mm": 1.0,
+      "n_slices": 347
+    },
+    {
+      "patient": "ID00235637202261451839085",
+      "slice_thickness_mm": 1.0,
+      "n_slices": 296
+    },
+    {
+      "patient": "ID00249637202266730854017",
+      "slice_thickness_mm": 1.0,
+      "n_slices": 319
+    },
+    {
+      "patient": "ID00275637202271440119890",
+      "slice_thickness_mm": 1.0,
+      "n_slices": 284
+    },
+    {
+      "patient": "ID00291637202279398396106",
+      "slice_thickness_mm": 1.0,
+      "n_slices": 485
+    },
+    {
+      "patient": "ID00322637202284842245491",
+      "slice_thickness_mm": 2.5,
+      "n_slices": 106
+    },
+    {
+      "patient": "ID00323637202285211956970",
+      "slice_thickness_mm": 1.0,
+      "n_slices": 258
+    },
+    {
+      "patient": "ID00344637202287684217717",
+      "slice_thickness_mm": 1.25,
+      "n_slices": 201
+    },
+    {
+      "patient": "ID00358637202295388077032",
+      "slice_thickness_mm": 1.0,
+      "n_slices": 312
+    },
+    {
+      "patient": "ID00370637202296737666151",
+      "slice_thickness_mm": 1.25,
+      "n_slices": 217
+    },
+    {
+      "patient": "ID00400637202305055099402",
+      "slice_thickness_mm": 1.25,
+      "n_slices": 265
+    }
+  ]
+}

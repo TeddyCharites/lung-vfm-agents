@@ -41,6 +41,7 @@ class Settings(BaseModel):
     forbidden_claims: list[str] = Field(min_length=1)
     claim_hedges: list[str]
     gemini_api_key: SecretStr | None = None
+    case_id_salt: SecretStr | None = None  # salt for hashing case ids; required to preprocess
     gradio_user: str | None = None
     gradio_password: SecretStr | None = None
 
