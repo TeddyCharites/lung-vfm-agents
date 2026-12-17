@@ -40,6 +40,9 @@ uv run python scripts/qc_overlay.py --limit 5        # PNGs in $DATA_DIR/qc, che
   Hamamci et al.
 - **OSIC**: only the CSVs and the chosen patients are extracted from the zip (slice thickness at most
   2.5 mm, at least 100 slices, seed 0); list in `configs/splits/osic_candidates.json`.
+  These 30 are chosen before any HU check: after preprocessing, cases with `hu_suspect=true` in
+  `meta.json` (some OSIC scans are shifted by about -1000 HU) are excluded from every experiment.
+  Count them with `python -m lungvfm.preprocess.summary <preprocess output dir>`.
 - **LUNA16 URLs** (Zenodo record 3723295) could not be checked from the development sandbox; the
   script tests them before downloading and stops with a clear message if they changed.
 - `qc_overlay.py` draws the annotation circle; lobe masks are overlaid when W1-2 has produced them.

@@ -24,6 +24,7 @@ from lungvfm.io.anonymize import is_dicom
 from lungvfm.io.case_id import MissingSaltError
 from lungvfm.io.readers import MHD_SUFFIXES, NIFTI_SUFFIXES, identify_case, read_case
 from lungvfm.preprocess.lungs import LungOutput, segment_lungs
+from lungvfm.preprocess.qc import check_hu
 from lungvfm.schemas import PreprocessResult
 
 log = logging.getLogger("lungvfm.preprocess")
@@ -83,6 +84,9 @@ def process_case(
                     "lobe_mask_path": str(final / "lobe_mask.nii.gz"),
                     "lobe_volumes_ml": lungs.lobe_volumes_ml,
                 }
+        hu = check_hu(loaded.image, lungs.lung_mask, loaded.clamped_fov_fraction)
+        for reason in hu.reasons:
+            log.warning("%s: %s", loaded.case_id, reason)
         result = PreprocessResult(
             case_id=loaded.case_id,
             status="ok",
@@ -94,12 +98,18 @@ def process_case(
             pixel_padding_replaced=loaded.pixel_padding_replaced,
             slice_irregular=loaded.slice_irregular,
             clamped_voxels=loaded.clamped_voxels,
+            clamped_fov_fraction=loaded.clamped_fov_fraction,
+            lung_median_hu=hu.lung_median_hu,
+            hu_suspect=hu.suspect,
             image_path=str(final / "image.nii.gz"),
             lung_status=lungs.status,
             device=lungs.device,
             runtime_s=lungs.runtime_s,
             peak_vram_mb=lungs.peak_vram_mb,
-            warnings=loaded.warnings + lungs.warnings + ([lungs.error] if lungs.error else []),
+            warnings=loaded.warnings
+            + lungs.warnings
+            + ([lungs.error] if lungs.error else [])
+            + hu.reasons,
             **fields,
         )
         (tmp / "meta.json").write_text(result.model_dump_json(indent=2), encoding="utf-8")

@@ -240,3 +240,104 @@ def test_failed_case_leaves_no_half_written_folder(tmp_path, salted):
     out = tmp_path / "out"
     assert runner.run(root, out, salted, segment=crash)["failed"] == 1
     assert [p.name for p in out.iterdir()] == ["errors.jsonl"]
+
+
+# ---- HU plausibility (hu_suspect) -----------------------------------------------------------
+
+
+def body_phantom(offset=0, shape=(6, 64, 64), padded_corners=True):
+    """Lung (-850) inside soft tissue (+40) inside air (-1000); optional -2048 FOV corners."""
+    z, y, x = np.indices(shape)
+    r = np.hypot(y - 31.5, x - 31.5)
+    hu = np.where(r < 30, 40, -1000)
+    hu = np.where(r < 22, -850, hu)
+    if padded_corners:
+        hu = np.where(r >= 32, -2048, hu)
+    lung = (r < 22).astype(np.uint8)
+    image = make_image(value=hu + offset, spacing=(1.0, 1.0, 1.0))
+    mask = sitk.GetImageFromArray(lung)
+    mask.CopyInformation(image)
+    return image, mask
+
+
+def check(offset=0, **kw):
+    from lungvfm.io.readers import clamp_below_air
+    from lungvfm.preprocess.qc import check_hu
+
+    image, mask = body_phantom(offset, **kw)
+    image, clamped, fraction = clamp_below_air(image)
+    return check_hu(image, mask, fraction), clamped, fraction
+
+
+def test_normal_scan_with_fov_padding_is_not_suspect():
+    result, clamped, fraction = check()
+    assert clamped > 0 and fraction == 0.0  # padding sits in the corners, outside the ellipse
+    assert not result.suspect and result.lung_median_hu == -850.0 and not result.reasons
+
+
+def test_scan_shifted_by_minus_1000_is_suspect():
+    result, _, fraction = check(offset=-1000)
+    assert fraction > 0.5 and result.suspect
+    assert result.lung_median_hu == -1024.0  # the clamp hides the real values: exactly the trap
+    assert len(result.reasons) == 2 and all("hu_suspect" in r for r in result.reasons)
+
+
+def test_lung_median_outside_range_is_suspect_even_without_clamping():
+    result, _, fraction = check(offset=+300, padded_corners=False)  # lung -550: too bright
+    assert fraction == 0.0 and result.suspect and result.lung_median_hu == -550.0
+    assert len(result.reasons) == 1 and "median HU" in result.reasons[0]
+
+
+def test_tiny_or_missing_lung_mask_is_not_judged():
+    from lungvfm.preprocess.qc import check_hu
+
+    image, _ = body_phantom()
+    assert check_hu(image, None, 0.0).lung_median_hu is None
+    empty = sitk.GetImageFromArray(np.zeros((6, 64, 64), dtype=np.uint8))
+    empty.CopyInformation(image)
+    assert not check_hu(image, empty, 0.0).suspect
+
+
+def test_run_writes_hu_suspect_to_meta(tmp_path, salted):
+    root = tmp_path / "in"
+    root.mkdir()
+    bad, _ = body_phantom(offset=-1000)
+    sitk.WriteImage(bad, str(root / "shifted.nii.gz"))
+    good, _ = body_phantom()
+    sitk.WriteImage(good, str(root / "good.nii.gz"))
+
+    def segment(image, device, **_):  # fake lungs: the phantom's lung disc
+        out = segment_lungs(image, "cpu", factory=fake_factory())
+        r = np.hypot(*(np.indices(sitk.GetArrayViewFromImage(image).shape)[1:] - 31.5))
+        mask = sitk.GetImageFromArray((r < 22).astype(np.uint8))
+        mask.CopyInformation(image)
+        out.lung_mask = mask
+        return out
+
+    out = tmp_path / "out"
+    assert runner.run(root, out, salted, segment=segment)["done"] == 2
+    metas = [PreprocessResult.model_validate_json(p.read_text()) for p in out.rglob("meta.json")]
+    assert sorted(m.hu_suspect for m in metas) == [False, True]
+    suspect = next(m for m in metas if m.hu_suspect)
+    assert suspect.clamped_fov_fraction > 0.5 and any("hu_suspect" in w for w in suspect.warnings)
+
+
+def test_summary_counts_clean_suspect_and_error(tmp_path):
+    from lungvfm.preprocess.summary import summarize
+
+    def meta(case, **kw):
+        folder = tmp_path / case
+        folder.mkdir()
+        base = {"case_id": case, "status": "ok", "lung_status": "ok", "lobes_status": "ok"}
+        (folder / "meta.json").write_text(json.dumps(base | kw))
+
+    meta("case-a")
+    meta("case-b")
+    meta("case-c", hu_suspect=True)
+    meta("case-d", lobes_status="unknown")
+    meta("case-e", status="error")
+    (tmp_path / "errors.jsonl").write_text('{"case": "#7", "error": "x"}\n' * 2)
+    result = summarize(tmp_path)
+    assert (result["clean"], result["hu_suspect"], result["error"]) == (3, 1, 2)
+    assert result["hu_suspect_cases"] == ["case-c"]
+    assert result["lung_failed_cases"] == ["case-d"]

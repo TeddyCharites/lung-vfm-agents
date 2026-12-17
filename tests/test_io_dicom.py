@@ -195,3 +195,41 @@ def test_clean_image_reports_zero_clamped(tmp_path):
 def test_padding_replacement_is_not_counted_as_clamped(tmp_path):
     case = read_case(write_series(tmp_path / "s", n=32, padding=-2000), SALT)
     assert case.pixel_padding_replaced and case.clamped_voxels == 0
+
+
+# ---- HU is converted exactly once (regression: OSIC case with HU 1000 too low) ----------------
+
+
+def known_stored(k):
+    """Unsigned stored values, like most scanners write them (HU = stored * slope + intercept)."""
+    row = np.array([24, 174, 1064, 1124, 2000, 1024, 0, 4095])
+    return np.tile(row, (8, 1)) + k  # slice k adds k to every voxel
+
+
+@pytest.mark.parametrize(("slope", "intercept"), [(1, -1024), (2, -1024), (1, 0), (1, -1000)])
+def test_dicom_hu_is_rescaled_exactly_once(tmp_path, slope, intercept):
+    src = write_series(tmp_path / "s", n=32, stored=known_stored, slope=slope, intercept=intercept)
+    case = read_case(src, SALT)
+    got = sitk.GetArrayFromImage(case.image)  # (z, y, x)
+    for k in range(32):
+        expected = np.maximum((known_stored(k).astype(float) * slope + intercept), -1024)
+        # the stored values below -1024 HU are clamped by design; everything else is exact
+        assert np.array_equal(got[k], expected), f"slice {k}"
+    if (slope, intercept) == (1, -1024):
+        assert got[0, 0, :4].tolist() == [-1000, -850, 40, 100]  # air-ish, lung, soft tissue, ...
+
+
+def test_anonymization_does_not_change_rescale_tags_or_values(tmp_path):
+    src = write_series(tmp_path / "s", n=3, stored=known_stored, slope=1, intercept=-1024)
+    anonymize_dicom(src, tmp_path / "a")
+    for f in sorted((tmp_path / "a").glob("*.dcm")):
+        ds = pydicom.dcmread(f)
+        assert float(ds.RescaleSlope) == 1 and float(ds.RescaleIntercept) == -1024
+
+
+def test_nifti_and_mhd_values_are_taken_as_hu_unchanged(tmp_path):
+    array = np.array([[[-1000, -850, 40, 700]]], dtype=np.int16)
+    for name in ("h.nii.gz", "h.mhd"):
+        sitk.WriteImage(sitk.GetImageFromArray(array), str(tmp_path / name))
+        got = sitk.GetArrayFromImage(read_case(tmp_path / name, SALT).image)
+        assert got.tolist() == array.tolist()

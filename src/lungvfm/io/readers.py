@@ -41,6 +41,7 @@ class LoadedCase:
     pixel_padding_replaced: bool = False
     slice_irregular: bool = False  # slices were re-gridded to an even z step
     clamped_voxels: int = 0  # voxels below -1024 HU raised to -1024 (outside-FOV padding)
+    clamped_fov_fraction: float = 0.0  # share of clamped voxels inside the inscribed ellipse
     warnings: list[str] = field(default_factory=list)
 
 
@@ -80,7 +81,7 @@ def read_case(
         case.warnings.append(
             f"slice spacing {spacing[2]:.2f} mm > {max_slice_mm} mm: small nodules may be missed"
         )
-    case.image, case.clamped_voxels = clamp_below_air(case.image)
+    case.image, case.clamped_voxels, case.clamped_fov_fraction = clamp_below_air(case.image)
     for message in case.warnings:
         log.warning("%s: %s", case.case_id, message)
     return case
@@ -244,19 +245,28 @@ def _regrid_z(image: sitk.Image, positions: list[float]) -> sitk.Image:
     return result
 
 
-def clamp_below_air(image: sitk.Image) -> tuple[sitk.Image, int]:
-    """Raise every value below -1024 HU to -1024 and count them.
+def clamp_below_air(image: sitk.Image) -> tuple[sitk.Image, int, float]:
+    """Raise every value below -1024 HU to -1024. Returns (image, clamped count, FOV fraction).
 
     Scanners fill the area outside the field of view with -2000, -2048 or -3024. Real tissue and
     air never go below -1024, so those voxels carry no information, but they would distort
     resampling and intensity statistics. The count goes into meta.json so it stays visible.
+
+    The FOV fraction is the share of clamped voxels inside the ellipse inscribed in each axial
+    slice. FOV padding sits in the slice corners, so a healthy scan gives ~0 there; a scan whose
+    whole HU scale is shifted (calibration error) gives a large value. See `preprocess.qc`.
     """
     array = sitk.GetArrayFromImage(image)
     below = array < AIR_HU
     count = int(below.sum())
     if count == 0:
-        return image, 0
+        return image, 0, 0.0
+    _, ny, nx = array.shape
+    yy, xx = np.ogrid[:ny, :nx]
+    ellipse = (((yy + 0.5) / ny - 0.5) ** 2 + ((xx + 0.5) / nx - 0.5) ** 2) <= 0.25
+    inside = int(below[:, ellipse].sum())
+    fraction = inside / (array.shape[0] * int(ellipse.sum()))
     array[below] = AIR_HU
     out = sitk.GetImageFromArray(array)
     out.CopyInformation(image)
-    return out, count
+    return out, count, round(fraction, 4)

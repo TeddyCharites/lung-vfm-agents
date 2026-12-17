@@ -7,9 +7,15 @@ from pydicom.uid import ExplicitVRLittleEndian, generate_uid
 CT_STORAGE = "1.2.840.10008.5.1.4.1.1.2"
 
 
-def write_series(folder, n=32, *, thickness=1.0, padding=None, modality="CT", image_type=None,
-                 patient="DOE^JANE", study_uid=None, z=None):  # fmt: skip
-    """n slices of 8x8 pixels; slice k has value k - 500. Files carry identifying tags."""
+def write_series(
+    folder, n=32, *, thickness=1.0, padding=None, modality="CT", image_type=None,
+    patient="DOE^JANE", study_uid=None, z=None, stored=None, slope=1, intercept=0,
+):  # fmt: skip
+    """n slices of 8x8 pixels; slice k has value k - 500. Files carry identifying tags.
+
+    `stored(k)` (optional) gives the raw unsigned 8x8 array of slice k; with `slope` and `intercept`
+    the HU are stored * slope + intercept, as in real CT files.
+    """
     folder.mkdir(parents=True, exist_ok=True)
     study_uid, series_uid = study_uid or generate_uid(), generate_uid()
     for k in range(n):
@@ -40,9 +46,12 @@ def write_series(folder, n=32, *, thickness=1.0, padding=None, modality="CT", im
         ds.Rows = ds.Columns = 8
         ds.SamplesPerPixel, ds.PhotometricInterpretation = 1, "MONOCHROME2"
         ds.BitsAllocated = ds.BitsStored = 16
-        ds.HighBit, ds.PixelRepresentation = 15, 1
-        ds.RescaleSlope, ds.RescaleIntercept = 1, 0
-        pixels = np.full((8, 8), (z[k] / thickness if z else k) - 500, dtype=np.int16)
+        ds.HighBit, ds.PixelRepresentation = 15, 0 if stored else 1
+        ds.RescaleSlope, ds.RescaleIntercept = slope, intercept
+        if stored:
+            pixels = np.asarray(stored(k), dtype=np.uint16)
+        else:
+            pixels = np.full((8, 8), (z[k] / thickness if z else k) - 500, dtype=np.int16)
         if padding is not None:
             ds.PixelPaddingValue = padding
             pixels[:, :2] = padding

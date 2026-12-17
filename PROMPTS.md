@@ -193,7 +193,8 @@ Lập kế hoạch trước.
 ### W3-1. Công cụ hỗ trợ gán nhãn
 
 ```text
-1) data/osic_select.py: chuyển DICOM OSIC sang NIfTI đã resample, chọn 20 ca lát mỏng nhất, phủ đủ phổi;
+1) data/osic_select.py: chuyển DICOM OSIC sang NIfTI đã resample, chọn 20 ca lát mỏng nhất, phủ đủ phổi, LOẠI ca
+   hu_suspect=true trong meta.json của bước tiền xử lý (ghi số ca bị loại);
    lưu configs/splits/osic_selected.json.
 2) scripts/make_draft_fibrosis.py: VFM gán nhãn trước CHỈ cho 10 ca huấn luyện (ngưỡng HU ở đáy phổi/dưới màng
    phổi làm hộp cho MedSAM2) để tôi chỉnh trong 3D Slicer; 2 lớp: 0 không xơ, 1 xơ. Script từ chối ca test.

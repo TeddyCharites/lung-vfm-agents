@@ -62,6 +62,9 @@ class PreprocessResult(BaseModel):
     size_voxels: tuple[int, int, int] | None = None  # (x, y, z)
     pixel_padding_replaced: bool = False  # outside-FOV voxels set to -1024 HU
     clamped_voxels: int = Field(default=0, ge=0)  # voxels below -1024 HU raised to -1024
+    clamped_fov_fraction: float | None = None  # clamped share inside the inscribed ellipse
+    lung_median_hu: float | None = None  # median HU inside the lung mask (None if not measurable)
+    hu_suspect: bool = False  # HU scale looks wrong: do not trust intensities of this case
     slice_irregular: bool = False  # uneven slice gaps were re-gridded to an even z step
     image_path: str | None = None
     lung_status: StepStatus = "model_unavailable"

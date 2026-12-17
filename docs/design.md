@@ -281,6 +281,10 @@ flowchart LR
 
 4.  Lưu ảnh và mask dạng NIfTI cùng tệp JSON metadata (spacing, thể tích phổi).
 
+5.  **Kiểm tra thang HU (`hu_suspect`).** Một số CT (đã gặp ở OSIC) lưu giá trị pixel lệch khoảng −1000 HU nhưng thẻ RescaleIntercept vẫn bằng 0, nên mô mềm hiện ra khoảng −1000 HU; phép kẹp −1024 sau đó che mất lỗi. Mỗi ca được gắn cờ `hu_suspect=true` nếu (a) HU trung vị trong mặt nạ phổi (chỉ xét khi mặt nạ có ít nhất 1000 voxel) nằm ngoài [−950, −600], hoặc (b) hơn 20% số voxel “trong cơ thể” bị kẹp. Cả ba giá trị `hu_suspect`, `lung_median_hu` và `clamped_fov_fraction` được ghi vào meta.json. **Định nghĩa “trong cơ thể”:** các voxel nằm trong elip nội tiếp của từng lát axial, vì vùng ngoài FOV bình thường nằm ở bốn góc ảnh (khoảng 21% voxel). **Hạn chế:** máy có vùng FOV tròn nhỏ hơn elip nội tiếp làm tỉ lệ bị kẹp cao hơn thực tế, nên có thể bị gắn cờ nhầm; ngưỡng 20% và khoảng [−950, −600] là lựa chọn thiết kế, chưa hiệu chỉnh trên dữ liệu. Cờ chỉ phát hiện, không tự sửa HU.
+
+    **Quy tắc loại ca:** mọi ca có `hu_suspect=true` bị loại khỏi tất cả thí nghiệm (TN1–TN5) và khỏi tiêu chí chọn ca. Báo cáo ghi số ca bị loại theo từng bộ dữ liệu cùng lý do (HU trung vị trong phổi hoặc tỉ lệ voxel bị kẹp).
+
 ### 4.4.2. Luồng nốt phổi
 
 RetinaNet đề xuất các hộp 3D kèm điểm tin cậy. Với mỗi hộp, code lấy lát giữa và hộp 2D tương ứng làm prompt cho MedSAM2; MedSAM2 lan truyền ra mask 3D. Từ mask tính đường kính trục dài, đường kính trung bình hai trục, thể tích, HU trung bình và thùy (giao với mask thùy). Phương án so sánh là đường kính ước lượng trực tiếp từ hộp RetinaNet, đối chiếu với đường viền của bác sĩ trong LIDC-IDRI.
@@ -444,7 +448,7 @@ Hệ thống được đóng gói bằng Docker: ảnh chứa mã nguồn và th
 
 ## 5.2. Gán nhãn xơ phổi
 
-1.  Chọn 20 ca OSIC có lát mỏng và phủ đủ phổi.
+1.  Chọn 20 ca OSIC có lát mỏng, phủ đủ phổi và **không bị cờ `hu_suspect`** (mục 4.4.1); báo cáo số ca OSIC bị loại vì cờ này.
 
 2.  Chia 10 ca huấn luyện / 10 ca test theo bệnh nhân **trước khi gán nhãn**.
 
