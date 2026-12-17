@@ -20,6 +20,14 @@ resolve_data_dir() {
   mkdir -p "$DATA_DIR"
 }
 
+# require_cmd <command> [install hint]: stop early if a tool the script needs is missing
+require_cmd() {
+  command -v "$1" >/dev/null 2>&1 || {
+    echo "Missing command '$1'. ${2:-Install it first.}" >&2
+    exit 1
+  }
+}
+
 # require_space <directory> <bytes needed>
 require_space() {
   local avail

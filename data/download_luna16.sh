@@ -10,6 +10,9 @@
 set -euo pipefail
 source "$(dirname "$0")/_common.sh"
 resolve_data_dir
+require_cmd wget "Install: sudo apt install wget"
+require_cmd unzip "Install: sudo apt install unzip"
+require_cmd awk
 
 # NOTE: URLs come from the LUNA16 page (luna16.grand-challenge.org/Data) and could not be checked
 # from the development sandbox (Zenodo returned 403). The script checks them with --spider first.

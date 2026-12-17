@@ -277,11 +277,13 @@ flowchart LR
 
 2.  Lưu ảnh HU ở spacing gốc, hướng LPS (không cắt cửa sổ, không resample) để mỗi mô hình tự resample và áp cửa sổ riêng; giá trị dưới -1024 HU (vùng ngoài FOV: -2000, -2048, -3024) được kẹp về -1024 và số voxel đã kẹp ghi vào `clamped_voxels` trong meta.json.
 
-3.  Tách phổi và năm thùy bằng lungmask; nếu không tách được thùy, ghi thùy là “không xác định” thay vì đoán. Bước thùy chạy trong tiến trình con và bị ngắt sau 300 giây (bước fusion trên CPU từng treo hơn 10 phút); khi đó giữ mặt nạ phổi R231, `lobes_status="timeout"`, thùy không xác định, ghi vào meta.json và log, và lô vẫn chạy tiếp.
+3.  Tách phổi và năm thùy bằng lungmask; nếu không tách được thùy, ghi thùy là “không xác định” thay vì đoán. Thùy lấy từ LTRCLobes **không dùng fusion với R231** (fusion của lungmask mất hơn 8 phút trên CT xơ nhiều mảnh vụn vì hậu xử lý CPU bậc hai theo số thành phần liên thông); voxel trong mặt nạ phổi R231 chưa có nhãn thùy được gán nhãn của voxel có nhãn gần nhất (`lobe_fill="nearest"`, `lobe_filled_percent` ghi tỉ lệ đã điền), và nhãn thùy không bị cắt theo mặt nạ R231. Cách này đồng thuận với fusion trên 8 ca (Dice trung bình 0,97–0,99 mỗi thùy, thấp nhất 0,87) nhưng đó là độ đồng thuận giữa hai phương pháp, không phải độ chính xác so với nhãn chuẩn, và 8 ca là những ca fusion chạy xong trong 300 giây. Bước thùy chạy trong tiến trình con và bị ngắt sau 300 giây; khi đó giữ mặt nạ phổi R231, `lobes_status="timeout"`, thùy không xác định, ghi vào meta.json và log, và lô vẫn chạy tiếp.
 
 4.  Lưu ảnh và mask dạng NIfTI cùng tệp JSON metadata (spacing, thể tích phổi).
 
 5.  **Kiểm tra thang HU (`hu_suspect`).** Một số CT (đã gặp ở OSIC) lưu giá trị pixel lệch khoảng −1000 HU nhưng thẻ RescaleIntercept vẫn bằng 0, nên mô mềm hiện ra khoảng −1000 HU; phép kẹp −1024 sau đó che mất lỗi. Mỗi ca được gắn cờ `hu_suspect=true` nếu (a) HU trung vị trong mặt nạ phổi (chỉ xét khi mặt nạ có ít nhất 1000 voxel) nằm ngoài [−950, −600], hoặc (b) hơn 20% số voxel “trong cơ thể” bị kẹp. Cả ba giá trị `hu_suspect`, `lung_median_hu` và `clamped_fov_fraction` được ghi vào meta.json. **Định nghĩa “trong cơ thể”:** các voxel nằm trong elip nội tiếp của từng lát axial, vì vùng ngoài FOV bình thường nằm ở bốn góc ảnh (khoảng 21% voxel). **Hạn chế:** máy có vùng FOV tròn nhỏ hơn elip nội tiếp làm tỉ lệ bị kẹp cao hơn thực tế, nên có thể bị gắn cờ nhầm; ngưỡng 20% và khoảng [−950, −600] là lựa chọn thiết kế, chưa hiệu chỉnh trên dữ liệu. Cờ chỉ phát hiện, không tự sửa HU.
+
+    **Cờ `lung_mask_suspect`.** Nếu hơn 5% số voxel có nhãn thùy nằm ngoài mặt nạ phổi R231 (`lobes_outside_lung_fraction` > 0,05) thì R231 có thể đã bỏ sót một vùng phổi; thấy ở 1 trong 8 ca (25% voxel nhãn RLL nằm ngoài mặt nạ, thiếu khoảng 22% thể tích phổi). Ngưỡng 5% là lựa chọn thiết kế. Ca bị cờ bị loại khỏi TN3 (mẫu số % xơ lấy từ mặt nạ phổi) trừ khi người dùng kiểm tra tay. **Hạn chế:** R231 có thể bỏ sót vùng xơ đặc hoặc đông đặc; kiểm tra này chỉ bắt được khi LTRCLobes gán nhãn vùng đó, và không chạy được khi bước thùy timeout hoặc lỗi (`summary` đếm các ca này ở nhóm `lung_mask_not_checked`).
 
     **Quy tắc loại ca:** mọi ca có `hu_suspect=true` bị loại khỏi tất cả thí nghiệm (TN1–TN5) và khỏi tiêu chí chọn ca. Báo cáo ghi số ca bị loại theo từng bộ dữ liệu cùng lý do (HU trung vị trong phổi hoặc tỉ lệ voxel bị kẹp).
 
@@ -448,7 +450,7 @@ Hệ thống được đóng gói bằng Docker: ảnh chứa mã nguồn và th
 
 ## 5.2. Gán nhãn xơ phổi
 
-1.  Chọn 20 ca OSIC có lát mỏng, phủ đủ phổi và **không bị cờ `hu_suspect`** (mục 4.4.1); báo cáo số ca OSIC bị loại vì cờ này.
+1.  Chọn 20 ca OSIC có lát mỏng, phủ đủ phổi và **không bị cờ `hu_suspect` hay `lung_mask_suspect`** (mục 4.4.1; ca bị cờ `lung_mask_suspect` chỉ được giữ nếu người dùng đã kiểm tra tay); báo cáo số ca OSIC bị loại vì từng cờ.
 
 2.  Chia 10 ca huấn luyện / 10 ca test theo bệnh nhân **trước khi gán nhãn**.
 

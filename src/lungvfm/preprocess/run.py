@@ -84,6 +84,10 @@ def process_case(
                 fields |= {
                     "lobe_mask_path": str(final / "lobe_mask.nii.gz"),
                     "lobe_volumes_ml": lungs.lobe_volumes_ml,
+                    "lobe_fill": lungs.lobe_fill,
+                    "lobe_filled_percent": lungs.lobe_filled_percent,
+                    "lobes_outside_lung_fraction": lungs.lobes_outside_lung_fraction,
+                    "lung_mask_suspect": lungs.lung_mask_suspect,
                 }
         hu = check_hu(loaded.image, lungs.lung_mask, loaded.clamped_fov_fraction)
         for reason in hu.reasons:
@@ -98,6 +102,7 @@ def process_case(
             size_voxels=loaded.image.GetSize(),
             pixel_padding_replaced=loaded.pixel_padding_replaced,
             slice_irregular=loaded.slice_irregular,
+            dropped_outlier_slice=loaded.dropped_outlier_slice,
             clamped_voxels=loaded.clamped_voxels,
             clamped_fov_fraction=loaded.clamped_fov_fraction,
             lung_median_hu=hu.lung_median_hu,

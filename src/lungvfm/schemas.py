@@ -65,6 +65,7 @@ class PreprocessResult(BaseModel):
     clamped_fov_fraction: float | None = None  # clamped share inside the inscribed ellipse
     lung_median_hu: float | None = None  # median HU inside the lung mask (None if not measurable)
     hu_suspect: bool = False  # HU scale looks wrong: do not trust intensities of this case
+    dropped_outlier_slice: bool = False  # one stray first/last slice was left out
     slice_irregular: bool = False  # uneven slice gaps were re-gridded to an even z step
     image_path: str | None = None
     lung_status: StepStatus = "model_unavailable"
@@ -74,6 +75,10 @@ class PreprocessResult(BaseModel):
     lobes_status: Literal["ok", "unknown", "timeout"] = "unknown"  # timeout: lobe step killed
     lung_volume_ml: float | None = None
     lobe_volumes_ml: dict[KnownLobe, float] = Field(default_factory=dict)
+    lobe_fill: Literal["nearest"] | None = None  # unlabelled lung voxels filled with nearest lobe
+    lobe_filled_percent: float | None = None  # filled voxels as % of the lung mask
+    lobes_outside_lung_fraction: float | None = None  # share of lobe labels outside the R231 mask
+    lung_mask_suspect: bool = False  # R231 may have missed lung: exclude from TN3 unless checked
     device: str | None = None  # device lungmask really used (CPU after a CUDA fallback)
     runtime_s: float | None = None
     peak_vram_mb: float | None = None
@@ -93,7 +98,9 @@ class PreprocessResult(BaseModel):
                 raise ValueError(f"lung_status={self.lung_status} must not carry lung results")
         elif self.lung_model is None:
             raise ValueError("lung_status=ok needs lung_model (name and version)")
-        if self.lobes_status != "ok" and (self.lobe_mask_path or self.lobe_volumes_ml):
+        if self.lobes_status != "ok" and (
+            self.lobe_mask_path or self.lobe_volumes_ml or self.lobe_fill
+        ):
             raise ValueError(f"lobes_status={self.lobes_status} must not carry lobe results")
         return self
 

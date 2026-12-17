@@ -73,6 +73,8 @@ def test_window_hu():
 
 
 class FakeInferer:
+    lung_fraction = 1.0  # share of x columns that R231 calls lung (the rest is "missed")
+
     def __init__(self, name, fail=None):
         self.name, self.fail = name, fail
 
@@ -81,7 +83,9 @@ class FakeInferer:
             raise self.fail
         shape = sitk.GetArrayViewFromImage(image).shape
         if self.name == "R231":
-            return np.ones(shape, dtype=np.uint8)
+            lung = np.zeros(shape, dtype=np.uint8)
+            lung[..., : int(shape[-1] * self.lung_fraction)] = 1
+            return lung
         return (np.arange(np.prod(shape)).reshape(shape) % 5 + 1).astype(np.uint8)
 
 
@@ -107,6 +111,8 @@ def test_segment_lungs_ok_has_volumes_and_model_version():
     assert out.status == "ok" and out.lobes_status == "ok" and out.device == "cpu"
     assert out.model.name.startswith("lungmask") and out.model.version
     assert out.lung_volume_ml == 1.0  # 1000 voxels of 1 mm^3
+    assert out.lobe_fill == "nearest" and out.lobe_filled_percent == 0.0
+    assert out.lobes_outside_lung_fraction == 0.0 and not out.lung_mask_suspect
     assert sum(out.lobe_volumes_ml.values()) == pytest.approx(1.0, abs=0.1)
     assert set(out.lobe_volumes_ml) == {"LUL", "LLL", "RUL", "RML", "RLL"}
 
@@ -453,3 +459,80 @@ def schemas_preprocess(**kw):
         "lung_status": "ok", "lung_model": {"name": "m", "version": "1"},
     }  # fmt: skip
     return PreprocessResult(**(base | kw))
+
+
+# ---- option B: LTRCLobes without fusion + nearest fill; lung_mask_suspect ----------------------
+
+
+def test_fill_unlabelled_nearest_fills_only_lung_voxels_and_keeps_outside_labels():
+    from lungvfm.preprocess.lungs import fill_unlabelled_nearest
+
+    lung = np.zeros((4, 20, 20), bool)
+    lung[:, 2:18, 2:18] = True
+    lobes = np.zeros((4, 20, 20), np.uint8)
+    lobes[:, 2:18, 2:10] = 1  # gap at x = 10, 11 inside the lung
+    lobes[:, 2:18, 12:18] = 2
+    lobes[:, 0, 0] = 3  # label outside the lung: must stay, nothing is clipped to R231
+    out, filled = fill_unlabelled_nearest(lobes, lung)
+    assert filled == 4 * 16 * 2 and (out[lung] > 0).all()
+    assert out[0, 5, 10] == 1 and out[0, 5, 11] == 2  # nearest labelled voxel
+    assert out[0, 0, 0] == 3 and out[0, 19, 19] == 0  # outside labels kept, empty stays empty
+    assert fill_unlabelled_nearest(lobes, np.zeros_like(lung))[1] == 0
+
+
+def test_segment_lungs_fills_gaps_and_reports_percent():
+    image = make_image(spacing=(1.0, 1.0, 1.0), shape=(10, 10, 10))
+
+    class GappyLobes(FakeInferer):
+        def apply(self, image):
+            labels = super().apply(image)
+            if self.name == "LTRCLobes":
+                labels[:, :, 4:6] = 0  # unlabelled stripe inside the lung
+            return labels
+
+    def factory(name, fill, force_cpu):
+        return GappyLobes(name)
+
+    out = segment_lungs(image, "cpu", factory=factory, lobe_timeout_s=None)
+    assert out.lobe_fill == "nearest" and out.lobe_filled_percent == 20.0
+    assert (sitk.GetArrayViewFromImage(out.lobe_mask) > 0).all()  # no unlabelled lung voxel left
+
+
+def test_lung_mask_suspect_when_lobes_lie_outside_r231(monkeypatch):
+    image = make_image(spacing=(1.0, 1.0, 1.0), shape=(10, 10, 10))
+    monkeypatch.setattr(FakeInferer, "lung_fraction", 0.5)  # R231 "misses" the right half
+    out = segment_lungs(image, "cpu", factory=fake_factory(), lobe_timeout_s=None)
+    assert out.lobes_outside_lung_fraction == 0.5 and out.lung_mask_suspect
+    assert any("lung_mask_suspect" in w for w in out.warnings)
+    # lobes are NOT clipped to the R231 mask: labelled voxels exist outside it
+    lobes = sitk.GetArrayViewFromImage(out.lobe_mask)
+    assert (lobes[..., 5:] > 0).all() and out.lung_volume_ml == 0.5
+
+
+def test_lung_mask_suspect_threshold_is_5_percent(monkeypatch):
+    image = make_image(spacing=(1.0, 1.0, 1.0), shape=(10, 10, 100))
+    monkeypatch.setattr(FakeInferer, "lung_fraction", 0.96)  # 4% outside: below the limit
+    assert not segment_lungs(
+        image, "cpu", factory=fake_factory(), lobe_timeout_s=None
+    ).lung_mask_suspect
+    monkeypatch.setattr(FakeInferer, "lung_fraction", 0.94)  # 6% outside
+    assert segment_lungs(
+        image, "cpu", factory=fake_factory(), lobe_timeout_s=None
+    ).lung_mask_suspect
+
+
+def test_meta_and_summary_carry_lung_mask_qc(tmp_path, salted, monkeypatch):
+    from lungvfm.preprocess.summary import summarize
+
+    root = tmp_path / "in"
+    root.mkdir()
+    sitk.WriteImage(make_image(shape=(8, 8, 8)), str(root / "a.nii.gz"))
+    monkeypatch.setattr(FakeInferer, "lung_fraction", 0.5)
+    out = tmp_path / "out"
+    assert runner.run(root, out, salted, segment=fake_segment)["done"] == 1
+    meta = PreprocessResult.model_validate_json(next(out.rglob("meta.json")).read_text())
+    assert meta.lobe_fill == "nearest" and meta.lung_mask_suspect
+    assert meta.lobes_outside_lung_fraction == 0.5 and meta.lobe_filled_percent is not None
+    summary = summarize(out)
+    assert summary["clean"] == 1 and summary["lung_mask_suspect"] == 1
+    assert summary["clean_for_tn3"] == 0 and len(summary["lung_mask_suspect_cases"]) == 1

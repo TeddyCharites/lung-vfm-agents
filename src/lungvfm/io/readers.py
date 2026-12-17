@@ -24,7 +24,10 @@ log = logging.getLogger(__name__)
 
 AIR_HU = -1024
 REGULAR_TOLERANCE = 0.01  # steps within 1% of the median count as evenly spaced
-MAX_GAP_RATIO = 2.0  # re-grid only if the largest gap is at most 2x the median step
+MAX_GAP_RATIO = 2.0  # re-grid only if the largest gap is at most 2x the median step (+1%)
+OUTLIER_GAP_RATIO = (
+    5.0  # an end slice farther than 5x the median step from its neighbour is dropped
+)
 MIN_SLICES = 30  # fewer slices than this is a scout/localizer or a partial series, not a chest CT
 MAX_SLICE_MM = 2.5  # thicker slices blur small nodules; warn only
 MHD_SUFFIXES = (".mhd", ".mha")
@@ -40,6 +43,7 @@ class LoadedCase:
     series_note: str | None = None
     pixel_padding_replaced: bool = False
     slice_irregular: bool = False  # slices were re-gridded to an even z step
+    dropped_outlier_slice: bool = False  # one stray first/last slice was left out
     clamped_voxels: int = 0  # voxels below -1024 HU raised to -1024 (outside-FOV padding)
     clamped_fov_fraction: float = 0.0  # share of clamped voxels inside the inscribed ellipse
     warnings: list[str] = field(default_factory=list)
@@ -162,21 +166,54 @@ def _file_key(path: Path) -> str:
     return f"{fmt}|{path.name.split('.')[0]}"
 
 
+def _check_slice_spacing(series: _Series) -> tuple[_Series, bool]:
+    """Validate z spacing. Returns (series, dropped_outlier_slice) or raises ValueError.
+
+    - positions repeated: rejected (two images per position; we cannot tell which one to keep);
+    - exactly one end slice farther than 5x the median step from its neighbour: that slice is
+      dropped (a stray image sharing the series UID);
+    - largest remaining gap above 2x the median step (+1% tolerance): rejected, slices are missing.
+    """
+    positions = np.asarray(series.positions)
+    steps = np.diff(positions)
+    if steps.min() <= 0:
+        repeated = len(positions) - len(np.unique(positions))
+        raise ValueError(
+            f"Duplicate slice positions in the series ({repeated} of {len(positions)} slices share "
+            "a position with another slice; probably two images per position)."
+        )
+    dropped = False
+    median_step = float(np.median(steps))
+    first_far = steps[0] > OUTLIER_GAP_RATIO * median_step
+    last_far = steps[-1] > OUTLIER_GAP_RATIO * median_step
+    if first_far != last_far:  # exactly one end is an outlier
+        keep = slice(1, None) if first_far else slice(None, -1)
+        series = _Series(series.files[keep], series.positions[keep], series.header)
+        steps = np.diff(series.positions)
+        median_step = float(np.median(steps))
+        dropped = True
+    regular = bool(np.ptp(steps) <= REGULAR_TOLERANCE * median_step)
+    limit = MAX_GAP_RATIO * (1 + REGULAR_TOLERANCE) * median_step
+    if not regular and steps.max() > limit:
+        raise ValueError(
+            f"Series has a gap of {steps.max() / median_step:.1f}x the median slice step "
+            f"(limit {MAX_GAP_RATIO}x + 1%): slices are missing."
+        )
+    return series, dropped
+
+
 def _read_dicom_dir(root: Path, salt: SecretStr | str | None, min_slices: int) -> LoadedCase:
     key, series, note = _select_series(root, min_slices)
     case_id = make_case_id("|".join(key), salt)  # from the ORIGINAL UIDs, before they are replaced
     log.info("%s: %s", case_id, note)
 
-    steps = np.diff(series.positions)
-    median_step = float(np.median(steps))
-    if steps.min() <= 0:
-        raise ValueError("Duplicate slice positions in the series.")
-    regular = bool(np.ptp(steps) <= REGULAR_TOLERANCE * median_step)
-    if not regular and steps.max() > MAX_GAP_RATIO * median_step:
-        raise ValueError(
-            f"Series has a gap of {steps.max() / median_step:.1f}x the median slice step "
-            f"(limit {MAX_GAP_RATIO}x): slices are missing."
-        )
+    series, dropped = _check_slice_spacing(series)
+    regular = bool(
+        np.ptp(np.diff(series.positions))
+        <= REGULAR_TOLERANCE * np.median(np.diff(series.positions))
+    )
+    if dropped:
+        note += " One stray end slice was dropped (dropped_outlier_slice)."
     with tempfile.TemporaryDirectory(prefix="lungvfm-anon-") as tmp:
         report = anonymize_files(series.files, Path(tmp))  # only now may anonymized be True
         files = sorted(Path(tmp).glob("*.dcm"))
@@ -186,6 +223,8 @@ def _read_dicom_dir(root: Path, salt: SecretStr | str | None, min_slices: int) -
         header = pydicom.dcmread(files[0], stop_before_pixels=True)
     image, replaced = _replace_pixel_padding(image, header)
     warnings = list(report.warnings)
+    if dropped:
+        warnings.append("dropped_outlier_slice: one stray end slice left out of the series")
     if not regular:
         image = _regrid_z(image, series.positions)
         warnings.append("slice_irregular: slices re-gridded to an even z step (linear)")
@@ -197,6 +236,7 @@ def _read_dicom_dir(root: Path, salt: SecretStr | str | None, min_slices: int) -
         series_note=note,
         pixel_padding_replaced=replaced,
         slice_irregular=not regular,
+        dropped_outlier_slice=dropped,
         warnings=warnings,
     )
 

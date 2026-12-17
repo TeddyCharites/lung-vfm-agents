@@ -11,6 +11,7 @@
 set -euo pipefail
 source "$(dirname "$0")/_common.sh"
 resolve_data_dir
+require_cmd uv "Install uv first (see README)."
 
 N="${1:-30}"
 OUT="$DATA_DIR/osic"

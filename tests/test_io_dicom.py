@@ -233,3 +233,48 @@ def test_nifti_and_mhd_values_are_taken_as_hu_unchanged(tmp_path):
         sitk.WriteImage(sitk.GetImageFromArray(array), str(tmp_path / name))
         got = sitk.GetArrayFromImage(read_case(tmp_path / name, SALT).image)
         assert got.tolist() == array.tolist()
+
+
+# ---- slice spacing rules: tolerance on the 2x gap, stray end slice, duplicate positions -----
+
+
+def test_gap_just_over_2x_is_accepted_but_5pct_over_is_not(tmp_path):
+    ok = [float(k) for k in range(10)] + [k + 1.005 for k in range(10, 31)]  # one gap = 2.005x
+    case = read_case(write_series(tmp_path / "a", n=31, z=ok), SALT)
+    assert case.slice_irregular and not case.dropped_outlier_slice
+    bad = [float(k) for k in range(10)] + [k + 1.05 for k in range(10, 31)]  # one gap = 2.05x
+    with pytest.raises(ValueError, match=r"gap of 2\.[01]x"):
+        read_case(write_series(tmp_path / "b", n=31, z=bad), SALT)
+
+
+@pytest.mark.parametrize("where", ["first", "last"])
+def test_one_stray_end_slice_is_dropped_and_flagged(tmp_path, where):
+    regular = [float(k) for k in range(32)]
+    z = [-30.0, *regular] if where == "first" else [*regular, 31.0 + 30.0]
+    case = read_case(write_series(tmp_path / "s", n=33, z=z), SALT)
+    assert case.dropped_outlier_slice and not case.slice_irregular
+    assert case.image.GetSize()[2] == 32  # the stray slice is gone
+    assert any("dropped_outlier_slice" in w for w in case.warnings)
+    assert "dropped" in case.series_note
+
+
+def test_stray_slice_plus_uneven_start_is_dropped_then_regridded(tmp_path):
+    # shape of the real failing case: stray slice, then a 1.2x step, then regular steps
+    z = [-30.0, 0.0, 1.2] + [1.2 + k for k in range(1, 31)]
+    case = read_case(write_series(tmp_path / "s", n=len(z), z=z), SALT)
+    assert case.dropped_outlier_slice and case.slice_irregular
+
+
+def test_two_stray_slices_or_both_ends_are_rejected(tmp_path):
+    two = [-60.0, -30.0] + [float(k) for k in range(32)]
+    with pytest.raises(ValueError, match="gap of 30.0x"):
+        read_case(write_series(tmp_path / "a", n=34, z=two), SALT)
+    both = [-30.0] + [float(k) for k in range(32)] + [61.0]
+    with pytest.raises(ValueError, match="gap of 30.0x"):
+        read_case(write_series(tmp_path / "b", n=34, z=both), SALT)
+
+
+def test_duplicate_positions_message_gives_the_reason(tmp_path):
+    z = [float(k) // 2 for k in range(64)]  # every position twice
+    with pytest.raises(ValueError, match=r"32 of 64 slices share a position"):
+        read_case(write_series(tmp_path / "s", n=64, z=z), SALT)

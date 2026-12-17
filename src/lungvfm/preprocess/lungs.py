@@ -44,6 +44,10 @@ class LungOutput:
     error: str | None = None
 
     lobes_timed_out: bool = False
+    lobe_fill: str | None = None  # "nearest" when unlabelled lung voxels were filled
+    lobe_filled_percent: float | None = None  # filled voxels as % of the R231 lung mask
+    lobes_outside_lung_fraction: float | None = None  # raw lobe labels outside the R231 mask
+    lung_mask_suspect: bool = False  # R231 probably missed lung (see LOBES_OUTSIDE_LUNG_MAX)
     child_peak_vram_mb: float | None = None
 
     @property
@@ -58,6 +62,9 @@ InfererFactory = Callable[[str, str | None, bool], object]
 # runner(image, device, out) -> lobe label array (z, y, x); may append to out.warnings/out.device
 LobeRunner = Callable[[sitk.Image, str, "LungOutput"], np.ndarray]
 DEFAULT_LOBE_TIMEOUT_S = 300.0
+# More than this share of the lobe-labelled voxels outside the R231 lung mask means R231 missed
+# lung (typically dense fibrosis or consolidation). Choice by the user, seen on 1 of 8 cases.
+LOBES_OUTSIDE_LUNG_MAX = 0.05
 
 
 def _lungmask_factory(name: str, fill: str | None, force_cpu: bool):
@@ -111,8 +118,36 @@ def lungmask_lobes(
     out: "LungOutput",
     factory: InfererFactory = _lungmask_factory,
 ) -> np.ndarray:
-    """LTRCLobes with R231 as fill model (the slow "fusion" step on CPU)."""
-    return _apply(factory, "LTRCLobes", "R231", image, device, out)
+    """LTRCLobes alone, without lungmask's R231 fusion.
+
+    The fusion step took 8 minutes on a 320-slice fibrotic CT (single-threaded, quadratic in the
+    number of small components), so unlabelled lung voxels are filled by `fill_unlabelled_nearest`.
+    """
+    return _apply(factory, "LTRCLobes", None, image, device, out)
+
+
+def fill_unlabelled_nearest(lobes: np.ndarray, lung: np.ndarray) -> tuple[np.ndarray, int]:
+    """Give every lung voxel without a lobe label the label of its nearest labelled voxel.
+
+    Returns (filled lobe array, number of voxels filled). Labels outside the lung mask are kept
+    as they are (they feed the lung_mask_suspect check); only lung voxels are ever filled. The
+    search runs inside the bounding box of the lung mask.
+    """
+    from scipy import ndimage
+
+    out = lobes.astype(np.uint8, copy=True)
+    if not lung.any():
+        return out, 0
+    zs, ys, xs = (np.flatnonzero(lung.any(axis=a)) for a in ((1, 2), (0, 2), (0, 1)))
+    box = (slice(zs[0], zs[-1] + 1), slice(ys[0], ys[-1] + 1), slice(xs[0], xs[-1] + 1))
+    sub, sub_lung = out[box], lung[box]
+    todo = sub_lung & (sub == 0)
+    count = int(todo.sum())
+    if count and (sub > 0).any():
+        _, (iz, iy, ix) = ndimage.distance_transform_edt(sub == 0, return_indices=True)
+        sub[todo] = sub[iz, iy, ix][todo]
+        return out, count
+    return out, 0
 
 
 class LobeTimeoutError(TimeoutError):
@@ -238,6 +273,22 @@ def segment_lungs(
             lobes = runner(image, out.device, out)
         else:
             lobes = run_lobes_isolated(lobe_runner, image, out.device, lobe_timeout_s, out)
+        lung_voxels = sitk.GetArrayViewFromImage(out.lung_mask) > 0
+        labelled = lobes > 0
+        if labelled.any():
+            out.lobes_outside_lung_fraction = round(
+                float((labelled & ~lung_voxels).sum() / labelled.sum()), 4
+            )
+            if out.lobes_outside_lung_fraction > LOBES_OUTSIDE_LUNG_MAX:
+                out.lung_mask_suspect = True
+                out.warnings.append(
+                    f"lung_mask_suspect: {out.lobes_outside_lung_fraction:.0%} of lobe-labelled "
+                    "voxels lie outside the R231 lung mask (R231 may have missed lung)"
+                )
+                log.warning("%s", out.warnings[-1])
+        lobes, filled = fill_unlabelled_nearest(lobes, lung_voxels)
+        out.lobe_fill = "nearest"
+        out.lobe_filled_percent = round(100.0 * filled / max(int(lung_voxels.sum()), 1), 2)
         out.lobe_mask = _to_image(lobes, image)
     except LobeTimeoutError as exc:
         out.lobes_timed_out = True
