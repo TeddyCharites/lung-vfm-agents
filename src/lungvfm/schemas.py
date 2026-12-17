@@ -76,9 +76,11 @@ class PreprocessResult(BaseModel):
     lung_volume_ml: float | None = None
     lobe_volumes_ml: dict[KnownLobe, float] = Field(default_factory=dict)
     lobe_fill: Literal["nearest"] | None = None  # unlabelled lung voxels filled with nearest lobe
-    lobe_filled_percent: float | None = None  # filled voxels as % of the lung mask
-    lobes_outside_lung_fraction: float | None = None  # share of lobe labels outside the R231 mask
-    lung_mask_suspect: bool = False  # R231 may have missed lung: exclude from TN3 unless checked
+    lobe_filled_percent: float | None = None  # voxels filled after cleaning, % of lung mask
+    lobes_outside_lung_fraction: float | None = (
+        None  # share of RAW lobe labels outside the R231 mask (before clipping)
+    )
+    lobe_lung_mismatch: bool = False  # lobe mask is suspect: drop from lobe-dependent analyses only
     device: str | None = None  # device lungmask really used (CPU after a CUDA fallback)
     runtime_s: float | None = None
     peak_vram_mb: float | None = None

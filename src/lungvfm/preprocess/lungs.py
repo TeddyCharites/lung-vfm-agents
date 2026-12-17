@@ -1,8 +1,10 @@
 """Lung and five-lobe masks with lungmask (R231 for lungs, LTRCLobes for lobes).
 
-R231 is used for the lung mask because it was trained on diseased lungs as well; lobes come from
-LTRCLobes with R231 as fill model. If lobes cannot be produced they stay "unknown" and nothing is
-guessed. lungmask labels: R231 1 = right, 2 = left; LTRCLobes 1 LUL, 2 LLL, 3 RUL, 4 RML, 5 RLL.
+R231 is used for the lung mask because it was trained on diseased lungs as well. Lobes come from
+raw LTRCLobes output (no lungmask post-processing, no fusion), which is then clipped to the R231
+mask, reduced to the largest component per lobe, and completed by nearest-label fill. If lobes
+cannot be produced they stay "unknown" and nothing is guessed.
+lungmask labels: R231 1 = right, 2 = left; LTRCLobes 1 LUL, 2 LLL, 3 RUL, 4 RML, 5 RLL.
 """
 
 import importlib.metadata
@@ -47,7 +49,7 @@ class LungOutput:
     lobe_fill: str | None = None  # "nearest" when unlabelled lung voxels were filled
     lobe_filled_percent: float | None = None  # filled voxels as % of the R231 lung mask
     lobes_outside_lung_fraction: float | None = None  # raw lobe labels outside the R231 mask
-    lung_mask_suspect: bool = False  # R231 probably missed lung (see LOBES_OUTSIDE_LUNG_MAX)
+    lobe_lung_mismatch: bool = False  # lobe mask suspect (see LOBES_OUTSIDE_LUNG_MAX)
     child_peak_vram_mb: float | None = None
 
     @property
@@ -62,8 +64,8 @@ InfererFactory = Callable[[str, str | None, bool], object]
 # runner(image, device, out) -> lobe label array (z, y, x); may append to out.warnings/out.device
 LobeRunner = Callable[[sitk.Image, str, "LungOutput"], np.ndarray]
 DEFAULT_LOBE_TIMEOUT_S = 300.0
-# More than this share of the lobe-labelled voxels outside the R231 lung mask means R231 missed
-# lung (typically dense fibrosis or consolidation). Choice by the user, seen on 1 of 8 cases.
+# More than this share of the lobe-labelled voxels outside the R231 lung mask means the LOBE mask is
+# suspect: seen once, where LTRCLobes put "RLL" on the table mattress and lost the real lobe.
 LOBES_OUTSIDE_LUNG_MAX = 0.05
 
 
@@ -71,7 +73,15 @@ def _lungmask_factory(name: str, fill: str | None, force_cpu: bool):
     from lungmask import LMInferer
 
     try:
-        return LMInferer(modelname=name, fillmodel=fill, force_cpu=force_cpu, tqdm_disable=True)
+        return LMInferer(
+            modelname=name,
+            fillmodel=fill,
+            force_cpu=force_cpu,
+            tqdm_disable=True,
+            # LTRCLobes stays raw: lungmask keeps one component per label over the whole image
+            # and once kept "RLL" on the table mattress. We clean them inside the lung mask.
+            volume_postprocessing=name != "LTRCLobes",
+        )
     except Exception as exc:  # noqa: BLE001  download or checkpoint problems
         raise ModelLoadError(f"lungmask {name}: {exc}") from exc
 
@@ -118,19 +128,36 @@ def lungmask_lobes(
     out: "LungOutput",
     factory: InfererFactory = _lungmask_factory,
 ) -> np.ndarray:
-    """LTRCLobes alone, without lungmask's R231 fusion.
+    """Raw LTRCLobes labels: no post-processing and no R231 fusion.
 
     The fusion step took 8 minutes on a 320-slice fibrotic CT (single-threaded, quadratic in the
-    number of small components), so unlabelled lung voxels are filled by `fill_unlabelled_nearest`.
+    number of small components); `segment_lungs` cleans and fills the raw labels itself.
     """
     return _apply(factory, "LTRCLobes", None, image, device, out)
+
+
+def keep_largest_in_lung(lobes: np.ndarray, lung: np.ndarray) -> np.ndarray:
+    """Clip lobe labels to the lung mask, then keep the largest connected component of each lobe.
+
+    The order matters: clipping first means that a blob outside the lungs (table, mattress, bowel
+    gas) can never win the "largest component" contest against the real lobe.
+    """
+    from scipy import ndimage
+
+    clipped = np.where(lung, lobes, 0).astype(np.uint8)
+    kept = np.zeros_like(clipped)
+    for label in LOBE_LABELS:
+        components, count = ndimage.label(clipped == label)
+        if count:
+            largest = int(np.argmax(np.bincount(components.ravel())[1:])) + 1
+            kept[components == largest] = label
+    return kept
 
 
 def fill_unlabelled_nearest(lobes: np.ndarray, lung: np.ndarray) -> tuple[np.ndarray, int]:
     """Give every lung voxel without a lobe label the label of its nearest labelled voxel.
 
-    Returns (filled lobe array, number of voxels filled). Labels outside the lung mask are kept
-    as they are (they feed the lung_mask_suspect check); only lung voxels are ever filled. The
+    Returns (filled lobe array, number of voxels filled). Only lung voxels are ever filled; the
     search runs inside the bounding box of the lung mask.
     """
     from scipy import ndimage
@@ -280,12 +307,13 @@ def segment_lungs(
                 float((labelled & ~lung_voxels).sum() / labelled.sum()), 4
             )
             if out.lobes_outside_lung_fraction > LOBES_OUTSIDE_LUNG_MAX:
-                out.lung_mask_suspect = True
+                out.lobe_lung_mismatch = True
                 out.warnings.append(
-                    f"lung_mask_suspect: {out.lobes_outside_lung_fraction:.0%} of lobe-labelled "
-                    "voxels lie outside the R231 lung mask (R231 may have missed lung)"
+                    f"lobe_lung_mismatch: {out.lobes_outside_lung_fraction:.0%} of lobe-labelled "
+                    "voxels lie outside the R231 lung mask (lobe mask is suspect)"
                 )
                 log.warning("%s", out.warnings[-1])
+        lobes = keep_largest_in_lung(lobes, lung_voxels)
         lobes, filled = fill_unlabelled_nearest(lobes, lung_voxels)
         out.lobe_fill = "nearest"
         out.lobe_filled_percent = round(100.0 * filled / max(int(lung_voxels.sum()), 1), 2)

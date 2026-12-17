@@ -87,7 +87,7 @@ def process_case(
                     "lobe_fill": lungs.lobe_fill,
                     "lobe_filled_percent": lungs.lobe_filled_percent,
                     "lobes_outside_lung_fraction": lungs.lobes_outside_lung_fraction,
-                    "lung_mask_suspect": lungs.lung_mask_suspect,
+                    "lobe_lung_mismatch": lungs.lobe_lung_mismatch,
                 }
         hu = check_hu(loaded.image, lungs.lung_mask, loaded.clamped_fov_fraction)
         for reason in hu.reasons:

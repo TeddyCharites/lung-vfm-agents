@@ -9,6 +9,9 @@
          (agreement between options, not accuracy against a gold standard), share of lung-mask
          voxels that get a lobe label, runtime of each option.
 
+  clip:  python scripts/bench_lobes.py clip <preprocessed dir with fusion lobes>
+         compare the current pipeline lobes with the stored fusion lobes and with option B.
+
 A case dir is `<preprocessed>/case-xxxx/` holding image.nii.gz, lung_mask.nii.gz, lobe_mask.nii.gz.
 """
 
@@ -23,7 +26,7 @@ import SimpleITK as sitk
 import torch
 from lungmask import LMInferer, utils
 
-from lungvfm.preprocess.lungs import LOBE_LABELS, fill_unlabelled_nearest
+from lungvfm.preprocess.lungs import LOBE_LABELS, fill_unlabelled_nearest, segment_lungs
 
 PP_LOG: list[tuple[float, tuple]] = []
 _original_pp = utils.postprocessing
@@ -102,13 +105,52 @@ def cmd_dice(args) -> None:
                 row[f"dice_{name}_{lobe}"] = None if d is None else round(d, 4)
         rows.append(row)
         print(json.dumps(row), flush=True)
+    write_csv(rows, args.out)
+
+
+def cmd_clip(args) -> None:
+    """Compare the pipeline's lobes (raw LTRCLobes, clip to lung, largest component, fill) with the
+    fusion result stored in the case dirs and with option B (post-processed LTRCLobes + fill)."""
+    rows = []
+    for case in sorted(args.root.glob("case-*")):
+        meta = json.loads((case / "meta.json").read_text())
+        if meta.get("lobes_status") != "ok" or meta.get("hu_suspect"):
+            continue
+        image = sitk.ReadImage(str(case / "image.nii.gz"))
+        fused = sitk.GetArrayFromImage(sitk.ReadImage(str(case / "lobe_mask.nii.gz")))
+        start = time.perf_counter()
+        out = segment_lungs(image, args.device)
+        seconds = round(time.perf_counter() - start, 1)
+        new = sitk.GetArrayFromImage(out.lobe_mask)
+        lung = sitk.GetArrayFromImage(out.lung_mask) > 0
+        post, _ = run("LTRCLobes", None, image, args.device)
+        option_b, _ = fill_unlabelled_nearest(np.where(lung, post, 0), lung)
+        voxel_ml = float(np.prod(image.GetSpacing())) / 1000
+        row = {
+            "case_id": meta["case_id"], "seconds": seconds,
+            "raw_outside_fraction": out.lobes_outside_lung_fraction,
+            "filled_percent": out.lobe_filled_percent,
+        }  # fmt: skip
+        for label, lobe in LOBE_LABELS.items():
+            row[f"ml_{lobe}"] = round(float((new == label).sum()) * voxel_ml)
+            row[f"ml_fusion_{lobe}"] = round(float((fused == label).sum()) * voxel_ml)
+            row[f"ml_b_{lobe}"] = round(float((option_b == label).sum()) * voxel_ml)
+            for name, other in (("fusion", fused), ("b", option_b)):
+                d = dice(new == label, other == label)
+                row[f"dice_{name}_{lobe}"] = None if d is None else round(d, 4)
+        rows.append(row)
+        print(json.dumps(row), flush=True)
+    write_csv(rows, args.out)
+
+
+def write_csv(rows: list[dict], out: Path) -> None:
     if rows:
-        args.out.parent.mkdir(parents=True, exist_ok=True)
-        with args.out.with_suffix(".csv").open("w", newline="") as fh:
+        out.parent.mkdir(parents=True, exist_ok=True)
+        with out.with_suffix(".csv").open("w", newline="") as fh:
             writer = csv.DictWriter(fh, fieldnames=list(rows[0]))
             writer.writeheader()
             writer.writerows(rows)
-        print(f"wrote {args.out.with_suffix('.csv')} ({len(rows)} cases)")
+        print(f"wrote {out.with_suffix('.csv')} ({len(rows)} cases)")
 
 
 def main() -> None:
@@ -119,10 +161,13 @@ def main() -> None:
     d = sub.add_parser("dice")
     d.add_argument("root", type=Path)
     d.add_argument("--out", type=Path, default=Path("eval/results/lobes_fusion"))
-    for p in (t, d):
+    c = sub.add_parser("clip")
+    c.add_argument("root", type=Path)
+    c.add_argument("--out", type=Path, default=Path("eval/results/lobes_clip"))
+    for p in (t, d, c):
         p.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
     args = parser.parse_args()
-    {"time": cmd_time, "dice": cmd_dice}[args.cmd](args)
+    {"time": cmd_time, "dice": cmd_dice, "clip": cmd_clip}[args.cmd](args)
 
 
 if __name__ == "__main__":

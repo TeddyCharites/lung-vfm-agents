@@ -1,4 +1,4 @@
-"""Count preprocessed cases: clean / hu_suspect / error, plus lung-mask QC groups.
+"""Count preprocessed cases: clean / hu_suspect / error, plus lobe-mask QC groups.
 
     python -m lungvfm.preprocess.summary <output dir of preprocess.run>
 
@@ -6,9 +6,11 @@
 every experiment (design.md 4.4.1). "error" counts failed cases: meta.json with status error plus
 the lines of errors.jsonl (a case that failed before it got a case_id has no meta.json).
 Among clean cases:
-- "lung_mask_suspect": more than 5% of the lobe labels lie outside the R231 lung mask, so R231 may
-  have missed lung; excluded from TN3 unless checked by hand. "clean_for_tn3" = clean minus these.
-- "lung_mask_not_checked": lobes missing (timeout or failure), so that check could not run.
+- "clean_for_tn3": lung mask ok (TN3 uses only the lung mask, so lobe problems do not matter).
+- "clean_for_lobe_analysis": lobes ok and not lobe_lung_mismatch (needed where lobes are used).
+- "lobe_lung_mismatch": more than 5% of the lobe labels lie outside the R231 lung mask, so the lobe
+  mask is suspect.
+- "lobe_mismatch_not_checked": no lobes, so that check could not run.
 - "clean_but_lobes_timeout" and "clean_but_lungs_or_lobes_not_ok": lobe step killed / failed.
 """
 
@@ -20,7 +22,7 @@ from pathlib import Path
 
 def summarize(output: Path) -> dict:
     clean, suspect, lung_failed, timeouts, meta_errors = [], [], [], [], 0
-    lung_suspect, unchecked = [], []
+    mismatch, unchecked, for_tn3, for_lobes = [], [], 0, 0
     for meta_file in sorted(output.glob("case-*/meta.json")):
         meta = json.loads(meta_file.read_text(encoding="utf-8"))
         if meta.get("status") != "ok":
@@ -29,10 +31,12 @@ def summarize(output: Path) -> dict:
             suspect.append(meta["case_id"])
         else:
             clean.append(meta["case_id"])
-            if meta.get("lung_mask_suspect"):
-                lung_suspect.append(meta["case_id"])
+            for_tn3 += meta.get("lung_status") == "ok"
+            for_lobes += meta.get("lobes_status") == "ok" and not meta.get("lobe_lung_mismatch")
+            if meta.get("lobe_lung_mismatch"):
+                mismatch.append(meta["case_id"])
             if meta.get("lobes_outside_lung_fraction") is None:
-                unchecked.append(meta["case_id"])  # no lobes, so the R231 check could not run
+                unchecked.append(meta["case_id"])  # no lobes, so the check could not run
             if meta.get("lobes_status") == "timeout":
                 timeouts.append(meta["case_id"])
             elif meta.get("lung_status") != "ok" or meta.get("lobes_status") != "ok":
@@ -43,13 +47,14 @@ def summarize(output: Path) -> dict:
         "clean": len(clean),
         "hu_suspect": len(suspect),
         "error": max(meta_errors, logged),
-        "clean_for_tn3": len(clean) - len(lung_suspect),
-        "lung_mask_suspect": len(lung_suspect),
-        "lung_mask_not_checked": len(unchecked),
+        "clean_for_tn3": for_tn3,
+        "clean_for_lobe_analysis": for_lobes,
+        "lobe_lung_mismatch": len(mismatch),
+        "lobe_mismatch_not_checked": len(unchecked),
         "clean_but_lobes_timeout": len(timeouts),
         "clean_but_lungs_or_lobes_not_ok": len(lung_failed),
         "hu_suspect_cases": suspect,
-        "lung_mask_suspect_cases": lung_suspect,
+        "lobe_lung_mismatch_cases": mismatch,
         "lobes_timeout_cases": timeouts,
         "lung_failed_cases": lung_failed,
     }

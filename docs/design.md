@@ -277,13 +277,17 @@ flowchart LR
 
 2.  Lưu ảnh HU ở spacing gốc, hướng LPS (không cắt cửa sổ, không resample) để mỗi mô hình tự resample và áp cửa sổ riêng; giá trị dưới -1024 HU (vùng ngoài FOV: -2000, -2048, -3024) được kẹp về -1024 và số voxel đã kẹp ghi vào `clamped_voxels` trong meta.json.
 
-3.  Tách phổi và năm thùy bằng lungmask; nếu không tách được thùy, ghi thùy là “không xác định” thay vì đoán. Thùy lấy từ LTRCLobes **không dùng fusion với R231** (fusion của lungmask mất hơn 8 phút trên CT xơ nhiều mảnh vụn vì hậu xử lý CPU bậc hai theo số thành phần liên thông); voxel trong mặt nạ phổi R231 chưa có nhãn thùy được gán nhãn của voxel có nhãn gần nhất (`lobe_fill="nearest"`, `lobe_filled_percent` ghi tỉ lệ đã điền), và nhãn thùy không bị cắt theo mặt nạ R231. Cách này đồng thuận với fusion trên 8 ca (Dice trung bình 0,97–0,99 mỗi thùy, thấp nhất 0,87) nhưng đó là độ đồng thuận giữa hai phương pháp, không phải độ chính xác so với nhãn chuẩn, và 8 ca là những ca fusion chạy xong trong 300 giây. Bước thùy chạy trong tiến trình con và bị ngắt sau 300 giây; khi đó giữ mặt nạ phổi R231, `lobes_status="timeout"`, thùy không xác định, ghi vào meta.json và log, và lô vẫn chạy tiếp.
+3.  Tách phổi và năm thùy bằng lungmask; nếu không tách được thùy, ghi thùy là “không xác định” thay vì đoán. Thùy lấy từ LTRCLobes **thô** (không hậu xử lý của lungmask, không fusion với R231), rồi: (1) chỉ giữ nhãn nằm trong mặt nạ phổi R231, (2) giữ khối liên thông lớn nhất của mỗi thùy, (3) voxel phổi chưa có nhãn được gán nhãn của voxel có nhãn gần nhất (`lobe_fill="nearest"`). meta.json ghi `lobes_outside_lung_fraction` (tỉ lệ nhãn thùy thô nằm ngoài R231, tính trước khi cắt) và `lobe_filled_percent`, để còn phát hiện nếu R231 bỏ sót phổi. Fusion bị bỏ vì mất hơn 8 phút trên CT xơ (hậu xử lý CPU bậc hai theo số thành phần liên thông). So sánh trên 8 ca ở `eval/results/lobes_clip.csv`; đó là độ đồng thuận giữa các phương pháp, không phải độ chính xác so với nhãn chuẩn.
+
+    **Phát hiện (ca OSIC `case-5cf1ea395940`):** LTRCLobes gán nhãn RLL cho cả đệm bàn chụp (khối ngoài phổi, chạy suốt 433 lát, HU trung vị khoảng −900). Hậu xử lý của lungmask chỉ giữ một khối cho mỗi nhãn trên toàn ảnh và đã giữ khối ở đệm, bỏ RLL thật (473 mL trong phổi); sau đó vùng RLL thật bị gán cho RML và RUL. Mặt nạ R231 của ca này đúng. Vì vậy phải cắt theo mặt nạ phổi **trước** khi chọn khối lớn nhất. **Hạn chế:** nếu R231 bỏ sót một vùng phổi thì vùng đó không có nhãn thùy.
+
+    Bước thùy chạy trong tiến trình con và bị ngắt sau 300 giây; khi đó giữ mặt nạ phổi R231, `lobes_status="timeout"`, thùy không xác định, ghi vào meta.json và log, và lô vẫn chạy tiếp.
 
 4.  Lưu ảnh và mask dạng NIfTI cùng tệp JSON metadata (spacing, thể tích phổi).
 
 5.  **Kiểm tra thang HU (`hu_suspect`).** Một số CT (đã gặp ở OSIC) lưu giá trị pixel lệch khoảng −1000 HU nhưng thẻ RescaleIntercept vẫn bằng 0, nên mô mềm hiện ra khoảng −1000 HU; phép kẹp −1024 sau đó che mất lỗi. Mỗi ca được gắn cờ `hu_suspect=true` nếu (a) HU trung vị trong mặt nạ phổi (chỉ xét khi mặt nạ có ít nhất 1000 voxel) nằm ngoài [−950, −600], hoặc (b) hơn 20% số voxel “trong cơ thể” bị kẹp. Cả ba giá trị `hu_suspect`, `lung_median_hu` và `clamped_fov_fraction` được ghi vào meta.json. **Định nghĩa “trong cơ thể”:** các voxel nằm trong elip nội tiếp của từng lát axial, vì vùng ngoài FOV bình thường nằm ở bốn góc ảnh (khoảng 21% voxel). **Hạn chế:** máy có vùng FOV tròn nhỏ hơn elip nội tiếp làm tỉ lệ bị kẹp cao hơn thực tế, nên có thể bị gắn cờ nhầm; ngưỡng 20% và khoảng [−950, −600] là lựa chọn thiết kế, chưa hiệu chỉnh trên dữ liệu. Cờ chỉ phát hiện, không tự sửa HU.
 
-    **Cờ `lung_mask_suspect`.** Nếu hơn 5% số voxel có nhãn thùy nằm ngoài mặt nạ phổi R231 (`lobes_outside_lung_fraction` > 0,05) thì R231 có thể đã bỏ sót một vùng phổi; thấy ở 1 trong 8 ca (25% voxel nhãn RLL nằm ngoài mặt nạ, thiếu khoảng 22% thể tích phổi). Ngưỡng 5% là lựa chọn thiết kế. Ca bị cờ bị loại khỏi TN3 (mẫu số % xơ lấy từ mặt nạ phổi) trừ khi người dùng kiểm tra tay. **Hạn chế:** R231 có thể bỏ sót vùng xơ đặc hoặc đông đặc; kiểm tra này chỉ bắt được khi LTRCLobes gán nhãn vùng đó, và không chạy được khi bước thùy timeout hoặc lỗi (`summary` đếm các ca này ở nhóm `lung_mask_not_checked`).
+    **Cờ `lobe_lung_mismatch` (nghi ngờ mặt nạ thùy).** Bật khi hơn 5% số voxel có nhãn thùy nằm ngoài mặt nạ phổi R231 (`lobes_outside_lung_fraction` > 0,05). Tỉ lệ tính trên nhãn thô. Cờ báo rằng nhãn thùy thô có nhiều phần ngoài phổi (LTRCLobes nhầm, hoặc R231 sót phổi): mặt nạ thùy cần xem lại, dù đã được làm sạch. Ca bị cờ **không bị loại khỏi TN3** (TN3 chỉ dùng mặt nạ phổi), chỉ bị loại khỏi các phân tích cần thùy. Ngưỡng 5% là lựa chọn thiết kế. **Hạn chế:** cờ không bắt được nhãn thùy sai nhưng vẫn nằm trong phổi, không chạy được khi bước thùy timeout hoặc lỗi (`summary` đếm ở nhóm `lobe_mismatch_not_checked`), và chưa kiểm chứng R231 có bỏ sót vùng xơ đặc hay không.
 
     **Quy tắc loại ca:** mọi ca có `hu_suspect=true` bị loại khỏi tất cả thí nghiệm (TN1–TN5) và khỏi tiêu chí chọn ca. Báo cáo ghi số ca bị loại theo từng bộ dữ liệu cùng lý do (HU trung vị trong phổi hoặc tỉ lệ voxel bị kẹp).
 
@@ -440,7 +444,7 @@ Hệ thống được đóng gói bằng Docker: ảnh chứa mã nguồn và th
 | **Bộ dữ liệu**       | **Nội dung**                             | **Số ca dùng**           | **Dùng cho**                 |
 |----------------------|------------------------------------------|--------------------------|------------------------------|
 | LUNA16               | 888 ca CT, vị trí và đường kính nốt      | subset0 (~89 ca)         | Kiểm tra pipeline, RetinaNet |
-| LIDC-IDRI            | 1.018 ca CT, đường viền nốt của 4 bác sĩ | ~130 ca ngoài LUNA16     | TN1 phân đoạn và đo nốt      |
+| LIDC-IDRI            | 1.018 ca CT, đường viền nốt của 4 bác sĩ | 95 ca ngoài LUNA16       | TN1 phân đoạn và đo nốt      |
 | CT-RATE (validation) | CT ngực kèm 18 nhãn bất thường           | \[~200\] ca              | TN2 sàng lọc zero-shot       |
 | OSIC                 | CT bệnh nhân xơ phổi kèm FVC             | 20 ca tự gán nhãn        | TN3 phân đoạn xơ             |
 | Bộ đầu–cuối          | Lấy từ LIDC (ngoài LUNA16) và CT-RATE    | \[20–30\] ca             | TN5 cấy lỗi                  |
@@ -450,7 +454,7 @@ Hệ thống được đóng gói bằng Docker: ảnh chứa mã nguồn và th
 
 ## 5.2. Gán nhãn xơ phổi
 
-1.  Chọn 20 ca OSIC có lát mỏng, phủ đủ phổi và **không bị cờ `hu_suspect` hay `lung_mask_suspect`** (mục 4.4.1; ca bị cờ `lung_mask_suspect` chỉ được giữ nếu người dùng đã kiểm tra tay); báo cáo số ca OSIC bị loại vì từng cờ.
+1.  Chọn 20 ca OSIC có lát mỏng, phủ đủ phổi và **không bị cờ `hu_suspect`** (mục 4.4.1; cờ `lobe_lung_mismatch` không loại ca vì TN3 chỉ dùng mặt nạ phổi); báo cáo số ca OSIC bị loại vì cờ này.
 
 2.  Chia 10 ca huấn luyện / 10 ca test theo bệnh nhân **trước khi gán nhãn**.
 
@@ -510,9 +514,9 @@ TN4 (tách thùy bằng VISTA3D) đã bỏ, chuyển thành hướng phát tri�
 
 ### TN1. Phân đoạn và đo nốt phổi
 
-1.  **Bắt buộc loại 888 ca LUNA16** (so SeriesInstanceUID; loại theo bệnh nhân) vì RetinaNet đã huấn luyện trên đó. Dùng ~130 ca LIDC-IDRI còn lại, chỉ tính nốt từ 3 mm; đường viền đồng thuận ≥ 3/4 bác sĩ làm chuẩn (pylidc). Số ca thực có nốt đủ điều kiện ghi trong kết quả.
+1.  **Bắt buộc loại 888 ca LUNA16** (so SeriesInstanceUID; loại theo bệnh nhân) vì RetinaNet đã huấn luyện trên đó. Dùng 95 ca LIDC-IDRI ngoài LUNA16 đạt tiêu chí (dự kiến ban đầu ~130), chỉ tính nốt từ 3 mm; đường viền đồng thuận ≥ 3/4 bác sĩ làm chuẩn (pylidc). Số ca thực có nốt đủ điều kiện ghi trong kết quả.
 
-2.  Chia theo bệnh nhân ~30 validation / ~100 test, seed cố định, lưu configs/splits/. Ngưỡng Verifier chỉ chọn trên validation.
+2.  Chia theo bệnh nhân 30 validation / 65 test (seed 0, `configs/splits/lidc_tn1.json`; dự kiến ban đầu 30/100; chốt lại ở W2-1). Ngưỡng Verifier chỉ chọn trên validation.
 
 3.  Chạy RetinaNet lấy hộp; ghép hộp với nốt chuẩn theo khoảng cách tâm; chạy MedSAM2 với từng hộp.
 
@@ -568,7 +572,7 @@ TN4 (tách thùy bằng VISTA3D) đã bỏ, chuyển thành hướng phát tri�
 
 | **Tuần** | **Công việc**                                                                                                                    | **Sản phẩm**                         |
 |----------|----------------------------------------------------------------------------------------------------------------------------------|--------------------------------------|
-| 1        | Khởi tạo repo; tải LUNA16 subset0, ~130 ca LIDC-IDRI ngoài LUNA16; đăng ký CT-RATE, OSIC; tiền xử lý; tích hợp RetinaNet; RAG với PDF hướng dẫn | Pipeline nền tảng, baseline nốt, RAG |
+| 1        | Khởi tạo repo; tải LUNA16 subset0, 95 ca LIDC-IDRI ngoài LUNA16; đăng ký CT-RATE, OSIC; tiền xử lý; tích hợp RetinaNet; RAG với PDF hướng dẫn | Pipeline nền tảng, baseline nốt, RAG |
 | 2        | Tích hợp MedSAM2 (TN1, baseline ngưỡng HU); CT-CLIP trên tập con CT-RATE validation (TN2)                                       | TN1, TN2                             |
 | 3        | Gán nhãn 20 ca OSIC (train: chỉnh từ VFM; test: từ đầu); phương án A, B (k = 5, 10) và nnU-Net (k = 10)                                     | TN3                                  |
 | 4        | Đồ thị đa tác tử: Supervisor, Vision Orchestrator, Verifier, Guideline, Writer, Critic; Gemini; giao diện Gradio; chế độ demo    | Hệ thống đầu–cuối                    |
