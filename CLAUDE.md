@@ -119,7 +119,7 @@ uv run uvicorn lungvfm.api.main:app --reload
 - [x] W1-1 Khung dự án, môi trường, kiểm tra GPU
 - [x] W1-D Demo khung end-to-end (dữ liệu tổng hợp, tool stub)
 - [x] W1-2 Đọc dữ liệu, ẩn danh, tiền xử lý
-- [ ] W1-3 Script tải dữ liệu
+- [x] W1-3 Script tải dữ liệu
 - [ ] W1-4 RetinaNet baseline
 - [ ] W1-5 RAG hướng dẫn lâm sàng
 - [ ] W2-1 MedSAM2 + TN1
@@ -147,6 +147,10 @@ uv run uvicorn lungvfm.api.main:app --reload
 - 2026-12-17: chuyển Lung-RADS từ v2022 sang **v2026** (tệp `Lung-RADS-v2026-Table-and-Notes.pdf`). Đã đối chiếu trong PDF: Note 2 (trang 3) đo trục dài/ngắn làm tròn mm nguyên, đường kính trung bình cũng làm tròn mm nguyên; Note 3: tăng trưởng = tăng ≥ 2 mm đường kính trung bình trong 12 tháng. Mọi ngưỡng khác phải trích từ PDF, không đoán.
 - Việc để lại cho W2-1 (hướng đề xuất, chưa code): giữ `diameter_mm` là số thực trong schema (dùng cho sai số TN1); chỉ làm tròn mm nguyên theo Note 2 của Lung-RADS v2026 khi Writer viết báo cáo; Critic so số đã làm tròn trong báo cáo với giá trị công cụ làm tròn đúng cùng cách (một hàm làm tròn dùng chung cho Writer và Critic). Cần đối chiếu với dung sai ±0.1 của quy tắc 1 khi code; chưa sửa code đo.
 - 2026-12-17 (W1-2): thùy = LTRCLobes thô (không hậu xử lý, không fusion) → cắt theo mask R231 → khối lớn nhất mỗi thùy → điền gần nhất (`lobe_fill="nearest"`); fusion lungmask mất >8 phút/ca xơ, hậu xử lý lungmask từng giữ nhầm "RLL" ở đệm bàn chụp. Cờ `lobe_lung_mismatch` (>5% nhãn thùy ngoài mask R231) = nghi ngờ mask thùy (đã gặp: nhãn RLL nằm trên đệm bàn chụp, R231 đúng): không loại khỏi TN3, chỉ loại khỏi phân tích cần thùy. Đọc series: khe lớn nhất ≤ 2×(1+1%) trung vị thì dựng lại lưới z; đúng 1 lát lạc ở đầu/cuối (khe > 5×) thì bỏ (`dropped_outlier_slice`); vị trí z trùng thì từ chối.
+- Việc để lại cho W4-1: đổi tên công cụ `segment_lobes_vfm` → `segment_lobes` (thùy lấy từ lungmask, không phải VFM) khi làm schema và MCP server.
+- 2026-12-17 (W1-3 xong): LUNA16 subset0 89 ca, LIDC 95 ca (30/65), danh sách CT-RATE 200 ca, OSIC 30 ca. Ảnh QC: đã xem 1 nốt 13.6 mm, đúng vị trí; nốt nhỏ kiểm định lượng ở W1-4 (FROC so với annotations.csv). Review: sửa lỗi `case_id` trùng cho file `.mhd`/`.nii` có dấu chấm trong tên.
+- Việc để lại cho W1-4 (từ review): `_safe_message` chỉ che đúng đường dẫn đầu vào, đường dẫn khác trong thông báo lỗi có thể lọt vào log (quy tắc 4); mask phổi rỗng hoặc thùy toàn 0 vẫn báo `ok` và không được kiểm HU (quy tắc 2); `errors.jsonl` cộng dồn làm `summary` đếm lỗi trùng khi chạy lại; ca có lỗi phổi/thùy không được chạy lại; `summary` với thư mục sai in toàn 0; `discover_cases` chỉ xét file đầu khi nhận thư mục DICOM.
+- Việc để lại (từ review, chưa gắn bước): `download_lidc.py` coi series tải dở là xong; danh sách ẩn danh thiếu vài thẻ (PatientWeight, EthnicGroup, VR PN); `qc_overlay.py` chưa nhận `lobe_mask.nii.gz` của bước tiền xử lý; CSV trong `eval/results/` chưa ghi phiên bản mô hình.
 - Việc để lại cho W1-5: câu có trích dẫn `[Tài liệu, mục …, trang …]` được miễn kiểm chẩn đoán, nên phải kiểm trích dẫn có thật trong kết quả RAG.
 - 2026-12-17 (W1-2 xong): 30 ca OSIC → 29 xử lý, 1 lỗi (vị trí z trùng), 2 `hu_suspect`, 27 ca sạch cho TN3, 5 `lobe_lung_mismatch` (22 ca cho phân tích cần thùy), 0 timeout; đã xem mask trong 3D Slicer. Cache tải lên của Gradio tự xóa sau 10 phút và khi tắt app (`delete_cache`).
 - Việc để lại cho W1-5: số trong trích dẫn hướng dẫn (ví dụ "mục 4.2") đang bị Critic coi là số viết tay; phải đưa trích dẫn qua placeholder và loại khỏi kiểm số.
@@ -155,7 +159,7 @@ uv run uvicorn lungvfm.api.main:app --reload
 - Việc để lại cho W4-3: từ chối duyệt chỉ nằm ở `CaseRunner.review`; API phải đi qua hàm này.
 - Việc để lại cho W5-2: trước khi đưa ca thật lên cloud, thu hẹp `allowed_paths` về `STORAGE_DIR/demo`.
 - 2026-12-16 (đổi phương pháp): khớp mask–hộp chỉ là kiểm nhất quán; nguồn độc lập là CT-CLIP và luật HU/hình thái; RQ4 đo precision theo mức tin cậy trên LIDC. TN5 là thí nghiệm cấy lỗi (A1 cũng dùng placeholder), gồm cả đo hiệu năng (TN6 cũ).
-- 2026-12-16 (đổi phương pháp): TN1 bắt buộc loại LUNA16 (95 ca đạt tiêu chí, 30 validation / 65 test, thay cho dự kiến ~130 = 30/100; chốt ở W2-1), thêm baseline ngưỡng HU và trần đồng thuận 4 bác sĩ. TN3 còn 20 ca (10/10), nnU-Net chỉ k=10, 3 seed, 100 epoch. Bỏ TN4/VISTA3D (hướng phát triển); thùy lấy từ lungmask. Tên công cụ `segment_lobes_vfm` giữ nguyên tới W1-2.
+- 2026-12-16 (đổi phương pháp): TN1 bắt buộc loại LUNA16 (95 ca đạt tiêu chí, 30 validation / 65 test, thay cho dự kiến ~130 = 30/100; chốt ở W2-1), thêm baseline ngưỡng HU và trần đồng thuận 4 bác sĩ. TN3 còn 20 ca (10/10), nnU-Net chỉ k=10, 3 seed, 100 epoch. Bỏ TN4/VISTA3D (hướng phát triển); thùy lấy từ lungmask. Tên công cụ `segment_lobes_vfm` giữ nguyên tới W4-1.
 - Việc để lại cho W2-1: hỏi tác giả MedSAM2 có huấn luyện trên LIDC không (đối chiếu Supplementary Table 1, arXiv 2504.03600); thêm `nodule_type` vào schema.
 - 2026-12-16 (TN3): chia train/test trước khi gán nhãn; chỉ 10 ca huấn luyện được VFM gán nhãn trước, 10 ca test gán từ đầu; chỉ số test tính trên các lát đã gán tay.
 - 2026-12-16 (W1-5): đánh giá RAG bằng ~30 câu hỏi có đáp án người dùng tự tra; chỉ số chính là tỉ lệ trích dẫn đúng (tài liệu, mục, trang).

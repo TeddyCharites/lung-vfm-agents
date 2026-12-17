@@ -162,8 +162,11 @@ def identify_case(path: Path, salt: SecretStr | str | None, min_slices: int = MI
 
 
 def _file_key(path: Path) -> str:
-    fmt = "mhd" if path.name.lower().endswith(MHD_SUFFIXES) else "nifti"
-    return f"{fmt}|{path.name.split('.')[0]}"
+    name = path.name
+    fmt = "mhd" if name.lower().endswith(MHD_SUFFIXES) else "nifti"
+    # Strip only the image suffix: LUNA16 names are UIDs full of dots ("1.3.6.1...mhd")
+    suffix = next(s for s in MHD_SUFFIXES + NIFTI_SUFFIXES if name.lower().endswith(s))
+    return f"{fmt}|{name[: -len(suffix)]}"
 
 
 def _check_slice_spacing(series: _Series) -> tuple[_Series, bool]:

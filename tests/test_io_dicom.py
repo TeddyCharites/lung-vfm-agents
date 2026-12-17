@@ -8,7 +8,7 @@ import SimpleITK as sitk
 from dicom_helpers import write_series
 from lungvfm.io.anonymize import anonymize_dicom
 from lungvfm.io.case_id import MissingSaltError, make_case_id
-from lungvfm.io.readers import read_case
+from lungvfm.io.readers import identify_case, read_case
 
 SALT = "test-salt-not-secret"
 
@@ -278,3 +278,11 @@ def test_duplicate_positions_message_gives_the_reason(tmp_path):
     z = [float(k) // 2 for k in range(64)]  # every position twice
     with pytest.raises(ValueError, match=r"32 of 64 slices share a position"):
         read_case(write_series(tmp_path / "s", n=64, z=z), SALT)
+
+
+def test_case_ids_differ_for_dotted_file_names(tmp_path):
+    # LUNA16 names are UIDs: cutting at the first dot gave every case the same id
+    names = ["1.3.6.1.4.1.111.mhd", "1.3.6.1.4.1.222.mhd", "scan.v1.nii.gz", "scan.v2.nii.gz"]
+    assert len({identify_case(tmp_path / n, SALT) for n in names}) == len(names)
+    same = identify_case(tmp_path / "1.3.6.MHD", SALT)
+    assert same == identify_case(tmp_path / "1.3.6.mhd", SALT)  # suffix case does not matter

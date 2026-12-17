@@ -7,7 +7,7 @@ Nothing here is committed except the small case lists in `configs/splits/`.
 | Set | Use | Script | Download | Peak disk |
 |---|---|---|---|---|
 | LUNA16 subset0 (~89 cases) | **Sanity check of the RetinaNet pipeline only. Never for evaluation** (the bundle was trained on LUNA16) | `download_luna16.sh` | ~6 GB (estimate: 1/10 of ~60 GB; the script prints the real size) | ~12 GB |
-| LIDC-IDRI, ~130 cases outside LUNA16 | TN1 | see `lidc_subset.md` | printed by `download_lidc.py --dry-run` | = download |
+| LIDC-IDRI, 95 cases outside LUNA16 | TN1 | see `lidc_subset.md` | printed by `download_lidc.py --dry-run` | = download |
 | CT-RATE validation, 200 cases | TN2 | `download_ct_rate.py` | **Not downloaded in W1-3**, only the case list (`configs/splits/ct_rate_val.json`). Images are 42.2 GB (measured), fetched in W2-2 | ~5 GB with batches of 20 |
 | OSIC, 30 candidate patients | TN3 (20 will be used) | `download_osic.sh` | the Kaggle zip is large (unknown until downloaded; the script wants 30 GB free) | zip + subset, printed at the end |
 

@@ -1,6 +1,6 @@
 # LIDC-IDRI subset for TN1 (outside LUNA16)
 
-Goal: about 130 LIDC-IDRI cases that LUNA16 did not use, because the RetinaNet bundle was trained on
+Goal: 95 (all eligible) LIDC-IDRI cases that LUNA16 did not use, because the RetinaNet bundle was trained on
 LUNA16 (rule 5). Exclusion is **by patient**, not only by series. No NBIA Data Retriever is needed:
 `tcia_utils` downloads by SeriesInstanceUID. Run everything inside tmux.
 
