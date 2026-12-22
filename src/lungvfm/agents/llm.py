@@ -81,7 +81,11 @@ class FakeLLM:
 
         lines += ["", "## Khuyến nghị"]
         if v["guideline_hits"]:
-            lines += [f"- Xem {h['document']}, mục {h['section']}." for h in v["guideline_hits"]]
+            # The citation is filled in from the search result, never typed by the model
+            lines += [
+                f"- Tham khảo hướng dẫn: {{guideline_{n}.citation}}."
+                for n in range(1, len(v["guideline_hits"]) + 1)
+            ]
         else:
             lines.append("Chưa có khuyến nghị: hệ RAG hướng dẫn lâm sàng chưa sẵn sàng.")
 

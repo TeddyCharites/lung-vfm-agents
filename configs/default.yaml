@@ -17,3 +17,10 @@ verifier:
 # RetinaNet boxes below this score are not reported. NOT tuned yet (tune on LIDC validation).
 detector:
   score_threshold: 0.5
+
+# Guideline retrieval: passages kept, reranker on/off, candidates handed to the reranker
+rag:
+  top_k: 4
+  rerank: true
+  candidates: 20
+  device: cpu

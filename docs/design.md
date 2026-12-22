@@ -345,7 +345,14 @@ RetinaNet đề xuất các hộp 3D kèm điểm tin cậy. Với mỗi hộp, 
 
 - **Truy xuất:** BM25 kết hợp vector bge-m3, gộp RRF (k = 60), sắp xếp lại bằng bge-reranker-v2-m3, giữ 3–5 đoạn.
 
-- **Trả lời:** bắt buộc trích dẫn; không có đoạn phù hợp thì trả lời không tìm thấy.
+- **Trả lời:** bắt buộc trích dẫn; không có đoạn phù hợp thì trả lời không tìm thấy. *Giới hạn đã biết (W1-5):* chưa có ngưỡng "không tìm thấy"; công cụ luôn trả top-k. Điểm top-1 (RRF, rerank) của mọi câu, kể cả câu ngoài phạm vi, được lưu trong `eval/results/rag_eval.csv` để chọn ngưỡng từ dữ liệu sau.
+
+- **Cài đặt (W1-5):** `rag/ingest.py` đọc PDF bằng pypdf theo *hồ sơ riêng từng tài liệu* (phông và cỡ chữ quyết định đâu là tiêu đề; Lung-RADS tách theo Category và Note; dừng ở mục "References"). `rag/retriever.py` có 4 chế độ (`vector`, `bm25`, `rrf`, `rrf_rerank`); mô hình nạp từ `$DATA_DIR/models/rag/` (`local_files_only`), thiếu mô hình thì `status="error"`, thiếu chỉ mục thì `model_unavailable`, không tự đổi phương pháp. Mô hình ghim theo commit Hugging Face; chỉ mục lưu băm SHA-256 của chunk và PDF nguồn.
+
+- **Số trang:** trích dẫn dùng *số trang PDF đếm từ 1*. Số trang in trên giấy (Fleischner 228–243, IPF e21…) lưu ở `printed_page`, không dùng để chấm. Trích dẫn do code dựng (`[Tài liệu, mục …, trang N]`); Writer chỉ viết `{guideline_N.citation}`. Critic miễn kiểm chẩn đoán cho câu chỉ khi mọi trích dẫn trong câu đúng là trích dẫn do công cụ trả về cho ca đó; trích dẫn lạ bị báo lỗi, số trang trong trích dẫn thật không bị coi là số đo.
+
+- **Hạn chế (W1-5):** (1) câu có trích dẫn thật vẫn được miễn kiểm chẩn đoán, nên "… ung thư phổi [trích dẫn thật]" qua được Critic; bác sĩ duyệt là chốt cuối. (2) Truy vấn của nút guideline còn cố định ("lung nodule follow-up recommendation"), chưa theo đặc điểm ca (xơ phổi, kích thước), và chưa có ngưỡng "không tìm thấy". (3) Mẫu `forbidden_claims` là regex, không bắt được mọi cách diễn đạt (ví dụ "Nốt 3 ác tính" không có "là"). (4) Retriever giữ khóa thư mục Qdrant suốt tiến trình: không xây lại chỉ mục khi app đang chạy.
+- **Hạn chế dữ liệu:** một số khuyến cáo in nghiêng đậm trong PDF IPF mất khoảng trắng ngay trong PDF, nên BM25 kém hơn ở các đoạn đó. Tên mục là tên đọc từ phông chữ, có thể khác cách người đọc gọi; vì vậy báo thêm recall@3 chỉ xét tài liệu và trang.
 
 - **Đánh giá (W1-5):** bộ ~30 câu hỏi guideline trong eval/rag_queries.jsonl, phủ cả ba tài liệu; mỗi câu có đáp án \[tài liệu, mục, trang\] do người dùng tra trong PDF. **Tỉ lệ trích dẫn đúng** = tỉ lệ câu mà trích dẫn đứng đầu đúng tài liệu, mục và trang; báo thêm tỉ lệ đúng trong top 3, recall@3 và MRR cho 4 cấu hình truy xuất. Chỉ số này đo truy xuất và metadata trích dẫn, không đo nội dung câu trả lời do LLM viết.
 

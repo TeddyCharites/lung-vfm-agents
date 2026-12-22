@@ -14,6 +14,7 @@ from lungvfm.agents.report import (
     missing_flags,
     render,
     thousands_separated,
+    unknown_citations,
     unsupported_numbers,
 )
 from lungvfm.agents.state import CaseState
@@ -37,6 +38,9 @@ def report_context(state: CaseState) -> dict:
     context = {f["id"]: f["values"] for f in state["findings"]}
     fibrosis = state["model_outputs"]["segment_fibrosis_vfm"]
     context["fibrosis"] = {"percent": fibrosis["fibrosis_percent"]}
+    # Citations come from the search result, so the Writer cites with {guideline_N.citation}
+    for number, hit in enumerate(state["guideline_hits"], start=1):
+        context[f"guideline_{number}"] = {"citation": hit["citation"]}
     # Without a segmentation result the count is unknown, not zero
     segmented = state["model_outputs"]["segment_nodule_medsam2"]["status"] in ("ok", "stub")
     outputs = state["model_outputs"]
@@ -61,8 +65,11 @@ class Agents:
     def case_dir(self, study_id: str) -> Path:
         return self.settings.storage_dir / "cases" / study_id
 
-    def claims(self, text: str) -> list[str]:
-        return forbidden_claims(text, self.settings.forbidden_claims, self.settings.claim_hedges)
+    def claims(self, text: str, citations: list[str] | None = None) -> list[str]:
+        """Diagnosis sentences; only citations really returned by the guideline search exempt."""
+        return forbidden_claims(
+            text, self.settings.forbidden_claims, self.settings.claim_hedges, citations
+        )
 
     def supervisor(self, state: CaseState) -> dict:
         task = state.get("task", "full_read")
@@ -138,8 +145,19 @@ class Agents:
 
     def guideline(self, state: CaseState) -> dict:
         query = "lung nodule follow-up recommendation"
+        rag = self.settings.rag
         result = run_tool(
-            "search_guidelines", GuidelineQuery(study_id=state["study_id"], query=query)
+            "search_guidelines",
+            GuidelineQuery(
+                study_id=state["study_id"],
+                query=query,
+                rag_dir=self.settings.storage_dir / "rag" / "index",
+                models_dir=self.settings.data_dir / "models" / "rag",
+                top_k=rag.top_k,
+                rerank=rag.rerank,
+                candidates=rag.candidates,
+                device=rag.device,
+            ),
         )
         outputs = state["model_outputs"] | {"search_guidelines": result.model_dump(mode="json")}
         return {
@@ -182,9 +200,14 @@ class Agents:
         issues = check_numbers(draft["template"], report_context(state))
         issues += check_placement(draft["template"])
         issues += check_required(draft["text"], state["uncertainty_flags"], draft["simulated"])
+        citations = [h["citation"] for h in state["guideline_hits"]]
         issues += [
             f"Khẳng định chẩn đoán không được phép: {sentence}"
-            for sentence in self.claims(draft["text"])
+            for sentence in self.claims(draft["text"], citations)
+        ]
+        issues += [
+            f"Trích dẫn không có trong kết quả tìm hướng dẫn: {c}"
+            for c in unknown_citations(draft["text"], citations)
         ]
         answer = self.llm.generate(
             "critic",

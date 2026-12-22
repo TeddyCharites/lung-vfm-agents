@@ -173,9 +173,13 @@ class LobeSegmentResult(ToolResult):
 
 class GuidelineHit(BaseModel):
     document: str
-    section: str
-    page: int
+    version: str
+    section: str  # heading path of the passage
+    page: int  # PDF page counted from 1 (what a viewer shows); the citation uses it
+    page_end: int
+    printed_page: str | None = None  # as printed on the page; informational, never scored
     text: str
+    citation: str  # "[document, mục section, trang N]", built by code from the fields above
 
 
 class GuidelineResult(ToolResult):

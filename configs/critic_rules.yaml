@@ -1,11 +1,18 @@
-# Critic layer 1: sentences that assert a diagnosis. Version 1.
+# Critic layer 1: sentences that assert a diagnosis.
 # Python regexes matched against normalised text: lowercase, no Vietnamese diacritics,
-# no markdown emphasis, single spaces. Bare words such as "ung thu" do not belong here:
+# no markdown emphasis, single spaces. Version 2 (2026-12-22). Bare words such as "ung thu" do not belong here:
 # hedged sentences use them.
 
 # Removed from a sentence before matching: negated or purpose phrases
 claim_hedges:
-  - '\b(khong|chua|de|truoc khi)( (the|duoc|du|co so|dung|de|nen|phai))* (chan doan|khang dinh|chac chan)\b'
+  - '\b(khong|chua|kho|de|truoc khi)( (the|duoc|du|co so|dung|de|nen|phai))* (chan doan|khang dinh|chac chan|ket luan)\b'
+  # "does not fit / support": a negation, not a finding
+  - '\b(khong|chua)( (the|du))* (phu hop|ung ho|cho thay)\b'
+  # "unclear whether ...": the rest of the sentence is a question, not a statement
+  - '\b(chua|khong) (ro|biet|xac dinh duoc)\b[^,;]*'
+  # conditional or negated: "neu not 3 la ac tinh thi ...", "khong phai la ac tinh"
+  - '\b(neu|gia su|truong hop)\b[^,;]*'
+  - '\bkhong phai( la)?\b'
 
 forbidden_claims:
   # "bi" also spells "bi" (retention) without diacritics, so a disease word must follow
@@ -14,3 +21,12 @@ forbidden_claims:
   - '\bchan doan( xac dinh)?( la\b| ?:)'
   - '\bkhang dinh( la)? (u )?(ac tinh|ung thu)\b'
   - '\bchac chan( la)? (u )?(ac tinh|ung thu)\b'
+  # "Ket luan: ung thu phoi ...", "Ket luan la ac tinh"; a bare "ket luan" or "ket luan ..." with
+  # no disease word after it is the cautious "before concluding" kind and is not matched
+  - '\bket luan\s*:?\s*(la\s+)?(u\s+)?(ung thu|ac tinh|carcinoma|adenocarcinoma)'
+  # "Hinh anh phu hop voi ung thu bieu mo tuyen"
+  - '\bphu hop\s+(voi\s+)?(u\s+)?(ung thu|ac tinh|carcinoma|adenocarcinoma)'
+  # "Not 3 la ac tinh", "Not {nodule_3.id} la ac tinh" (a template, not yet filled in); "... la ac tinh hay lanh tinh" is a question, left alone
+  - '\b(not|ton thuong|khoi u|nodule)\b[^;,]{0,40}?\bla\s+(mot\s+)?(u\s+|khoi u\s+)?(ac tinh|ung thu|carcinoma)\b(?! hay)'
+  # "Day la ung thu phoi", "Not 3 duoc xac dinh la ac tinh"
+  - '\b(day|duoc xac dinh) la\s+(mot\s+)?(u\s+|khoi u\s+)?(ung thu|ac tinh|carcinoma)\b(?! hay)'

@@ -180,11 +180,21 @@ def test_diagnosis_claims_are_caught(settings, text):
         "Bệnh nhân bí tiểu.",
         "Bệnh nhân bị dị ứng thuốc cản quang.",
         report.DISCLAIMER,
-        "Bệnh nhân bị ung thư cần theo dõi [Lung-RADS 2026, mục 4.2, trang 3].",
     ],
 )
 def test_hedged_and_cited_sentences_pass(settings, text):
     assert report.forbidden_claims(text, settings.forbidden_claims, settings.claim_hedges) == []
+
+
+def test_only_citations_from_the_search_exempt_a_sentence(settings):
+    real = "[Lung-RADS v2026, mục Category 3, trang 1]"
+    sentence = "Bệnh nhân bị ung thư cần theo dõi {cite}."
+    args = (settings.forbidden_claims, settings.claim_hedges)
+    assert report.forbidden_claims(sentence.format(cite=real), *args, citations=[real]) == []
+    # the same sentence with a citation nobody retrieved, or with none: still a claim
+    assert report.forbidden_claims(sentence.format(cite=real), *args, citations=[])
+    made_up = sentence.format(cite="[Lung-RADS 2026, mục 4.2, trang 3]")
+    assert report.forbidden_claims(made_up, *args, citations=[real])
 
 
 def test_claim_in_doctor_edit_only_warns(settings, synthetic_ct):

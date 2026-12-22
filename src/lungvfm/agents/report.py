@@ -81,9 +81,17 @@ def check_numbers(template: str, context: dict) -> list[str]:
     for number in _numbers(PLACEHOLDER.sub(" ", template)):
         issues.append(f"Số viết tay, phải dùng placeholder: {number:g}")
     issues += [thousands_warning(t) for t in thousands_separated(template)]
-    for number in unsupported_numbers(render(template, context), context):
+    rendered = render(template, context)
+    for text in citations_in(context):  # page numbers of real citations are not measurements
+        rendered = rendered.replace(text, " ")
+    for number in unsupported_numbers(rendered, context):
         issues.append(f"Số không khớp kết quả công cụ: {number:g}")
     return issues
+
+
+def citations_in(context: dict) -> list[str]:
+    """Citation strings built by code from the RAG hits (context groups guideline_N)."""
+    return [g["citation"] for g in context.values() if isinstance(g.get("citation"), str)]
 
 
 def _plain_dashes(text: str) -> str:
@@ -131,21 +139,36 @@ def normalise(text: str) -> str:
 SENTENCE_END = re.compile(r"(?:(?<=[.!?;])\s+(?![^\[\]]*\])|\n)")
 # [Document, mục section, trang page], on normalised text
 CITATION = re.compile(r"\[[^\[\]]+, ?muc [^\[\],]+, ?trang [^\[\]]+\]")
+CITATION_AS_WRITTEN = re.compile(r"\[[^\[\]]*\b(?:muc|trang)\b[^\[\]]*\]")  # normalised text
 
 
-def forbidden_claims(text: str, patterns: list[str], hedges: list[str]) -> list[str]:
-    """Sentences asserting a diagnosis. Cited guideline sentences are exempt."""
+def unknown_citations(text: str, valid: list[str]) -> list[str]:
+    """Bracketed citations in the text that no RAG hit of this case produced. Anything that looks
+    like a citation counts, also one without accents or without a page."""
+    known = {normalise(c) for c in valid}
+    return [c for c in CITATION_AS_WRITTEN.findall(normalise(text)) if c not in known]
+
+
+def forbidden_claims(
+    text: str, patterns: list[str], hedges: list[str], citations: list[str] | None = None
+) -> list[str]:
+    """Sentences asserting a diagnosis. A sentence is exempt only if every citation in it is one
+    of `citations`, the ones the guideline search really returned for this case: a made-up
+    citation does not make a diagnosis acceptable."""
+    known = {normalise(c) for c in citations or []}
     # Only the mandatory wording is exempt, not whatever else shares its line
     fixed = [normalise(line) for line in (DISCLAIMER, SIMULATED_LABEL)]
     found = []
     for sentence in SENTENCE_END.split(unicodedata.normalize("NFC", text)):
         plain = normalise(_plain_dashes(sentence))
+        cited = CITATION.findall(plain)
+        exempt = bool(cited) and all(c in known for c in cited)
         for line in fixed:
             plain = plain.replace(line.replace("\u2013", "-"), " ")
         for hedge in hedges:
             plain = re.sub(hedge, " ", plain)
         plain = " ".join(plain.split())
-        if not CITATION.search(plain) and any(re.search(p, plain) for p in patterns):
+        if not exempt and any(re.search(p, plain) for p in patterns):
             found.append(sentence.strip())
     return found
 

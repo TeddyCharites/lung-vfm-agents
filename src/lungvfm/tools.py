@@ -10,20 +10,11 @@ from pydantic import BaseModel
 from lungvfm import schemas
 from lungvfm.io.nifti import read_image
 from lungvfm.models import retinanet, stubs
-from lungvfm.tool_io import GuidelineQuery, ToolInput
+from lungvfm.rag.search import search_guidelines
+from lungvfm.tool_io import ToolInput
 
 logger = logging.getLogger(__name__)
-RAG_MODEL = schemas.ModelInfo(name="hybrid-rag", version="none")
-
-
-def search_guidelines(inp: GuidelineQuery) -> schemas.GuidelineResult:
-    """RAG is built in step W1-5; until then report it as unavailable."""
-    return schemas.GuidelineResult(
-        study_id=inp.study_id,
-        model=RAG_MODEL,
-        status="model_unavailable",
-        warnings=["Guideline index is not built yet."],
-    )
+RAG_MODEL = schemas.ModelInfo(name="hybrid-rag", version="unavailable")
 
 
 def detect_nodules(inp: ToolInput) -> schemas.NoduleDetectResult:

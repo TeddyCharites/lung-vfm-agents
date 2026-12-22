@@ -147,3 +147,37 @@ def test_synthetic_case_with_fibrosis_has_no_stub_result(settings, synthetic_ct)
     assert fibrosis["fibrosis_percent"] is None and fibrosis["mask_path"] is None
     assert "has fibrosis" in fibrosis["warnings"][0]
     assert "mô hình xơ phổi chưa sẵn sàng" in state["draft_report"]["text"]
+
+
+def test_guideline_citations_come_from_the_search_result(settings, synthetic_ct, monkeypatch):
+    from lungvfm import schemas, tools
+    from lungvfm.agents.report import check_numbers
+
+    def fake_search(inp):
+        hits = [
+            schemas.GuidelineHit(
+                document="Doc A", version="1", section="Sec 1", page=3, page_end=3,
+                text="x", citation="[Doc A, mục Sec 1, trang 3]",
+            )
+        ]  # fmt: skip
+        return schemas.GuidelineResult(
+            study_id=inp.study_id,
+            model=schemas.ModelInfo(name="hybrid-rag", version="test"),
+            status="ok",
+            hits=hits,
+        )
+
+    entry = tools.TOOL_REGISTRY["search_guidelines"]
+    monkeypatch.setitem(
+        tools.TOOL_REGISTRY, "search_guidelines", entry._replace(function=fake_search)
+    )
+
+    runner = CaseRunner(settings)
+    state = runner.start(synthetic_ct)
+
+    # the page number 3 is in the report only through the citation: it is not a stray number
+    assert state["critic_issues"] == []
+    assert "{guideline_1.citation}" in state["draft_report"]["template"]
+    assert "[Doc A, mục Sec 1, trang 3]" in state["draft_report"]["text"]
+    assert check_numbers(state["draft_report"]["template"], report_context(state)) == []
+    assert runner.review(state["study_id"], APPROVE)["status"] == "approved"

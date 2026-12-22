@@ -115,7 +115,9 @@ class CaseRunner:
 
     def review(self, study_id: str, decision: dict) -> CaseState:
         if decision.get("approved"):
-            draft = self.state(study_id)["draft_report"]
+            state = self.state(study_id)
+            draft = state["draft_report"]
+            citations = [h["citation"] for h in state["guideline_hits"]]
             text = decision.get("edited_text")
             if text is None:  # approving the draft unchanged
                 text = draft["text"]
@@ -124,7 +126,9 @@ class CaseRunner:
             missing = missing_lines(text, draft["simulated"])
             sections = missing_sections(text)
             # The doctor may state a diagnosis, but may not sign off one the AI wrote
-            claims = kept_sentences(self.agents.claims(text), self.agents.claims(draft["text"]))
+            claims = kept_sentences(
+                self.agents.claims(text, citations), self.agents.claims(draft["text"], citations)
+            )
             if missing or sections or claims:
                 raise ApprovalRejected(missing, sections, claims)
         self.graph.invoke(Command(resume=decision), self._config(study_id))

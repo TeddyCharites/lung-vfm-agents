@@ -58,6 +58,10 @@ IPF 2022. Xem `data/README.md` để tải. Tuân thủ điều khoản của t�
 
 ## Mô hình và giấy phép
 
+- **Tìm hướng dẫn (RAG):** [`BAAI/bge-m3`](https://huggingface.co/BAAI/bge-m3) (MIT) để nhúng vector và
+  [`BAAI/bge-reranker-v2-m3`](https://huggingface.co/BAAI/bge-reranker-v2-m3) (Apache 2.0) để sắp xếp lại, ghim commit trong
+  `lungvfm.rag.retriever`. PDF Lung-RADS (ACR), Fleischner (Radiology), IPF/PPF (ATS/ERS/JRS/ALAT) có bản quyền, chỉ dùng
+  cục bộ để tìm và trích dẫn, không có trong repo.
 - **RetinaNet 3D:** MONAI bundle [`lung_nodule_ct_detection`](https://huggingface.co/MONAI/lung_nodule_ct_detection)
   0.6.11 (commit `5d768f48`), Apache 2.0; huấn luyện trên LUNA16 (CC BY 4.0).
 - **Đánh giá FROC:** `annotations_excluded.csv` và quy tắc ghép nốt từ gói `evaluationScript.zip` của LUNA16

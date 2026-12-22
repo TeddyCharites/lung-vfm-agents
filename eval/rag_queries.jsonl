@@ -1,0 +1,35 @@
+{"id": "q01", "lang": "en", "query": "Which follow-up interval is advised for a solid nodule of 6 to under 8 mm at the first screening CT?", "answerable": true, "gold": {"document": "", "section": "", "page": null}}
+{"id": "q02", "lang": "en", "query": "How is the mean diameter of a nodule obtained from its two axes, and how are the values rounded?", "answerable": true, "gold": {"document": "", "section": "", "page": null}}
+{"id": "q03", "lang": "en", "query": "What size increase counts as growth, and within what time frame?", "answerable": true, "gold": {"document": "", "section": "", "page": null}}
+{"id": "q04", "lang": "en", "query": "What does the S modifier mean and to which categories can it be added?", "answerable": true, "gold": {"document": "", "section": "", "page": null}}
+{"id": "q05", "lang": "en", "query": "Under what conditions is a ground-glass nodule called slow-growing?", "answerable": true, "gold": {"document": "", "section": "", "page": null}}
+{"id": "q06", "lang": "en", "query": "How are airway nodules classified and managed?", "answerable": true, "gold": {"document": "", "section": "", "page": null}}
+{"id": "q07", "lang": "en", "query": "What should be done for a finding that looks infectious or inflammatory and was coded as category 0?", "answerable": true, "gold": {"document": "", "section": "", "page": null}}
+{"id": "q08", "lang": "vi", "query": "Nốt đặc từ 15 mm trở lên ở lần chụp đầu tiên thuộc nhóm Lung-RADS nào?", "answerable": true, "gold": {"document": "", "section": "", "page": null}}
+{"id": "q09", "lang": "vi", "query": "Khi chưa tìm được phim CT cũ để so sánh thì ca được xếp loại tạm thời ra sao?", "answerable": true, "gold": {"document": "", "section": "", "page": null}}
+{"id": "q10", "lang": "en", "query": "In which situations is a multidisciplinary discussion recommended?", "answerable": true, "gold": {"document": "", "section": "", "page": null}}
+{"id": "q11", "lang": "en", "query": "How should a single solid nodule under 6 mm be followed in a low-risk adult?", "answerable": true, "gold": {"document": "", "section": "", "page": null}}
+{"id": "q12", "lang": "en", "query": "What is the advised work-up for a solitary solid nodule larger than 8 mm?", "answerable": true, "gold": {"document": "", "section": "", "page": null}}
+{"id": "q13", "lang": "en", "query": "How are several subsolid nodules of 6 mm or more to be managed?", "answerable": true, "gold": {"document": "", "section": "", "page": null}}
+{"id": "q14", "lang": "en", "query": "What follow-up applies to one pure ground-glass nodule?", "answerable": true, "gold": {"document": "", "section": "", "page": null}}
+{"id": "q15", "lang": "en", "query": "Which groups of patients fall outside the scope of these recommendations?", "answerable": true, "gold": {"document": "", "section": "", "page": null}}
+{"id": "q16", "lang": "en", "query": "How is a nodule to be measured and its size reported on CT?", "answerable": true, "gold": {"document": "", "section": "", "page": null}}
+{"id": "q17", "lang": "en", "query": "Which patient and nodule characteristics raise the probability that a nodule is malignant?", "answerable": true, "gold": {"document": "", "section": "", "page": null}}
+{"id": "q18", "lang": "vi", "query": "Nốt kính mờ thuần túy nhỏ hơn 6 mm có cần chụp theo dõi định kỳ không?", "answerable": true, "gold": {"document": "", "section": "", "page": null}}
+{"id": "q19", "lang": "en", "query": "What is the advice for small nodules lying along a fissure?", "answerable": true, "gold": {"document": "", "section": "", "page": null}}
+{"id": "q20", "lang": "en", "query": "How does the lobe in which a nodule sits change the estimated risk?", "answerable": true, "gold": {"document": "", "section": "", "page": null}}
+{"id": "q21", "lang": "en", "query": "Can cryobiopsy replace surgical lung biopsy when diagnosing an interstitial lung disease of unclear type?", "answerable": true, "gold": {"document": "", "section": "", "page": null}}
+{"id": "q22", "lang": "en", "query": "What do the authors say about genomic classifier testing on transbronchial biopsy samples?", "answerable": true, "gold": {"document": "", "section": "", "page": null}}
+{"id": "q23", "lang": "en", "query": "Should acid-suppressing drugs be given to people with IPF to improve respiratory outcomes?", "answerable": true, "gold": {"document": "", "section": "", "page": null}}
+{"id": "q24", "lang": "en", "query": "Is surgery to prevent reflux advised for patients with IPF?", "answerable": true, "gold": {"document": "", "section": "", "page": null}}
+{"id": "q25", "lang": "en", "query": "Which antifibrotic drug is suggested for progressive fibrosis that is not IPF?", "answerable": true, "gold": {"document": "", "section": "", "page": null}}
+{"id": "q26", "lang": "en", "query": "Which fall in forced vital capacity is used as a physiological criterion of progression?", "answerable": true, "gold": {"document": "", "section": "", "page": null}}
+{"id": "q27", "lang": "en", "query": "Which CT findings count as radiological evidence of progression of fibrosis?", "answerable": true, "gold": {"document": "", "section": "", "page": null}}
+{"id": "q28", "lang": "vi", "query": "Hướng dẫn 2022 khuyến cáo gì khi HRCT cho hình ảnh UIP có thể (probable UIP)?", "answerable": true, "gold": {"document": "", "section": "", "page": null}}
+{"id": "q29", "lang": "en", "query": "What is said about pirfenidone for progressive fibrosis outside IPF?", "answerable": true, "gold": {"document": "", "section": "", "page": null}}
+{"id": "q30", "lang": "en", "query": "What are the HRCT features that define a UIP pattern?", "answerable": true, "gold": {"document": "", "section": "", "page": null}}
+{"id": "o01", "lang": "en", "query": "Which antibiotics are advised for community-acquired pneumonia in adults?", "answerable": false, "gold": null}
+{"id": "o02", "lang": "en", "query": "How often should women aged 50 to 74 have screening mammography?", "answerable": false, "gold": null}
+{"id": "o03", "lang": "en", "query": "For how long should anticoagulation continue after an acute pulmonary embolism?", "answerable": false, "gold": null}
+{"id": "o04", "lang": "vi", "query": "Thuốc hít nào được dùng để kiểm soát hen phế quản lâu dài?", "answerable": false, "gold": null}
+{"id": "o05", "lang": "en", "query": "What surveillance interval follows removal of an advanced colon polyp?", "answerable": false, "gold": null}

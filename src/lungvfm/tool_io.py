@@ -27,3 +27,9 @@ class NoduleSegmentInput(ToolInput):
 class GuidelineQuery(BaseModel):
     study_id: str
     query: str
+    rag_dir: Path | None = None  # built index; None means not built
+    models_dir: Path | None = None  # folder with the bge models
+    top_k: int = 4
+    rerank: bool = True
+    candidates: int = 20
+    device: str = "cpu"

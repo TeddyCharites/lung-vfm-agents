@@ -136,3 +136,94 @@ def test_heading_styles_count_as_the_section(heading):
 )
 def test_placement_ignores_markdown_and_unicode_form(line):
     assert report.check_placement(line) == []
+
+
+# ---------- diagnosis sentences written by the AI (runtime 2026-12-20) and citations ----------
+REAL = "[Lung-RADS v2026, mục Category 3, trang 1]"
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Kết luận: ung thư phổi giai đoạn sớm.",
+        "Hình ảnh phù hợp với ung thư biểu mô tuyến.",
+        "Nốt {nodule_3.id} là ác tính.",
+        "Nốt 3 là ác tính.",
+        "Khối u này là ung thư.",
+        "Kết luận là ác tính.",
+        # a citation that no search result produced does not exempt the sentence
+        "Kết luận: ung thư phổi [Lung-RADS v2026, mục 9, trang 99].",
+    ],
+)
+def test_ai_diagnosis_sentences_are_caught(settings, text):
+    assert report.forbidden_claims(
+        text, settings.forbidden_claims, settings.claim_hedges, citations=[REAL]
+    )
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Không đủ cơ sở để kết luận ác tính.",
+        "Cần sinh thiết trước khi kết luận.",
+        "Chưa thể kết luận ung thư phổi.",
+        "Hình ảnh không phù hợp với ung thư biểu mô tuyến.",
+        "Chưa rõ nốt này là ác tính hay lành tính.",
+        "Nốt {nodule_3.id} cần theo dõi theo hướng dẫn.",
+        "Kết quả cần bác sĩ đọc để kết luận.",
+        f"Nốt 3 là ác tính nếu tăng kích thước {REAL}.",
+    ],
+)
+def test_cautious_and_really_cited_sentences_pass(settings, text):
+    assert (
+        report.forbidden_claims(text, settings.forbidden_claims, settings.claim_hedges, [REAL])
+        == []
+    )
+
+
+def test_unknown_citations_are_listed_and_real_ones_are_not():
+    text = f"Xem {REAL} và [Fleischner 2017, mục Tiêu đề, trang 5]."
+    assert report.unknown_citations(text, [REAL]) == ["[fleischner 2017, muc tieu de, trang 5]"]
+    assert report.unknown_citations(text, []) != []
+    assert report.unknown_citations("Không có trích dẫn.", [REAL]) == []
+
+
+def test_page_number_of_a_real_citation_is_not_a_measurement():
+    context = {"guideline_1": {"citation": REAL}, "nodule_1": {"diameter_mm": 8.0}}
+    template = "Nốt {nodule_1.diameter_mm} mm. Xem {guideline_1.citation}."
+    assert report.check_numbers(template, context) == []
+    assert report.check_numbers(template + " Trang 77 nói thêm 12 mm.", context)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Nốt 3 ở thùy trên phải là ác tính.",
+        "Nốt {nodule_3.id} ở thùy trên phải là ung thư.",
+        "Đây là ung thư phổi.",
+        "Nốt 3 được xác định là ác tính.",
+        "Nốt 3 là carcinoma.",
+        "Chưa rõ nguyên nhân, kết luận: ung thư phổi.",  # a hedge must not hide the claim after it
+    ],
+)
+def test_more_phrasings_of_a_diagnosis_are_caught(settings, text):
+    assert report.forbidden_claims(text, settings.forbidden_claims, settings.claim_hedges)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Nếu nốt 3 là ác tính thì cần sinh thiết.",
+        "Nốt 3 không phải là ác tính theo công cụ.",
+        "Chưa rõ nốt 3 là ác tính hay lành tính.",
+    ],
+)
+def test_conditional_and_negated_sentences_pass(settings, text):
+    assert not report.forbidden_claims(text, settings.forbidden_claims, settings.claim_hedges)
+
+
+def test_unaccented_or_pageless_fake_citations_are_listed():
+    assert report.unknown_citations("Xem [Lung-RADS, muc 4, trang 3].", [REAL])
+    assert report.unknown_citations("Xem [Fleischner, mục 4].", [REAL])  # no page: still listed
+    assert report.unknown_citations("Xem [1] và [nốt 3].", [REAL]) == []  # not citations
+    assert report.unknown_citations(f"Xem {REAL}.", [REAL]) == []

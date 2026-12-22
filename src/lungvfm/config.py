@@ -34,6 +34,15 @@ class DetectorSettings(BaseModel):
     score_threshold: float = Field(default=0.5, ge=0, le=1)
 
 
+class RagSettings(BaseModel):
+    """Guideline retrieval (design.md 4.5). Chunking is fixed in rag/ingest.py."""
+
+    top_k: int = Field(default=4, ge=1, le=5)  # the design keeps 3 to 5 passages
+    rerank: bool = True
+    candidates: int = Field(default=20, ge=5)  # RRF list handed to the reranker
+    device: str = "cpu"  # keep the GPU free for the 3D models
+
+
 class Settings(BaseModel):
     data_dir: Path
     storage_dir: Path
@@ -44,6 +53,7 @@ class Settings(BaseModel):
     synthetic_seed: int = 0
     verifier: VerifierThresholds = VerifierThresholds()
     detector: DetectorSettings = DetectorSettings()
+    rag: RagSettings = RagSettings()
     # Regexes from configs/critic_rules.yaml; an empty list would switch the rule off
     forbidden_claims: list[str] = Field(min_length=1)
     claim_hedges: list[str]
@@ -90,7 +100,13 @@ def load_settings(
 
     for source in (dotenv, environ):
         for name in Settings.model_fields:
-            if name in ("verifier", "detector", "forbidden_claims", "claim_hedges"):  # YAML only
+            if name in (
+                "verifier",
+                "detector",
+                "rag",
+                "forbidden_claims",
+                "claim_hedges",
+            ):  # YAML only
                 continue
             value = source.get(name.upper())
             if value:
