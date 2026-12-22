@@ -108,6 +108,8 @@ def evaluate(searcher, queries: list[dict]) -> list[dict]:
                     "id": query["id"],
                     "lang": query.get("lang", ""),
                     "answerable": query["answerable"],
+                    "gold_source": query.get("gold_source", "") if gold else "",
+                    "uncertain": bool(query.get("uncertain")) if gold else "",
                     "scored": gold is not None and query["answerable"],
                     "config": config,
                     "top1_document": top.chunk.document if top else "",
@@ -157,7 +159,29 @@ def _pct(value: int, n: int, ci: tuple[float, float]) -> str:
     return "n/a" if n == 0 else f"{value / n:.2f} ({value}/{n}; 95% CI {ci[0]:.2f}-{ci[1]:.2f})"
 
 
-def write_results(out: Path, rows: list[dict], summary: list[dict], meta: dict) -> None:
+VERIFIED = "ai_draft_verified"
+
+
+def source_counts(queries: list[dict]) -> dict:
+    """How many answerable queries have each gold_source ("" = no answer written yet), and how
+    many drafts are flagged uncertain. The student's checking is what turns a draft into a
+    reference, so the report must say how much of it happened."""
+    answerable = [q for q in queries if q["answerable"]]
+    by_source: dict[str, int] = {}
+    for q in answerable:
+        key = (q.get("gold_source") or "none") if Gold.from_query(q) else "none"
+        by_source[key] = by_source.get(key, 0) + 1
+    return {
+        "total": len(answerable),
+        "by_source": by_source,
+        "verified": by_source.get(VERIFIED, 0),
+        "uncertain": sum(bool(q.get("uncertain")) for q in answerable if Gold.from_query(q)),
+    }
+
+
+def write_results(
+    out: Path, rows: list[dict], summary: list[dict], meta: dict, counts: dict | None = None
+) -> None:
     out.mkdir(parents=True, exist_ok=True)
     with open(out / f"{RESULT_NAME}.csv", "w", newline="", encoding="utf-8") as handle:
         fields = [k for k in rows[0] if k != "top3"]
@@ -191,6 +215,7 @@ def write_results(out: Path, rows: list[dict], summary: list[dict], meta: dict) 
         f"- Chunk {ingest.MIN_TOKENS}-{ingest.MAX_TOKENS} token, chồng lấp {ingest.OVERLAP:.0%}; "
         f"RRF k={rt.RRF_K}; seed: không có (không ngẫu nhiên)",
         "- Đúng = cùng tài liệu, mục và trang (trang PDF đếm từ 1).",
+        *(_source_lines(counts) if counts else []),
         "- Recall@3 chỉ xét tài liệu và trang.",
         "- Không tinh chỉnh chunk hay tham số trên bộ câu này. n nhỏ: đọc cùng khoảng tin cậy.",
         "",
@@ -225,6 +250,15 @@ def write_results(out: Path, rows: list[dict], summary: list[dict], meta: dict) 
     (out / f"{RESULT_NAME}.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
+def _source_lines(counts: dict) -> list[str]:
+    parts = ", ".join(f"{name}: {n}" for name, n in sorted(counts["by_source"].items()))
+    verified, total = counts["verified"], counts["total"]
+    return [
+        f"- Đáp án do AI soạn từ PDF, sinh viên kiểm tra {verified}/{total} câu",
+        f"- Số câu theo gold_source: {parts}; câu đánh dấu uncertain: {counts['uncertain']}",
+    ]
+
+
 def load_queries(path: Path) -> list[dict]:
     with open(path, encoding="utf-8") as handle:
         return [json.loads(line) for line in handle if line.strip()]
@@ -254,7 +288,9 @@ def main(argv: list[str] | None = None) -> int:
         "index": searcher.meta["chunks_sha256"][:8],
     }
     summary = summarise(rows)
-    write_results(REPO_ROOT / "eval" / "results", rows, summary, meta)
+    counts = source_counts(queries)
+    write_results(REPO_ROOT / "eval" / "results", rows, summary, meta, counts)
+    print(f"gold_source: {counts['by_source']}, uncertain: {counts['uncertain']}")
     missing = [q["id"] for q in queries if q["answerable"] and Gold.from_query(q) is None]
     if missing:
         print(f"{len(missing)} queries have no answer yet (not scored): {', '.join(missing)}")

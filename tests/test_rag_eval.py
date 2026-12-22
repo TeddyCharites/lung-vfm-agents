@@ -101,7 +101,7 @@ def test_metrics_and_output_files(tmp_path):
     assert "top1_score" in (tmp_path / "rag_eval.csv").read_text(encoding="utf-8").splitlines()[0]
 
 
-def test_query_file_is_well_formed_and_blank():
+def test_query_file_is_well_formed():
     queries = rag_eval.load_queries(rag_eval.REPO_ROOT / "eval" / "rag_queries.jsonl")
     assert len({q["id"] for q in queries}) == len(queries)
     answerable = sum(q["answerable"] for q in queries)
@@ -109,4 +109,40 @@ def test_query_file_is_well_formed_and_blank():
     for q in queries:
         json.dumps(q)
         assert q["query"].endswith("?") and len(q["query"].split()) <= 30  # short, own wording
-        assert (q["gold"] is None) == (not q["answerable"])
+        assert (q["gold"] is None) == (not q["answerable"])  # gold is filled for every answerable
+
+
+def test_source_counts_and_the_report_line(tmp_path):
+    gold = {"document": "d", "section": "s", "page": 1}
+    queries = [
+        {"id": "a", "answerable": True, "gold": gold, "gold_source": "ai_draft", "uncertain": True},
+        {"id": "b", "answerable": True, "gold": gold, "gold_source": "ai_draft_verified"},
+        {"id": "c", "answerable": True, "gold": {"document": "", "section": "", "page": None}},
+        {"id": "o", "answerable": False, "gold": None},
+    ]
+    counts = rag_eval.source_counts(queries)
+    assert counts == {
+        "total": 3,
+        "by_source": {"ai_draft": 1, "ai_draft_verified": 1, "none": 1},
+        "verified": 1,
+        "uncertain": 1,
+    }
+    rows = rag_eval.evaluate(FakeSearcher({"x": [chunk()]}), [{**q, "query": "x"} for q in queries])
+    meta = {"embedder": "e", "reranker": "r", "index": "i"}
+    rag_eval.write_results(tmp_path, rows, rag_eval.summarise(rows), meta, counts)
+    text = (tmp_path / "rag_eval.md").read_text(encoding="utf-8")
+    assert "Đáp án do AI soạn từ PDF, sinh viên kiểm tra 1/3 câu" in text
+    assert "uncertain: 1" in text
+    header = (tmp_path / "rag_eval.csv").read_text(encoding="utf-8").splitlines()[0]
+    assert "gold_source" in header and "uncertain" in header
+
+
+def test_draft_gold_file_is_complete_and_marked():
+    queries = rag_eval.load_queries(rag_eval.REPO_ROOT / "eval" / "rag_queries.jsonl")
+    for q in queries:
+        if q["answerable"]:
+            assert rag_eval.Gold.from_query(q) is not None, q["id"]
+            assert q["gold_source"] in {"ai_draft", rag_eval.VERIFIED}, q["id"]
+            assert isinstance(q["uncertain"], bool)
+        else:
+            assert q["gold"] is None and "gold_source" not in q
