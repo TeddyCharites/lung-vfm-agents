@@ -90,3 +90,29 @@ def test_quota_stops_and_keeps_what_is_done(settings, work):
     assert not tn5.run_all(config, Limited(), sorted((work / "cases").iterdir()), path)
     assert 0 < len(tn5.read_records(path)) < 12
     json.loads(path.read_text().splitlines()[0])
+
+
+def test_a_service_that_is_down_stops_the_run_early(settings, work):
+    class Down(FakeLLM):
+        def generate(self, name, variables):
+            super().generate(name, variables)
+            raise RuntimeError("503")
+
+    config = settings.model_copy(update={"storage_dir": work / "storage"})
+    llm = Down()
+    assert not tn5.run_all(config, llm, sorted((work / "cases").iterdir()), work / "r.jsonl")
+    assert len(llm.traces) == tn5.MAX_FAILURES_IN_A_ROW
+
+
+def test_requests_are_counted_on_disk_before_they_are_sent(tmp_path):
+    spent = tmp_path / "calls.txt"
+    seen = []
+
+    class Models:
+        def generate_content(self, **kwargs):
+            seen.append(spent.read_text())
+
+    llm = type("L", (), {"calls": 3, "client": type("C", (), {"models": Models()})()})()
+    tn5.count_requests(llm, spent, 10)
+    llm.client.models.generate_content(model="m")
+    assert seen == ["13"]

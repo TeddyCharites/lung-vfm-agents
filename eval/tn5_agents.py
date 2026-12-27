@@ -33,6 +33,7 @@ from lungvfm.synthetic import make_synthetic_ct
 CONFIGS = ("single", "multi", "multi_no_verifier", "multi_no_critic")  # A1, AM, AM-V, AM-C
 NAMES = dict(zip(CONFIGS, ("A1", "AM", "AM−V", "AM−C"), strict=True))
 SEED = 0
+MAX_FAILURES_IN_A_ROW = 3
 
 
 class Planted:
@@ -116,6 +117,7 @@ def run_all(settings, llm, cases: list[Path], path: Path, seed: int = SEED) -> b
     """False if the LLM quota stopped the run. Finished combinations are skipped on restart."""
     done = {(r["case"], r["config"], r["variant"]) for r in read_records(path)}
     path.parent.mkdir(parents=True, exist_ok=True)
+    broken = 0  # failures in a row: a service that is down must not eat the call budget
     for case in cases:
         for error in (None, *ERRORS):
             for config in CONFIGS:
@@ -128,7 +130,12 @@ def run_all(settings, llm, cases: list[Path], path: Path, seed: int = SEED) -> b
                     return False
                 except Exception as problem:  # noqa: BLE001  retried on the next start
                     print(f"{case.name} {config} {error}: failed, {describe_error(problem)}")
+                    broken += 1
+                    if broken >= MAX_FAILURES_IN_A_ROW:
+                        print("Stopped: several runs failed in a row. Run the same command later.")
+                        return False
                     continue
+                broken = 0
                 with open(path, "a", encoding="utf-8") as handle:
                     handle.write(json.dumps(record) + "\n")
     return True
@@ -210,6 +217,18 @@ def write_report(records: list[dict], out: Path, note: str) -> None:
         writer.writerows(rows)
 
 
+def count_requests(llm, spent_file: Path, spent: int) -> None:
+    """Write the total before each request is sent, so a killed run cannot forget any."""
+    models = llm.client.models
+    send = models.generate_content
+
+    def counted(**kwargs):
+        spent_file.write_text(str(spent + llm.calls))
+        return send(**kwargs)
+
+    models.generate_content = counted
+
+
 def main(argv=None) -> int:
     setup_safe_logging()
     settings = load_settings()
@@ -255,11 +274,9 @@ def main(argv=None) -> int:
     spent_file = args.work / "gemini_calls.txt"  # the budget covers all restarts together
     spent = int(spent_file.read_text()) if spent_file.is_file() else 0
     llm.max_calls = max(0, args.max_calls - spent)
-    try:
-        finished = run_all(settings, llm, cases, records)
-    finally:
-        spent_file.write_text(str(spent + llm.calls))
-        print(f"Gemini requests: {spent + llm.calls} of {args.max_calls}")
+    count_requests(llm, spent_file, spent)
+    finished = run_all(settings, llm, cases, records)
+    print(f"Gemini requests: {spent + llm.calls} of {args.max_calls}")
     return 0 if finished else 2
 
 
