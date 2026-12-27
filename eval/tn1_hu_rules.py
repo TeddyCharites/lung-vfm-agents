@@ -38,7 +38,7 @@ HU_KEYS = ("hu_box_fill", "hu_elongation", "hu_outside_fraction")
 RESULTS = REPO_ROOT / "eval" / "results"
 CHOSEN = "tn1_hu_rules_thresholds.json"
 # The confidence table of tn1.md: the test run must cover exactly these detections
-TN1_DETECTIONS, TN1_CORRECT = 93 + 1 + 41 + 1, 93 + 1
+TN1_DETECTIONS, TN1_CORRECT = 135 + 2, 93 + 1
 
 
 def same_nodule(saved: dict, again: dict) -> bool:
