@@ -180,7 +180,8 @@ def write_report(records: list[dict], out: Path, note: str) -> None:
         *(
             [
                 "",
-                "**LLM giả:** các tỉ lệ này đúng theo cách viết code, không phải kết quả nghiên cứu.",
+                "**LLM giả:** các tỉ lệ này đúng theo cách viết code, "
+                "không phải kết quả nghiên cứu.",
             ]
             if any(m.startswith("fake") for m in models)
             else []
