@@ -16,12 +16,16 @@ import argparse
 import csv
 import json
 import logging
+import subprocess
 import sys
 from collections import Counter
+from datetime import date
 from pathlib import Path
 
+import monai
 import numpy as np
 import SimpleITK as sitk
+import torch
 
 from lungvfm.config import REPO_ROOT, load_settings
 from lungvfm.io.readers import clamp_below_air
@@ -131,6 +135,18 @@ def print_check(uid: str, saved: dict, nodules: list, threshold: float) -> None:
               f"{'  HIT' if inside else '  MISS'}")  # fmt: skip
 
 
+CSV_NOTE = "pipeline_check_not_independent"
+
+
+def git_commit() -> str:
+    try:
+        out = subprocess.run(["git", "-C", str(REPO_ROOT), "rev-parse", "--short", "HEAD"],
+                             capture_output=True, text=True, check=True)  # fmt: skip
+    except (OSError, subprocess.CalledProcessError):
+        return "unknown"
+    return out.stdout.strip()
+
+
 def write_results(out: Path, rows: list, hits: list, false_positives: list, n_scans: int) -> None:
     fps, sens = froc_curve(hits, false_positives, n_scans)
     values, score = cpm(fps, sens)
@@ -144,6 +160,9 @@ def write_results(out: Path, rows: list, hits: list, false_positives: list, n_sc
         f"**{NOTE}**",
         "",
         f"- Mô hình: {', '.join(models)}",
+        f"- Ngày lập bảng: {date.today().isoformat()}; commit: {git_commit()}; "
+        f"INFERENCE_REVISION {retinanet.INFERENCE_REVISION}; MONAI {monai.__version__}; "
+        f"torch {torch.__version__}",
         f"- Số ca: {n_scans}; số nốt: {len(hits)}; seed: không dùng (suy luận tất định về dữ liệu)",
         f"- Patch thực dùng: {used}; patch trong config bundle: "
         + "x".join(map(str, retinanet.CONFIG_PATCH)),
@@ -161,13 +180,16 @@ def write_results(out: Path, rows: list, hits: list, false_positives: list, n_sc
     (out / f"{RESULT_NAME}.md").write_text("\n".join(lines), encoding="utf-8")
     with open(out / f"{RESULT_NAME}.csv", "w", newline="", encoding="utf-8") as handle:
         writer = csv.writer(handle)
-        writer.writerow(["fp_per_scan", "sensitivity", "n_scans", "n_nodules", "model", "patches"])
+        writer.writerow(
+            ["fp_per_scan", "sensitivity", "n_scans", "n_nodules", "model", "patches", "note"]
+        )
         for rate, value in [*zip(FP_RATES, values, strict=True), ("CPM", score)]:
-            writer.writerow([rate, f"{value:.4f}", n_scans, len(hits), "; ".join(models), used])
+            row = [rate, f"{value:.4f}", n_scans, len(hits), "; ".join(models), used]
+            writer.writerow([*row, CSV_NOTE])
     with open(out / f"{RESULT_NAME}_cases.csv", "w", newline="", encoding="utf-8") as handle:
-        writer = csv.DictWriter(handle, fieldnames=list(rows[0]))
+        writer = csv.DictWriter(handle, fieldnames=[*rows[0], "note"])
         writer.writeheader()
-        writer.writerows(rows)
+        writer.writerows(row | {"note": CSV_NOTE} for row in rows)
     print("\n".join(lines))
 
 

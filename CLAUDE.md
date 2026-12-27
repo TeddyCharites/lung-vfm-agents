@@ -120,7 +120,7 @@ uv run uvicorn lungvfm.api.main:app --reload
 - [x] W1-D Demo khung end-to-end (dữ liệu tổng hợp, tool stub)
 - [x] W1-2 Đọc dữ liệu, ẩn danh, tiền xử lý
 - [x] W1-3 Script tải dữ liệu
-- [ ] W1-4 RetinaNet baseline
+- [x] W1-4 RetinaNet baseline
 - [ ] W1-5 RAG hướng dẫn lâm sàng
 - [ ] W2-1 MedSAM2 + TN1
 - [ ] W2-2 CT-CLIP + TN2
@@ -168,4 +168,4 @@ uv run uvicorn lungvfm.api.main:app --reload
 - 2026-12-17 (W1-4): RetinaNet bundle 0.6.11, trọng số ở `$DATA_DIR/models/`. MONAI 1.6 đặt tâm anchor lệch nửa stride so với lúc huấn luyện → dùng `CornerAnchorGenerator`; đổi phiên bản MONAI thì chạy lại `eval/nodule_froc.py --check 2`. GPU 8 GB: patch 384×384×160. Ca tổng hợp nhận biết bằng cờ trong header NIfTI (không đoán từ voxel); chỉ ca có cờ mới dùng stub. `detector.score_threshold` 0.5 chưa tinh chỉnh.
 - 2026-12-22 (W1-5, code xong, chưa tick): RAG lai BM25 + bge-m3 (Qdrant local) + RRF k=60 + rerank bge-reranker-v2-m3, mô hình ghim commit, nạp offline từ `$DATA_DIR/models/rag/`; chỉ mục ở `$STORAGE_DIR/rag/index`. Trích dẫn dùng số trang PDF (đếm từ 1), số trang in ở `printed_page`. Trích dẫn qua placeholder `{guideline_N.citation}`; Critic chỉ miễn kiểm chẩn đoán cho trích dẫn có trong kết quả RAG, và có thêm `forbidden_claims` cho "Kết luận: ung thư…", "phù hợp với ung thư…", "Nốt N là ác tính" (runtime 2026-12-20). Chưa có ngưỡng "không tìm thấy" (điểm top-1 mọi câu lưu trong CSV để chọn sau). Câu hỏi eval tự diễn đạt, không chép PDF; kết quả chỉ ghi id/tài liệu/mục/trang/điểm.
 - **Việc làm tiếp W1-5 (người dùng, trong tmux):** (1) `uv run python scripts/download_rag_models.py` (~4.6 GB); (2) `uv run python scripts/build_rag_index.py`; (3) điền `gold` (document, section, page PDF) cho 30 câu trong `eval/rag_queries.jsonl` bằng cách tự tra PDF; (4) `uv run python eval/rag_eval.py`; (5) `/done W1-5`. Đường dẫn mô hình thật (embedder, reranker, ghép với `rag_eval`) chưa được chạy thử: máy này chưa tải mô hình.
-- **Việc làm tiếp (ghi ngày 2026-12-17, làm ngày 2026-12-18):** (1) trong tmux chạy `uv run python eval/nodule_froc.py` cả 89 ca subset0; (2) `/check`; (3) `/done W1-4`. W1-4 chưa tick vì chưa có bảng FROC. Ca tổng hợp tạo trước W1-4 không có cờ synthetic trong header: tạo lại trước khi dùng demo.
+- 2026-12-27 (W1-4 xong): FROC trên 89 ca LUNA16 subset0, 112 nốt: CPM 0.913 — **chỉ kiểm tra pipeline**, bundle đã huấn luyện trên LUNA16, không được báo cáo như hiệu năng phát hiện. Patch 384×384×160, VRAM tối đa 4970 MB, 32.4 s/ca (máy chạy song song eval RAG ở một phần thời gian). eval-auditor tính lại độc lập khớp. `detector.score_threshold` giữ 0.5, chọn trên LIDC validation. Ca tổng hợp tạo trước W1-4 không có cờ synthetic trong header: tạo lại trước khi dùng demo.

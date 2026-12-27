@@ -1,0 +1,9 @@
+fp_per_scan,sensitivity,n_scans,n_nodules,model,patches,note
+0.125,0.7946,89,112,retinanet3d 0.6.11+sha256:b5e79231466a,384x384x160 (89 ca),pipeline_check_not_independent
+0.25,0.8661,89,112,retinanet3d 0.6.11+sha256:b5e79231466a,384x384x160 (89 ca),pipeline_check_not_independent
+0.5,0.8929,89,112,retinanet3d 0.6.11+sha256:b5e79231466a,384x384x160 (89 ca),pipeline_check_not_independent
+1,0.9286,89,112,retinanet3d 0.6.11+sha256:b5e79231466a,384x384x160 (89 ca),pipeline_check_not_independent
+2,0.9464,89,112,retinanet3d 0.6.11+sha256:b5e79231466a,384x384x160 (89 ca),pipeline_check_not_independent
+4,0.9643,89,112,retinanet3d 0.6.11+sha256:b5e79231466a,384x384x160 (89 ca),pipeline_check_not_independent
+8,1.0000,89,112,retinanet3d 0.6.11+sha256:b5e79231466a,384x384x160 (89 ca),pipeline_check_not_independent
+CPM,0.9133,89,112,retinanet3d 0.6.11+sha256:b5e79231466a,384x384x160 (89 ca),pipeline_check_not_independent
