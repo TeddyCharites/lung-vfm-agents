@@ -142,7 +142,20 @@ def test_draft_gold_file_is_complete_and_marked():
     for q in queries:
         if q["answerable"]:
             assert rag_eval.Gold.from_query(q) is not None, q["id"]
-            assert q["gold_source"] in {"ai_draft", rag_eval.VERIFIED}, q["id"]
+            sources = {"ai_draft", rag_eval.CROSS_CHECKED, rag_eval.VERIFIED}
+            assert q["gold_source"] in sources, q["id"]
             assert isinstance(q["uncertain"], bool)
         else:
             assert q["gold"] is None and "gold_source" not in q
+
+
+def test_cross_checked_gold_says_the_student_has_not_checked(tmp_path):
+    gold = {"document": "d", "section": "s", "page": 1}
+    queries = [{"id": "a", "answerable": True, "gold": gold, "query": "x",
+                "gold_source": rag_eval.CROSS_CHECKED}]  # fmt: skip
+    rows = rag_eval.evaluate(FakeSearcher({"x": [chunk()]}), queries)
+    meta = {"embedder": "e", "reranker": "r", "index": "i"}
+    counts = rag_eval.source_counts(queries)
+    rag_eval.write_results(tmp_path, rows, rag_eval.summarise(rows), meta, counts)
+    text = (tmp_path / "rag_eval.md").read_text(encoding="utf-8")
+    assert "(1/1); sinh viên chưa tự kiểm tra." in text and "CẢNH BÁO" not in text

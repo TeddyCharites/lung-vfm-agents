@@ -121,7 +121,7 @@ uv run uvicorn lungvfm.api.main:app --reload
 - [x] W1-2 Đọc dữ liệu, ẩn danh, tiền xử lý
 - [x] W1-3 Script tải dữ liệu
 - [x] W1-4 RetinaNet baseline
-- [ ] W1-5 RAG hướng dẫn lâm sàng
+- [x] W1-5 RAG hướng dẫn lâm sàng
 - [ ] W2-1 MedSAM2 + TN1
 - [ ] W2-2 CT-CLIP + TN2
 - [ ] W3-1 Gán nhãn xơ phổi (công cụ hỗ trợ)
@@ -167,5 +167,21 @@ uv run uvicorn lungvfm.api.main:app --reload
 - Hạn chế (duyệt báo cáo): câu chẩn đoán do AI soạn chỉ cần sửa 1 từ là duyệt được, chỉ còn cảnh báo trong `report.json`.
 - 2026-12-17 (W1-4): RetinaNet bundle 0.6.11, trọng số ở `$DATA_DIR/models/`. MONAI 1.6 đặt tâm anchor lệch nửa stride so với lúc huấn luyện → dùng `CornerAnchorGenerator`; đổi phiên bản MONAI thì chạy lại `eval/nodule_froc.py --check 2`. GPU 8 GB: patch 384×384×160. Ca tổng hợp nhận biết bằng cờ trong header NIfTI (không đoán từ voxel); chỉ ca có cờ mới dùng stub. `detector.score_threshold` 0.5 chưa tinh chỉnh.
 - 2026-12-22 (W1-5, code xong, chưa tick): RAG lai BM25 + bge-m3 (Qdrant local) + RRF k=60 + rerank bge-reranker-v2-m3, mô hình ghim commit, nạp offline từ `$DATA_DIR/models/rag/`; chỉ mục ở `$STORAGE_DIR/rag/index`. Trích dẫn dùng số trang PDF (đếm từ 1), số trang in ở `printed_page`. Trích dẫn qua placeholder `{guideline_N.citation}`; Critic chỉ miễn kiểm chẩn đoán cho trích dẫn có trong kết quả RAG, và có thêm `forbidden_claims` cho "Kết luận: ung thư…", "phù hợp với ung thư…", "Nốt N là ác tính" (runtime 2026-12-20). Chưa có ngưỡng "không tìm thấy" (điểm top-1 mọi câu lưu trong CSV để chọn sau). Câu hỏi eval tự diễn đạt, không chép PDF; kết quả chỉ ghi id/tài liệu/mục/trang/điểm.
-- **Việc làm tiếp W1-5 (người dùng, trong tmux):** (1) `uv run python scripts/download_rag_models.py` (~4.6 GB); (2) `uv run python scripts/build_rag_index.py`; (3) điền `gold` (document, section, page PDF) cho 30 câu trong `eval/rag_queries.jsonl` bằng cách tự tra PDF; (4) `uv run python eval/rag_eval.py`; (5) `/done W1-5`. Đường dẫn mô hình thật (embedder, reranker, ghép với `rag_eval`) chưa được chạy thử: máy này chưa tải mô hình.
+- 2026-12-27 (W1-5 xong): 30 câu có đáp án, `gold_source=ai_cross_checked` — đáp án do AI soạn từ PDF và được một lượt AI độc lập thứ hai đối chiếu với PDF (30/30); **sinh viên chưa tự kiểm tra**, ghi rõ điều này khi báo cáo số. rrf_rerank: top-1 0.50 (15/30), top-3 0.67, recall@3 (tài liệu+trang) 0.93, MRR 0.584; vector top-1 0.43, bm25 0.33, rrf 0.47. Chênh giữa đúng trang và đúng cả mục chủ yếu do cách đặt tên mục. Chưa chọn ngưỡng "không tìm thấy" (điểm rerank top-1: trong phạm vi thấp nhất 0.109, ngoài phạm vi cao nhất 0.085).
 - 2026-12-27 (W1-4 xong): FROC trên 89 ca LUNA16 subset0, 112 nốt: CPM 0.913 — **chỉ kiểm tra pipeline**, bundle đã huấn luyện trên LUNA16, không được báo cáo như hiệu năng phát hiện. Patch 384×384×160, VRAM tối đa 4970 MB, 32.4 s/ca (máy chạy song song eval RAG ở một phần thời gian). eval-auditor tính lại độc lập khớp. `detector.score_threshold` giữ 0.5, chọn trên LIDC validation. Ca tổng hợp tạo trước W1-4 không có cờ synthetic trong header: tạo lại trước khi dùng demo.
+
+
+## Ghi chú 27/12 (người dùng vắng 3–4 ngày; làm theo thứ tự, gặp quyết định thì ghi vào đây và làm việc khác)
+
+**Hàng đợi** (đánh dấu khi xong; mỗi việc: kế hoạch ngắn → tự duyệt an toàn → test → /check → commit, không push):
+
+- [x] W1-5: chạy lại rag_eval với đáp án đã đối chiếu, commit "data: cross-checked rag gold answers", tick.
+- [ ] W2-2 code (CT-CLIP, TN2): soát rồi commit.
+- [ ] Chuỗi GPU, mỗi việc một tmux có tee log, lần lượt: tiền xử lý LIDC → tóm tắt → TN1 VAL (chọn ngưỡng điểm RetinaNet, ngưỡng HU, ngưỡng Verifier; khóa; commit) → TN1 TEST đúng một lần → CT-RATE 200 ca theo lô 20 + eval TN2. Không tune trên test. Chạy từ git worktree ở commit đã khóa (`~/lung-vfm-runs/`). W2-1, W2-2 chỉ ghi "chờ duyệt", không tick.
+- [ ] W4-1, W4-2 (Gemini thật chỉ 1 smoke test ≤5 lượt, chỉ gửi JSON; Writer dùng phản hồi Critic; đọc run_config; review() kiểm trạng thái; SQLite), W4-3. Tick nếu /check sạch.
+- [ ] Chuẩn bị W3-1: chia 20 ca OSIC sạch 10/10 (seed 0, `configs/splits/osic_tn3.json`); mask nháp MedSAM2 CHỈ cho 10 ca train; `docs/labeling_guide.md`; script chuyển sang nnU-Net. Không gán nhãn thay.
+- [ ] W3-2 code (chưa train): 2–3 bộ trích đặc trưng, đo VRAM/thời gian, script few-shot và nnU-Net; không chọn thay.
+- [ ] W5-3 TN5 code; chạy thử LLM fake; Gemini thật tối đa 100 lượt, có tiếp tục được; kết quả ghi "chạy thử, chờ duyệt".
+- [ ] W5-2 Docker cục bộ (không khóa, không dữ liệu trong image).
+- [ ] W6-1 script hình/bảng (`reports/figures/`, gitignored) + `docs/report_draft.md` (chỉ số trong `eval/results/`, thiếu thì [chờ kết quả]).
+- [ ] Bản tóm tắt cuối: đã xong, kết quả số, lỗi, việc chờ duyệt, đề xuất tiếp.

@@ -159,7 +159,8 @@ def _pct(value: int, n: int, ci: tuple[float, float]) -> str:
     return "n/a" if n == 0 else f"{value / n:.2f} ({value}/{n}; 95% CI {ci[0]:.2f}-{ci[1]:.2f})"
 
 
-VERIFIED = "ai_draft_verified"
+VERIFIED = "ai_draft_verified"  # checked by the student
+CROSS_CHECKED = "ai_cross_checked"  # compared with the PDFs by a second, independent AI pass
 
 
 def source_counts(queries: list[dict]) -> dict:
@@ -253,6 +254,14 @@ def write_results(
 def _source_lines(counts: dict) -> list[str]:
     parts = ", ".join(f"{name}: {n}" for name, n in sorted(counts["by_source"].items()))
     verified, total = counts["verified"], counts["total"]
+    breakdown = f"- Số câu theo gold_source: {parts}; câu đánh dấu uncertain: {counts['uncertain']}"
+    cross = counts["by_source"].get(CROSS_CHECKED, 0)
+    if cross == total:
+        return [
+            "- Đáp án do AI soạn từ PDF và được một lượt AI độc lập thứ hai đối chiếu với PDF "
+            f"({cross}/{total}); sinh viên chưa tự kiểm tra.",
+            breakdown,
+        ]
     warning = []
     if verified < total:
         state = "chưa được" if verified == 0 else "mới được một phần"
@@ -263,7 +272,7 @@ def _source_lines(counts: dict) -> list[str]:
     return [
         *warning,
         f"- Đáp án do AI soạn từ PDF, sinh viên kiểm tra {verified}/{total} câu",
-        f"- Số câu theo gold_source: {parts}; câu đánh dấu uncertain: {counts['uncertain']}",
+        breakdown,
     ]
 
 

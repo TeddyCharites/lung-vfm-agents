@@ -1,124 +1,124 @@
 id,lang,answerable,gold_source,uncertain,scored,config,top1_document,top1_section,top1_page,top1_score,strict_rank,loose_rank
-q01,en,True,ai_draft,False,True,vector,Fleischner 2017,Implications for Patient Care,3,0.7818,,
-q01,en,True,ai_draft,False,True,bm25,Fleischner 2017,Implications for Patient Care,2,24.0583,,
-q01,en,True,ai_draft,False,True,rrf,Fleischner 2017,Implications for Patient Care,2,0.0320,,
-q01,en,True,ai_draft,False,True,rrf_rerank,Fleischner 2017,Recommendations for Solid Lung Nodules > Figure 4,6,0.9922,,
-q02,en,True,ai_draft,False,True,vector,Lung-RADS v2026,Note 2: Nodule Measurement,3,0.7296,1,1
-q02,en,True,ai_draft,False,True,bm25,Lung-RADS v2026,Note 2: Nodule Measurement,3,30.1149,1,1
-q02,en,True,ai_draft,False,True,rrf,Lung-RADS v2026,Note 2: Nodule Measurement,3,0.0328,1,1
-q02,en,True,ai_draft,False,True,rrf_rerank,Lung-RADS v2026,Note 2: Nodule Measurement,3,0.9718,1,1
-q03,en,True,ai_draft,False,True,vector,Lung-RADS v2026,Note 3: Growth & Size Thresholds,3,0.6445,1,1
-q03,en,True,ai_draft,False,True,bm25,Fleischner 2017,Perifissural Nodules,14,15.9813,3,3
-q03,en,True,ai_draft,False,True,rrf,Lung-RADS v2026,Note 3: Growth & Size Thresholds,3,0.0323,1,1
-q03,en,True,ai_draft,False,True,rrf_rerank,Lung-RADS v2026,Note 3: Growth & Size Thresholds,3,0.6892,1,1
-q04,en,True,ai_draft,True,True,vector,Lung-RADS v2026,Note 15: S Modifier,5,0.5828,1,1
-q04,en,True,ai_draft,True,True,bm25,Lung-RADS v2026,Note 15: S Modifier,5,23.9388,1,1
-q04,en,True,ai_draft,True,True,rrf,Lung-RADS v2026,Note 15: S Modifier,5,0.0328,1,1
-q04,en,True,ai_draft,True,True,rrf_rerank,Lung-RADS v2026,Note 15: S Modifier,5,0.9804,1,1
-q05,en,True,ai_draft,False,True,vector,Lung-RADS v2026,Note 8: Slow-Growing Nodules,4,0.6483,1,1
-q05,en,True,ai_draft,False,True,bm25,Lung-RADS v2026,Note 8: Slow-Growing Nodules,4,10.6568,1,1
-q05,en,True,ai_draft,False,True,rrf,Lung-RADS v2026,Note 8: Slow-Growing Nodules,4,0.0328,1,1
-q05,en,True,ai_draft,False,True,rrf_rerank,Lung-RADS v2026,Note 8: Slow-Growing Nodules,4,0.7512,1,1
-q06,en,True,ai_draft,True,True,vector,Lung-RADS v2026,Note 10: Airway Nodules,4,0.6154,1,1
-q06,en,True,ai_draft,True,True,bm25,Lung-RADS v2026,Note 10: Airway Nodules,4,14.7343,1,1
-q06,en,True,ai_draft,True,True,rrf,Lung-RADS v2026,Note 10: Airway Nodules,4,0.0328,1,1
-q06,en,True,ai_draft,True,True,rrf_rerank,Lung-RADS v2026,Note 10: Airway Nodules,4,0.9322,1,1
-q07,en,True,ai_draft,True,True,vector,Lung-RADS v2026,Note 12: Category 0 — Suspected Infectious or Inflammatory Findings,4,0.6214,1,1
-q07,en,True,ai_draft,True,True,bm25,Lung-RADS v2026,Note 12: Category 0 — Suspected Infectious or Inflammatory Findings,4,30.8756,1,1
-q07,en,True,ai_draft,True,True,rrf,Lung-RADS v2026,Note 12: Category 0 — Suspected Infectious or Inflammatory Findings,4,0.0328,1,1
-q07,en,True,ai_draft,True,True,rrf_rerank,Lung-RADS v2026,Note 12: Category 0 — Suspected Infectious or Inflammatory Findings,4,0.8821,1,1
-q08,vi,True,ai_draft,False,True,vector,Lung-RADS v2026,Note 8: Slow-Growing Nodules,4,0.5720,2,2
-q08,vi,True,ai_draft,False,True,bm25,Fleischner 2017,Perifissural Nodules,14,26.9860,,
-q08,vi,True,ai_draft,False,True,rrf,Fleischner 2017,Perifissural Nodules,14,0.0296,,
-q08,vi,True,ai_draft,False,True,rrf_rerank,Lung-RADS v2026,Category 4A,2,0.3810,2,1
-q09,vi,True,ai_draft,True,True,vector,Lung-RADS v2026,Note 4: Prior Exams,3,0.6096,1,1
-q09,vi,True,ai_draft,True,True,bm25,ATS/ERS/JRS/ALAT IPF-PPF 2022,Abstract > Methods:,1,24.9219,,
-q09,vi,True,ai_draft,True,True,rrf,Fleischner 2017,Abstract and Introduction,1,0.0299,4,4
-q09,vi,True,ai_draft,True,True,rrf_rerank,Lung-RADS v2026,Note 4: Prior Exams,3,0.2326,1,1
-q10,en,True,ai_draft,False,True,vector,Lung-RADS v2026,Note 7: Multidisciplinary Discussion,3,0.6880,1,1
-q10,en,True,ai_draft,False,True,bm25,Lung-RADS v2026,Note 7: Multidisciplinary Discussion,3,17.8742,1,1
-q10,en,True,ai_draft,False,True,rrf,Lung-RADS v2026,Note 7: Multidisciplinary Discussion,3,0.0328,1,1
-q10,en,True,ai_draft,False,True,rrf_rerank,Lung-RADS v2026,Note 7: Multidisciplinary Discussion,3,0.9903,1,1
-q11,en,True,ai_draft,True,True,vector,Fleischner 2017,Implications for Patient Care,3,0.7344,,2
-q11,en,True,ai_draft,True,True,bm25,Fleischner 2017,Recommendations for Solid Lung Nodules > Figure 6,6,17.4624,2,2
-q11,en,True,ai_draft,True,True,rrf,Fleischner 2017,Implications for Patient Care,3,0.0320,3,3
-q11,en,True,ai_draft,True,True,rrf_rerank,Fleischner 2017,Recommendations for Solid Lung Nodules > Recommendation 1: single solid noncalcified nodules,4,0.9733,1,1
-q12,en,True,ai_draft,True,True,vector,Fleischner 2017,Recommendations for Solid Lung Nodules > Figure 4,5,0.6555,,1
-q12,en,True,ai_draft,True,True,bm25,Fleischner 2017,Recommendations for Solid Lung Nodules > Figure 4,5,20.8469,,1
-q12,en,True,ai_draft,True,True,rrf,Fleischner 2017,Recommendations for Solid Lung Nodules > Figure 4,5,0.0328,,1
-q12,en,True,ai_draft,True,True,rrf_rerank,Fleischner 2017,Recommendations for Solid Lung Nodules > Figure 4,5,0.9959,,1
-q13,en,True,ai_draft,True,True,vector,Fleischner 2017,Nodule Size and Morphology > Recommendation 5: multiple sub-solid lung nodules,10,0.6902,,1
-q13,en,True,ai_draft,True,True,bm25,Fleischner 2017,Implications for Patient Care,2,18.0272,,4
-q13,en,True,ai_draft,True,True,rrf,Fleischner 2017,Nodule Size and Morphology > Recommendation 5: multiple sub-solid lung nodules,10,0.0318,,1
-q13,en,True,ai_draft,True,True,rrf_rerank,Fleischner 2017,Nodule Size and Morphology,9,0.9558,,1
-q14,en,True,ai_draft,True,True,vector,Fleischner 2017,Solitary Subsolid Lung Nodules > Figure 10,8,0.6574,,1
-q14,en,True,ai_draft,True,True,bm25,Fleischner 2017,Solitary Subsolid Lung Nodules > Figure 10,8,9.4762,,1
-q14,en,True,ai_draft,True,True,rrf,Fleischner 2017,Solitary Subsolid Lung Nodules > Figure 10,8,0.0328,,1
-q14,en,True,ai_draft,True,True,rrf_rerank,Fleischner 2017,Solitary Subsolid Lung Nodules > Figure 9,7,0.9748,,1
-q15,en,True,ai_draft,True,True,vector,Fleischner 2017,Abstract and Introduction,2,0.5858,,1
-q15,en,True,ai_draft,True,True,bm25,Lung-RADS v2026,Note 13: Category 4B,5,12.6395,,4
-q15,en,True,ai_draft,True,True,rrf,Fleischner 2017,Abstract and Introduction,1,0.0315,,1
-q15,en,True,ai_draft,True,True,rrf_rerank,ATS/ERS/JRS/ALAT IPF-PPF 2022,Part I: Update on Diagnosis and Treatment of IPF > Evidence-based Recommendations for Treatment of IPF,13,0.1086,,2
-q16,en,True,ai_draft,True,True,vector,Fleischner 2017,Recommendations for Solid Lung Nodules > Recommendation 1: single solid noncalcified nodules,5,0.6609,,1
-q16,en,True,ai_draft,True,True,bm25,Fleischner 2017,Recommendations for Solid Lung Nodules > Recommendation 1: single solid noncalcified nodules,5,16.2809,,1
-q16,en,True,ai_draft,True,True,rrf,Fleischner 2017,Recommendations for Solid Lung Nodules > Recommendation 1: single solid noncalcified nodules,5,0.0328,,1
-q16,en,True,ai_draft,True,True,rrf_rerank,Lung-RADS v2026,Note 2: Nodule Measurement,3,0.8370,3,3
-q17,en,True,ai_draft,True,True,vector,Fleischner 2017,"Age, Sex, Race, and Family History",12,0.6439,,1
-q17,en,True,ai_draft,True,True,bm25,Fleischner 2017,Perifissural Nodules,13,14.1558,,3
-q17,en,True,ai_draft,True,True,rrf,Lung-RADS v2026,Category 4B,2,0.0315,,2
-q17,en,True,ai_draft,True,True,rrf_rerank,Fleischner 2017,"Age, Sex, Race, and Family History",12,0.6559,,1
-q18,vi,True,ai_draft,False,True,vector,Fleischner 2017,Solitary Subsolid Lung Nodules > Figure 9,7,0.6018,,1
-q18,vi,True,ai_draft,False,True,bm25,ATS/ERS/JRS/ALAT IPF-PPF 2022,Abstract > Methods:,1,30.1726,,
-q18,vi,True,ai_draft,False,True,rrf,Fleischner 2017,Implications for Patient Care,2,0.0310,,
-q18,vi,True,ai_draft,False,True,rrf_rerank,Fleischner 2017,Solitary Subsolid Lung Nodules > Figure 9,7,0.9623,,1
-q19,en,True,ai_draft,False,True,vector,Fleischner 2017,Implications for Patient Care,2,0.6172,2,2
-q19,en,True,ai_draft,False,True,bm25,Lung-RADS v2026,Note 13: Category 4B,5,12.6844,3,3
-q19,en,True,ai_draft,False,True,rrf,Fleischner 2017,Perifissural Nodules,13,0.0320,1,1
-q19,en,True,ai_draft,False,True,rrf_rerank,Fleischner 2017,Recommendations for Solid Lung Nodules > Figure 4,5,0.7056,2,2
-q20,en,True,ai_draft,False,True,vector,Fleischner 2017,Nodule Location > Figure 14,11,0.6687,1,1
-q20,en,True,ai_draft,False,True,bm25,Fleischner 2017,Recommendations for Solid Lung Nodules > Figure 6,6,15.8820,3,3
-q20,en,True,ai_draft,False,True,rrf,Fleischner 2017,Nodule Location > Figure 14,11,0.0323,1,1
-q20,en,True,ai_draft,False,True,rrf_rerank,Fleischner 2017,Nodule Location > Figure 14,11,0.5011,1,1
-q21,en,True,ai_draft,False,True,vector,ATS/ERS/JRS/ALAT IPF-PPF 2022,Introduction,1,0.6408,,
-q21,en,True,ai_draft,False,True,bm25,ATS/ERS/JRS/ALAT IPF-PPF 2022,Part I: Update on Diagnosis and Treatment of IPF > Evidence-based Recommendations for Diagnosis of IPF,8,17.0279,,
-q21,en,True,ai_draft,False,True,rrf,ATS/ERS/JRS/ALAT IPF-PPF 2022,Part I: Update on Diagnosis and Treatment of IPF > Evidence-based Recommendations for Diagnosis of IPF,8,0.0323,,
-q21,en,True,ai_draft,False,True,rrf_rerank,ATS/ERS/JRS/ALAT IPF-PPF 2022,Introduction,1,0.9854,5,5
-q22,en,True,ai_draft,True,True,vector,ATS/ERS/JRS/ALAT IPF-PPF 2022,Part I: Update on Diagnosis and Treatment of IPF > Evidence-based Recommendations for Diagnosis of IPF,10,0.6542,1,1
-q22,en,True,ai_draft,True,True,bm25,ATS/ERS/JRS/ALAT IPF-PPF 2022,Part I: Update on Diagnosis and Treatment of IPF > Evidence-based Recommendations for Diagnosis of IPF,10,28.6198,1,1
-q22,en,True,ai_draft,True,True,rrf,ATS/ERS/JRS/ALAT IPF-PPF 2022,Part I: Update on Diagnosis and Treatment of IPF > Evidence-based Recommendations for Diagnosis of IPF,10,0.0328,1,1
-q22,en,True,ai_draft,True,True,rrf_rerank,ATS/ERS/JRS/ALAT IPF-PPF 2022,Part I: Update on Diagnosis and Treatment of IPF > Evidence-based Recommendations for Diagnosis of IPF,8,0.8986,1,1
-q23,en,True,ai_draft,False,True,vector,ATS/ERS/JRS/ALAT IPF-PPF 2022,Part I: Update on Diagnosis and Treatment of IPF > Evidence-based Recommendations for Treatment of IPF,15,0.6496,4,4
-q23,en,True,ai_draft,False,True,bm25,ATS/ERS/JRS/ALAT IPF-PPF 2022,Part I: Update on Diagnosis and Treatment of IPF > Evidence-based Recommendations for Treatment of IPF,13,14.9922,1,1
-q23,en,True,ai_draft,False,True,rrf,ATS/ERS/JRS/ALAT IPF-PPF 2022,Part I: Update on Diagnosis and Treatment of IPF > Evidence-based Recommendations for Treatment of IPF,15,0.0323,2,2
-q23,en,True,ai_draft,False,True,rrf_rerank,ATS/ERS/JRS/ALAT IPF-PPF 2022,Part I: Update on Diagnosis and Treatment of IPF > Evidence-based Recommendations for Treatment of IPF,13,0.9967,1,1
-q24,en,True,ai_draft,False,True,vector,ATS/ERS/JRS/ALAT IPF-PPF 2022,Part I: Update on Diagnosis and Treatment of IPF > Evidence-based Recommendations for Treatment of IPF,15,0.7238,1,1
-q24,en,True,ai_draft,False,True,bm25,ATS/ERS/JRS/ALAT IPF-PPF 2022,Part I: Update on Diagnosis and Treatment of IPF > Evidence-based Recommendations for Treatment of IPF,13,14.0725,4,4
-q24,en,True,ai_draft,False,True,rrf,ATS/ERS/JRS/ALAT IPF-PPF 2022,Part I: Update on Diagnosis and Treatment of IPF > Evidence-based Recommendations for Treatment of IPF,15,0.0320,1,1
-q24,en,True,ai_draft,False,True,rrf_rerank,ATS/ERS/JRS/ALAT IPF-PPF 2022,Part I: Update on Diagnosis and Treatment of IPF > Evidence-based Recommendations for Treatment of IPF,15,0.9963,1,1
-q25,en,True,ai_draft,False,True,vector,ATS/ERS/JRS/ALAT IPF-PPF 2022,"Part II: Diagnosis and Treatment of PPF in Fibrotic ILD, Other than IPF > Table 5",22,0.6644,,1
-q25,en,True,ai_draft,False,True,bm25,ATS/ERS/JRS/ALAT IPF-PPF 2022,"Part II: Diagnosis and Treatment of PPF in Fibrotic ILD, Other than IPF > Table 4",19,16.9132,,
-q25,en,True,ai_draft,False,True,rrf,ATS/ERS/JRS/ALAT IPF-PPF 2022,"Part II: Diagnosis and Treatment of PPF in Fibrotic ILD, Other than IPF > Evidence-based Recommendations for Treatment of PPF, Other than IPF",20,0.0315,,3
-q25,en,True,ai_draft,False,True,rrf_rerank,ATS/ERS/JRS/ALAT IPF-PPF 2022,"Part II: Diagnosis and Treatment of PPF in Fibrotic ILD, Other than IPF > Evidence-based Recommendations for Treatment of PPF, Other than IPF",20,0.9667,,2
-q26,en,True,ai_draft,True,True,vector,ATS/ERS/JRS/ALAT IPF-PPF 2022,"Part II: Diagnosis and Treatment of PPF in Fibrotic ILD, Other than IPF > Physiological Criteria for PPF",17,0.6082,1,1
-q26,en,True,ai_draft,True,True,bm25,ATS/ERS/JRS/ALAT IPF-PPF 2022,"Part II: Diagnosis and Treatment of PPF in Fibrotic ILD, Other than IPF > Physiological Criteria for PPF",17,19.0230,1,1
-q26,en,True,ai_draft,True,True,rrf,ATS/ERS/JRS/ALAT IPF-PPF 2022,"Part II: Diagnosis and Treatment of PPF in Fibrotic ILD, Other than IPF > Physiological Criteria for PPF",17,0.0325,1,1
-q26,en,True,ai_draft,True,True,rrf_rerank,ATS/ERS/JRS/ALAT IPF-PPF 2022,"Part II: Diagnosis and Treatment of PPF in Fibrotic ILD, Other than IPF > Physiological Criteria for PPF",17,0.6172,1,1
-q27,en,True,ai_draft,True,True,vector,ATS/ERS/JRS/ALAT IPF-PPF 2022,"Part II: Diagnosis and Treatment of PPF in Fibrotic ILD, Other than IPF > Radiological Criteria for PPF",17,0.6561,1,1
-q27,en,True,ai_draft,True,True,bm25,ATS/ERS/JRS/ALAT IPF-PPF 2022,"Part II: Diagnosis and Treatment of PPF in Fibrotic ILD, Other than IPF > Table 4",18,12.7943,,1
-q27,en,True,ai_draft,True,True,rrf,ATS/ERS/JRS/ALAT IPF-PPF 2022,"Part II: Diagnosis and Treatment of PPF in Fibrotic ILD, Other than IPF > Table 4",18,0.0325,2,1
-q27,en,True,ai_draft,True,True,rrf_rerank,ATS/ERS/JRS/ALAT IPF-PPF 2022,"Part II: Diagnosis and Treatment of PPF in Fibrotic ILD, Other than IPF > Table 4",18,0.9612,2,1
-q28,vi,True,ai_draft,True,True,vector,ATS/ERS/JRS/ALAT IPF-PPF 2022,Part I: Update on Diagnosis and Treatment of IPF > Radiological Features of UIP,3,0.6438,,2
-q28,vi,True,ai_draft,True,True,bm25,ATS/ERS/JRS/ALAT IPF-PPF 2022,Abstract > Methods:,1,18.6913,,
-q28,vi,True,ai_draft,True,True,rrf,ATS/ERS/JRS/ALAT IPF-PPF 2022,Part I: Update on Diagnosis and Treatment of IPF > Radiological Features of UIP,3,0.0313,,5
-q28,vi,True,ai_draft,True,True,rrf_rerank,ATS/ERS/JRS/ALAT IPF-PPF 2022,Part I: Update on Diagnosis and Treatment of IPF > Evidence-based Recommendations for Treatment of IPF,13,0.9351,,1
-q29,en,True,ai_draft,True,True,vector,ATS/ERS/JRS/ALAT IPF-PPF 2022,"Part II: Diagnosis and Treatment of PPF in Fibrotic ILD, Other than IPF > Evidence-based Recommendations for Treatment of PPF, Other than IPF",20,0.7083,1,1
-q29,en,True,ai_draft,True,True,bm25,ATS/ERS/JRS/ALAT IPF-PPF 2022,Introduction,1,12.6586,2,2
-q29,en,True,ai_draft,True,True,rrf,ATS/ERS/JRS/ALAT IPF-PPF 2022,"Part II: Diagnosis and Treatment of PPF in Fibrotic ILD, Other than IPF > Evidence-based Recommendations for Treatment of PPF, Other than IPF",20,0.0325,1,1
-q29,en,True,ai_draft,True,True,rrf_rerank,ATS/ERS/JRS/ALAT IPF-PPF 2022,"Part II: Diagnosis and Treatment of PPF in Fibrotic ILD, Other than IPF > Table 5",22,0.9597,2,1
-q30,en,True,ai_draft,True,True,vector,ATS/ERS/JRS/ALAT IPF-PPF 2022,Part I: Update on Diagnosis and Treatment of IPF > Evidence-based Recommendations for Diagnosis of IPF,11,0.6386,2,1
-q30,en,True,ai_draft,True,True,bm25,ATS/ERS/JRS/ALAT IPF-PPF 2022,Part I: Update on Diagnosis and Treatment of IPF > Radiological Features of UIP,3,16.8295,1,1
-q30,en,True,ai_draft,True,True,rrf,ATS/ERS/JRS/ALAT IPF-PPF 2022,Part I: Update on Diagnosis and Treatment of IPF > Radiological Features of UIP,3,0.0325,1,1
-q30,en,True,ai_draft,True,True,rrf_rerank,ATS/ERS/JRS/ALAT IPF-PPF 2022,Part I: Update on Diagnosis and Treatment of IPF > Radiological Features of UIP,3,0.9857,1,1
+q01,en,True,ai_cross_checked,False,True,vector,Fleischner 2017,Implications for Patient Care,3,0.7818,,
+q01,en,True,ai_cross_checked,False,True,bm25,Fleischner 2017,Implications for Patient Care,2,24.0583,,
+q01,en,True,ai_cross_checked,False,True,rrf,Fleischner 2017,Implications for Patient Care,2,0.0320,,
+q01,en,True,ai_cross_checked,False,True,rrf_rerank,Fleischner 2017,Recommendations for Solid Lung Nodules > Figure 4,6,0.9922,,
+q02,en,True,ai_cross_checked,False,True,vector,Lung-RADS v2026,Note 2: Nodule Measurement,3,0.7296,1,1
+q02,en,True,ai_cross_checked,False,True,bm25,Lung-RADS v2026,Note 2: Nodule Measurement,3,30.1149,1,1
+q02,en,True,ai_cross_checked,False,True,rrf,Lung-RADS v2026,Note 2: Nodule Measurement,3,0.0328,1,1
+q02,en,True,ai_cross_checked,False,True,rrf_rerank,Lung-RADS v2026,Note 2: Nodule Measurement,3,0.9718,1,1
+q03,en,True,ai_cross_checked,False,True,vector,Lung-RADS v2026,Note 3: Growth & Size Thresholds,3,0.6445,1,1
+q03,en,True,ai_cross_checked,False,True,bm25,Fleischner 2017,Perifissural Nodules,14,15.9813,3,3
+q03,en,True,ai_cross_checked,False,True,rrf,Lung-RADS v2026,Note 3: Growth & Size Thresholds,3,0.0323,1,1
+q03,en,True,ai_cross_checked,False,True,rrf_rerank,Lung-RADS v2026,Note 3: Growth & Size Thresholds,3,0.6892,1,1
+q04,en,True,ai_cross_checked,False,True,vector,Lung-RADS v2026,Note 15: S Modifier,5,0.5828,1,1
+q04,en,True,ai_cross_checked,False,True,bm25,Lung-RADS v2026,Note 15: S Modifier,5,23.9388,1,1
+q04,en,True,ai_cross_checked,False,True,rrf,Lung-RADS v2026,Note 15: S Modifier,5,0.0328,1,1
+q04,en,True,ai_cross_checked,False,True,rrf_rerank,Lung-RADS v2026,Note 15: S Modifier,5,0.9804,1,1
+q05,en,True,ai_cross_checked,False,True,vector,Lung-RADS v2026,Note 8: Slow-Growing Nodules,4,0.6483,1,1
+q05,en,True,ai_cross_checked,False,True,bm25,Lung-RADS v2026,Note 8: Slow-Growing Nodules,4,10.6568,1,1
+q05,en,True,ai_cross_checked,False,True,rrf,Lung-RADS v2026,Note 8: Slow-Growing Nodules,4,0.0328,1,1
+q05,en,True,ai_cross_checked,False,True,rrf_rerank,Lung-RADS v2026,Note 8: Slow-Growing Nodules,4,0.7512,1,1
+q06,en,True,ai_cross_checked,False,True,vector,Lung-RADS v2026,Note 10: Airway Nodules,4,0.6154,1,1
+q06,en,True,ai_cross_checked,False,True,bm25,Lung-RADS v2026,Note 10: Airway Nodules,4,14.7343,1,1
+q06,en,True,ai_cross_checked,False,True,rrf,Lung-RADS v2026,Note 10: Airway Nodules,4,0.0328,1,1
+q06,en,True,ai_cross_checked,False,True,rrf_rerank,Lung-RADS v2026,Note 10: Airway Nodules,4,0.9322,1,1
+q07,en,True,ai_cross_checked,False,True,vector,Lung-RADS v2026,Note 12: Category 0 — Suspected Infectious or Inflammatory Findings,4,0.6214,1,1
+q07,en,True,ai_cross_checked,False,True,bm25,Lung-RADS v2026,Note 12: Category 0 — Suspected Infectious or Inflammatory Findings,4,30.8756,1,1
+q07,en,True,ai_cross_checked,False,True,rrf,Lung-RADS v2026,Note 12: Category 0 — Suspected Infectious or Inflammatory Findings,4,0.0328,1,1
+q07,en,True,ai_cross_checked,False,True,rrf_rerank,Lung-RADS v2026,Note 12: Category 0 — Suspected Infectious or Inflammatory Findings,4,0.8821,1,1
+q08,vi,True,ai_cross_checked,False,True,vector,Lung-RADS v2026,Note 8: Slow-Growing Nodules,4,0.5720,2,2
+q08,vi,True,ai_cross_checked,False,True,bm25,Fleischner 2017,Perifissural Nodules,14,26.9860,,
+q08,vi,True,ai_cross_checked,False,True,rrf,Fleischner 2017,Perifissural Nodules,14,0.0296,,
+q08,vi,True,ai_cross_checked,False,True,rrf_rerank,Lung-RADS v2026,Category 4A,2,0.3810,2,1
+q09,vi,True,ai_cross_checked,False,True,vector,Lung-RADS v2026,Note 4: Prior Exams,3,0.6096,1,1
+q09,vi,True,ai_cross_checked,False,True,bm25,ATS/ERS/JRS/ALAT IPF-PPF 2022,Abstract > Methods:,1,24.9219,,
+q09,vi,True,ai_cross_checked,False,True,rrf,Fleischner 2017,Abstract and Introduction,1,0.0299,4,4
+q09,vi,True,ai_cross_checked,False,True,rrf_rerank,Lung-RADS v2026,Note 4: Prior Exams,3,0.2326,1,1
+q10,en,True,ai_cross_checked,False,True,vector,Lung-RADS v2026,Note 7: Multidisciplinary Discussion,3,0.6880,1,1
+q10,en,True,ai_cross_checked,False,True,bm25,Lung-RADS v2026,Note 7: Multidisciplinary Discussion,3,17.8742,1,1
+q10,en,True,ai_cross_checked,False,True,rrf,Lung-RADS v2026,Note 7: Multidisciplinary Discussion,3,0.0328,1,1
+q10,en,True,ai_cross_checked,False,True,rrf_rerank,Lung-RADS v2026,Note 7: Multidisciplinary Discussion,3,0.9903,1,1
+q11,en,True,ai_cross_checked,False,True,vector,Fleischner 2017,Implications for Patient Care,3,0.7344,,2
+q11,en,True,ai_cross_checked,False,True,bm25,Fleischner 2017,Recommendations for Solid Lung Nodules > Figure 6,6,17.4624,2,2
+q11,en,True,ai_cross_checked,False,True,rrf,Fleischner 2017,Implications for Patient Care,3,0.0320,3,3
+q11,en,True,ai_cross_checked,False,True,rrf_rerank,Fleischner 2017,Recommendations for Solid Lung Nodules > Recommendation 1: single solid noncalcified nodules,4,0.9733,1,1
+q12,en,True,ai_cross_checked,False,True,vector,Fleischner 2017,Recommendations for Solid Lung Nodules > Figure 4,5,0.6555,,1
+q12,en,True,ai_cross_checked,False,True,bm25,Fleischner 2017,Recommendations for Solid Lung Nodules > Figure 4,5,20.8469,,1
+q12,en,True,ai_cross_checked,False,True,rrf,Fleischner 2017,Recommendations for Solid Lung Nodules > Figure 4,5,0.0328,,1
+q12,en,True,ai_cross_checked,False,True,rrf_rerank,Fleischner 2017,Recommendations for Solid Lung Nodules > Figure 4,5,0.9959,,1
+q13,en,True,ai_cross_checked,False,True,vector,Fleischner 2017,Nodule Size and Morphology > Recommendation 5: multiple sub-solid lung nodules,10,0.6902,,1
+q13,en,True,ai_cross_checked,False,True,bm25,Fleischner 2017,Implications for Patient Care,2,18.0272,,4
+q13,en,True,ai_cross_checked,False,True,rrf,Fleischner 2017,Nodule Size and Morphology > Recommendation 5: multiple sub-solid lung nodules,10,0.0318,,1
+q13,en,True,ai_cross_checked,False,True,rrf_rerank,Fleischner 2017,Nodule Size and Morphology,9,0.9558,,1
+q14,en,True,ai_cross_checked,False,True,vector,Fleischner 2017,Solitary Subsolid Lung Nodules > Figure 10,8,0.6574,,1
+q14,en,True,ai_cross_checked,False,True,bm25,Fleischner 2017,Solitary Subsolid Lung Nodules > Figure 10,8,9.4762,,1
+q14,en,True,ai_cross_checked,False,True,rrf,Fleischner 2017,Solitary Subsolid Lung Nodules > Figure 10,8,0.0328,,1
+q14,en,True,ai_cross_checked,False,True,rrf_rerank,Fleischner 2017,Solitary Subsolid Lung Nodules > Figure 9,7,0.9748,,1
+q15,en,True,ai_cross_checked,False,True,vector,Fleischner 2017,Abstract and Introduction,2,0.5858,,1
+q15,en,True,ai_cross_checked,False,True,bm25,Lung-RADS v2026,Note 13: Category 4B,5,12.6395,4,4
+q15,en,True,ai_cross_checked,False,True,rrf,Fleischner 2017,Abstract and Introduction,1,0.0315,3,1
+q15,en,True,ai_cross_checked,False,True,rrf_rerank,ATS/ERS/JRS/ALAT IPF-PPF 2022,Part I: Update on Diagnosis and Treatment of IPF > Evidence-based Recommendations for Treatment of IPF,13,0.1086,2,2
+q16,en,True,ai_cross_checked,False,True,vector,Fleischner 2017,Recommendations for Solid Lung Nodules > Recommendation 1: single solid noncalcified nodules,5,0.6609,,1
+q16,en,True,ai_cross_checked,False,True,bm25,Fleischner 2017,Recommendations for Solid Lung Nodules > Recommendation 1: single solid noncalcified nodules,5,16.2809,,1
+q16,en,True,ai_cross_checked,False,True,rrf,Fleischner 2017,Recommendations for Solid Lung Nodules > Recommendation 1: single solid noncalcified nodules,5,0.0328,,1
+q16,en,True,ai_cross_checked,False,True,rrf_rerank,Lung-RADS v2026,Note 2: Nodule Measurement,3,0.8370,3,3
+q17,en,True,ai_cross_checked,False,True,vector,Fleischner 2017,"Age, Sex, Race, and Family History",12,0.6439,,1
+q17,en,True,ai_cross_checked,False,True,bm25,Fleischner 2017,Perifissural Nodules,13,14.1558,,3
+q17,en,True,ai_cross_checked,False,True,rrf,Lung-RADS v2026,Category 4B,2,0.0315,,2
+q17,en,True,ai_cross_checked,False,True,rrf_rerank,Fleischner 2017,"Age, Sex, Race, and Family History",12,0.6559,,1
+q18,vi,True,ai_cross_checked,False,True,vector,Fleischner 2017,Solitary Subsolid Lung Nodules > Figure 9,7,0.6018,,1
+q18,vi,True,ai_cross_checked,False,True,bm25,ATS/ERS/JRS/ALAT IPF-PPF 2022,Abstract > Methods:,1,30.1726,,
+q18,vi,True,ai_cross_checked,False,True,rrf,Fleischner 2017,Implications for Patient Care,2,0.0310,,
+q18,vi,True,ai_cross_checked,False,True,rrf_rerank,Fleischner 2017,Solitary Subsolid Lung Nodules > Figure 9,7,0.9623,,1
+q19,en,True,ai_cross_checked,False,True,vector,Fleischner 2017,Implications for Patient Care,2,0.6172,2,2
+q19,en,True,ai_cross_checked,False,True,bm25,Lung-RADS v2026,Note 13: Category 4B,5,12.6844,3,3
+q19,en,True,ai_cross_checked,False,True,rrf,Fleischner 2017,Perifissural Nodules,13,0.0320,1,1
+q19,en,True,ai_cross_checked,False,True,rrf_rerank,Fleischner 2017,Recommendations for Solid Lung Nodules > Figure 4,5,0.7056,2,2
+q20,en,True,ai_cross_checked,False,True,vector,Fleischner 2017,Nodule Location > Figure 14,11,0.6687,1,1
+q20,en,True,ai_cross_checked,False,True,bm25,Fleischner 2017,Recommendations for Solid Lung Nodules > Figure 6,6,15.8820,3,3
+q20,en,True,ai_cross_checked,False,True,rrf,Fleischner 2017,Nodule Location > Figure 14,11,0.0323,1,1
+q20,en,True,ai_cross_checked,False,True,rrf_rerank,Fleischner 2017,Nodule Location > Figure 14,11,0.5011,1,1
+q21,en,True,ai_cross_checked,False,True,vector,ATS/ERS/JRS/ALAT IPF-PPF 2022,Introduction,1,0.6408,,
+q21,en,True,ai_cross_checked,False,True,bm25,ATS/ERS/JRS/ALAT IPF-PPF 2022,Part I: Update on Diagnosis and Treatment of IPF > Evidence-based Recommendations for Diagnosis of IPF,8,17.0279,,
+q21,en,True,ai_cross_checked,False,True,rrf,ATS/ERS/JRS/ALAT IPF-PPF 2022,Part I: Update on Diagnosis and Treatment of IPF > Evidence-based Recommendations for Diagnosis of IPF,8,0.0323,,
+q21,en,True,ai_cross_checked,False,True,rrf_rerank,ATS/ERS/JRS/ALAT IPF-PPF 2022,Introduction,1,0.9854,5,5
+q22,en,True,ai_cross_checked,False,True,vector,ATS/ERS/JRS/ALAT IPF-PPF 2022,Part I: Update on Diagnosis and Treatment of IPF > Evidence-based Recommendations for Diagnosis of IPF,10,0.6542,1,1
+q22,en,True,ai_cross_checked,False,True,bm25,ATS/ERS/JRS/ALAT IPF-PPF 2022,Part I: Update on Diagnosis and Treatment of IPF > Evidence-based Recommendations for Diagnosis of IPF,10,28.6198,1,1
+q22,en,True,ai_cross_checked,False,True,rrf,ATS/ERS/JRS/ALAT IPF-PPF 2022,Part I: Update on Diagnosis and Treatment of IPF > Evidence-based Recommendations for Diagnosis of IPF,10,0.0328,1,1
+q22,en,True,ai_cross_checked,False,True,rrf_rerank,ATS/ERS/JRS/ALAT IPF-PPF 2022,Part I: Update on Diagnosis and Treatment of IPF > Evidence-based Recommendations for Diagnosis of IPF,8,0.8986,1,1
+q23,en,True,ai_cross_checked,False,True,vector,ATS/ERS/JRS/ALAT IPF-PPF 2022,Part I: Update on Diagnosis and Treatment of IPF > Evidence-based Recommendations for Treatment of IPF,15,0.6496,4,4
+q23,en,True,ai_cross_checked,False,True,bm25,ATS/ERS/JRS/ALAT IPF-PPF 2022,Part I: Update on Diagnosis and Treatment of IPF > Evidence-based Recommendations for Treatment of IPF,13,14.9922,1,1
+q23,en,True,ai_cross_checked,False,True,rrf,ATS/ERS/JRS/ALAT IPF-PPF 2022,Part I: Update on Diagnosis and Treatment of IPF > Evidence-based Recommendations for Treatment of IPF,15,0.0323,2,2
+q23,en,True,ai_cross_checked,False,True,rrf_rerank,ATS/ERS/JRS/ALAT IPF-PPF 2022,Part I: Update on Diagnosis and Treatment of IPF > Evidence-based Recommendations for Treatment of IPF,13,0.9967,1,1
+q24,en,True,ai_cross_checked,False,True,vector,ATS/ERS/JRS/ALAT IPF-PPF 2022,Part I: Update on Diagnosis and Treatment of IPF > Evidence-based Recommendations for Treatment of IPF,15,0.7238,1,1
+q24,en,True,ai_cross_checked,False,True,bm25,ATS/ERS/JRS/ALAT IPF-PPF 2022,Part I: Update on Diagnosis and Treatment of IPF > Evidence-based Recommendations for Treatment of IPF,13,14.0725,4,4
+q24,en,True,ai_cross_checked,False,True,rrf,ATS/ERS/JRS/ALAT IPF-PPF 2022,Part I: Update on Diagnosis and Treatment of IPF > Evidence-based Recommendations for Treatment of IPF,15,0.0320,1,1
+q24,en,True,ai_cross_checked,False,True,rrf_rerank,ATS/ERS/JRS/ALAT IPF-PPF 2022,Part I: Update on Diagnosis and Treatment of IPF > Evidence-based Recommendations for Treatment of IPF,15,0.9963,1,1
+q25,en,True,ai_cross_checked,False,True,vector,ATS/ERS/JRS/ALAT IPF-PPF 2022,"Part II: Diagnosis and Treatment of PPF in Fibrotic ILD, Other than IPF > Table 5",22,0.6644,,1
+q25,en,True,ai_cross_checked,False,True,bm25,ATS/ERS/JRS/ALAT IPF-PPF 2022,"Part II: Diagnosis and Treatment of PPF in Fibrotic ILD, Other than IPF > Table 4",19,16.9132,,
+q25,en,True,ai_cross_checked,False,True,rrf,ATS/ERS/JRS/ALAT IPF-PPF 2022,"Part II: Diagnosis and Treatment of PPF in Fibrotic ILD, Other than IPF > Evidence-based Recommendations for Treatment of PPF, Other than IPF",20,0.0315,,3
+q25,en,True,ai_cross_checked,False,True,rrf_rerank,ATS/ERS/JRS/ALAT IPF-PPF 2022,"Part II: Diagnosis and Treatment of PPF in Fibrotic ILD, Other than IPF > Evidence-based Recommendations for Treatment of PPF, Other than IPF",20,0.9667,,2
+q26,en,True,ai_cross_checked,False,True,vector,ATS/ERS/JRS/ALAT IPF-PPF 2022,"Part II: Diagnosis and Treatment of PPF in Fibrotic ILD, Other than IPF > Physiological Criteria for PPF",17,0.6082,1,1
+q26,en,True,ai_cross_checked,False,True,bm25,ATS/ERS/JRS/ALAT IPF-PPF 2022,"Part II: Diagnosis and Treatment of PPF in Fibrotic ILD, Other than IPF > Physiological Criteria for PPF",17,19.0230,1,1
+q26,en,True,ai_cross_checked,False,True,rrf,ATS/ERS/JRS/ALAT IPF-PPF 2022,"Part II: Diagnosis and Treatment of PPF in Fibrotic ILD, Other than IPF > Physiological Criteria for PPF",17,0.0325,1,1
+q26,en,True,ai_cross_checked,False,True,rrf_rerank,ATS/ERS/JRS/ALAT IPF-PPF 2022,"Part II: Diagnosis and Treatment of PPF in Fibrotic ILD, Other than IPF > Physiological Criteria for PPF",17,0.6172,1,1
+q27,en,True,ai_cross_checked,False,True,vector,ATS/ERS/JRS/ALAT IPF-PPF 2022,"Part II: Diagnosis and Treatment of PPF in Fibrotic ILD, Other than IPF > Radiological Criteria for PPF",17,0.6561,2,1
+q27,en,True,ai_cross_checked,False,True,bm25,ATS/ERS/JRS/ALAT IPF-PPF 2022,"Part II: Diagnosis and Treatment of PPF in Fibrotic ILD, Other than IPF > Table 4",18,12.7943,1,1
+q27,en,True,ai_cross_checked,False,True,rrf,ATS/ERS/JRS/ALAT IPF-PPF 2022,"Part II: Diagnosis and Treatment of PPF in Fibrotic ILD, Other than IPF > Table 4",18,0.0325,1,1
+q27,en,True,ai_cross_checked,False,True,rrf_rerank,ATS/ERS/JRS/ALAT IPF-PPF 2022,"Part II: Diagnosis and Treatment of PPF in Fibrotic ILD, Other than IPF > Table 4",18,0.9612,1,1
+q28,vi,True,ai_cross_checked,False,True,vector,ATS/ERS/JRS/ALAT IPF-PPF 2022,Part I: Update on Diagnosis and Treatment of IPF > Radiological Features of UIP,3,0.6438,,2
+q28,vi,True,ai_cross_checked,False,True,bm25,ATS/ERS/JRS/ALAT IPF-PPF 2022,Abstract > Methods:,1,18.6913,,
+q28,vi,True,ai_cross_checked,False,True,rrf,ATS/ERS/JRS/ALAT IPF-PPF 2022,Part I: Update on Diagnosis and Treatment of IPF > Radiological Features of UIP,3,0.0313,,5
+q28,vi,True,ai_cross_checked,False,True,rrf_rerank,ATS/ERS/JRS/ALAT IPF-PPF 2022,Part I: Update on Diagnosis and Treatment of IPF > Evidence-based Recommendations for Treatment of IPF,13,0.9351,,1
+q29,en,True,ai_cross_checked,False,True,vector,ATS/ERS/JRS/ALAT IPF-PPF 2022,"Part II: Diagnosis and Treatment of PPF in Fibrotic ILD, Other than IPF > Evidence-based Recommendations for Treatment of PPF, Other than IPF",20,0.7083,1,1
+q29,en,True,ai_cross_checked,False,True,bm25,ATS/ERS/JRS/ALAT IPF-PPF 2022,Introduction,1,12.6586,2,2
+q29,en,True,ai_cross_checked,False,True,rrf,ATS/ERS/JRS/ALAT IPF-PPF 2022,"Part II: Diagnosis and Treatment of PPF in Fibrotic ILD, Other than IPF > Evidence-based Recommendations for Treatment of PPF, Other than IPF",20,0.0325,1,1
+q29,en,True,ai_cross_checked,False,True,rrf_rerank,ATS/ERS/JRS/ALAT IPF-PPF 2022,"Part II: Diagnosis and Treatment of PPF in Fibrotic ILD, Other than IPF > Table 5",22,0.9597,2,1
+q30,en,True,ai_cross_checked,False,True,vector,ATS/ERS/JRS/ALAT IPF-PPF 2022,Part I: Update on Diagnosis and Treatment of IPF > Evidence-based Recommendations for Diagnosis of IPF,11,0.6386,,1
+q30,en,True,ai_cross_checked,False,True,bm25,ATS/ERS/JRS/ALAT IPF-PPF 2022,Part I: Update on Diagnosis and Treatment of IPF > Radiological Features of UIP,3,16.8295,,4
+q30,en,True,ai_cross_checked,False,True,rrf,ATS/ERS/JRS/ALAT IPF-PPF 2022,Part I: Update on Diagnosis and Treatment of IPF > Radiological Features of UIP,3,0.0325,,2
+q30,en,True,ai_cross_checked,False,True,rrf_rerank,ATS/ERS/JRS/ALAT IPF-PPF 2022,Part I: Update on Diagnosis and Treatment of IPF > Radiological Features of UIP,3,0.9857,,2
 o01,en,False,,,False,vector,ATS/ERS/JRS/ALAT IPF-PPF 2022,"Part II: Diagnosis and Treatment of PPF in Fibrotic ILD, Other than IPF > Table 4",19,0.4439,,
 o01,en,False,,,False,bm25,ATS/ERS/JRS/ALAT IPF-PPF 2022,Introduction,1,8.3231,,
 o01,en,False,,,False,rrf,ATS/ERS/JRS/ALAT IPF-PPF 2022,Introduction,1,0.0315,,

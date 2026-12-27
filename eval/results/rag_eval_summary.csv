@@ -1,5 +1,5 @@
 config,n_scored,top1_citation_acc,top3_citation_acc,recall3_doc_page,mrr,embedder,reranker,index_sha256
-vector,30,0.4667,0.5667,0.9000,0.5250,BAAI/bge-m3@5617a9f6,BAAI/bge-reranker-v2-m3@953dc6f6,17b78f72
-bm25,30,0.3333,0.5000,0.6667,0.4083,BAAI/bge-m3@5617a9f6,BAAI/bge-reranker-v2-m3@953dc6f6,17b78f72
-rrf,30,0.4667,0.5667,0.8000,0.5194,BAAI/bge-m3@5617a9f6,BAAI/bge-reranker-v2-m3@953dc6f6,17b78f72
+vector,30,0.4333,0.5333,0.9000,0.4917,BAAI/bge-m3@5617a9f6,BAAI/bge-reranker-v2-m3@953dc6f6,17b78f72
+bm25,30,0.3333,0.5000,0.6333,0.4167,BAAI/bge-m3@5617a9f6,BAAI/bge-reranker-v2-m3@953dc6f6,17b78f72
+rrf,30,0.4667,0.5667,0.8000,0.5139,BAAI/bge-m3@5617a9f6,BAAI/bge-reranker-v2-m3@953dc6f6,17b78f72
 rrf_rerank,30,0.5000,0.6667,0.9333,0.5844,BAAI/bge-m3@5617a9f6,BAAI/bge-reranker-v2-m3@953dc6f6,17b78f72

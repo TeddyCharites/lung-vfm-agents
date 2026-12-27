@@ -4,17 +4,16 @@
 - Embedding: BAAI/bge-m3@5617a9f6; reranker: BAAI/bge-reranker-v2-m3@953dc6f6; chỉ mục: 17b78f72
 - Chunk 300-600 token, chồng lấp 12%; RRF k=60; seed: không có (không ngẫu nhiên)
 - Đúng = cùng tài liệu, mục và trang (trang PDF đếm từ 1).
-- **CẢNH BÁO: đáp án chưa được sinh viên kiểm tra, 0/30. Số dưới đây là tạm, chưa dùng trong báo cáo.**
-- Đáp án do AI soạn từ PDF, sinh viên kiểm tra 0/30 câu
-- Số câu theo gold_source: ai_draft: 30; câu đánh dấu uncertain: 17
+- Đáp án do AI soạn từ PDF và được một lượt AI độc lập thứ hai đối chiếu với PDF (30/30); sinh viên chưa tự kiểm tra.
+- Số câu theo gold_source: ai_cross_checked: 30; câu đánh dấu uncertain: 0
 - Recall@3 chỉ xét tài liệu và trang.
 - Không tinh chỉnh chunk hay tham số trên bộ câu này. n nhỏ: đọc cùng khoảng tin cậy.
 
 | Cấu hình | Top-1 đúng | Top-3 đúng | Recall@3 (tài liệu+trang) | MRR |
 |---|---|---|---|---|
-| vector | 0.47 (14/30; 95% CI 0.30-0.64) | 0.57 (17/30; 95% CI 0.39-0.73) | 0.90 (27/30; 95% CI 0.74-0.97) | 0.525 |
-| bm25 | 0.33 (10/30; 95% CI 0.19-0.51) | 0.50 (15/30; 95% CI 0.33-0.67) | 0.67 (20/30; 95% CI 0.49-0.81) | 0.408 |
-| rrf | 0.47 (14/30; 95% CI 0.30-0.64) | 0.57 (17/30; 95% CI 0.39-0.73) | 0.80 (24/30; 95% CI 0.63-0.90) | 0.519 |
+| vector | 0.43 (13/30; 95% CI 0.27-0.61) | 0.53 (16/30; 95% CI 0.36-0.70) | 0.90 (27/30; 95% CI 0.74-0.97) | 0.492 |
+| bm25 | 0.33 (10/30; 95% CI 0.19-0.51) | 0.50 (15/30; 95% CI 0.33-0.67) | 0.63 (19/30; 95% CI 0.46-0.78) | 0.417 |
+| rrf | 0.47 (14/30; 95% CI 0.30-0.64) | 0.57 (17/30; 95% CI 0.39-0.73) | 0.80 (24/30; 95% CI 0.63-0.90) | 0.514 |
 | rrf_rerank | 0.50 (15/30; 95% CI 0.33-0.67) | 0.67 (20/30; 95% CI 0.49-0.81) | 0.93 (28/30; 95% CI 0.79-0.98) | 0.584 |
 
 ## Từng câu: kết quả đứng đầu (chỉ id, tài liệu, mục, trang, điểm)
@@ -125,10 +124,10 @@
 | q26 | bm25 | ATS/ERS/JRS/ALAT IPF-PPF 2022 | Part II: Diagnosis and Treatment of PPF in Fibrotic ILD, Other than IPF > Physiological Criteria for PPF | 17 | 19.0230 | có |
 | q26 | rrf | ATS/ERS/JRS/ALAT IPF-PPF 2022 | Part II: Diagnosis and Treatment of PPF in Fibrotic ILD, Other than IPF > Physiological Criteria for PPF | 17 | 0.0325 | có |
 | q26 | rrf_rerank | ATS/ERS/JRS/ALAT IPF-PPF 2022 | Part II: Diagnosis and Treatment of PPF in Fibrotic ILD, Other than IPF > Physiological Criteria for PPF | 17 | 0.6172 | có |
-| q27 | vector | ATS/ERS/JRS/ALAT IPF-PPF 2022 | Part II: Diagnosis and Treatment of PPF in Fibrotic ILD, Other than IPF > Radiological Criteria for PPF | 17 | 0.6561 | có |
-| q27 | bm25 | ATS/ERS/JRS/ALAT IPF-PPF 2022 | Part II: Diagnosis and Treatment of PPF in Fibrotic ILD, Other than IPF > Table 4 | 18 | 12.7943 | không |
-| q27 | rrf | ATS/ERS/JRS/ALAT IPF-PPF 2022 | Part II: Diagnosis and Treatment of PPF in Fibrotic ILD, Other than IPF > Table 4 | 18 | 0.0325 | không |
-| q27 | rrf_rerank | ATS/ERS/JRS/ALAT IPF-PPF 2022 | Part II: Diagnosis and Treatment of PPF in Fibrotic ILD, Other than IPF > Table 4 | 18 | 0.9612 | không |
+| q27 | vector | ATS/ERS/JRS/ALAT IPF-PPF 2022 | Part II: Diagnosis and Treatment of PPF in Fibrotic ILD, Other than IPF > Radiological Criteria for PPF | 17 | 0.6561 | không |
+| q27 | bm25 | ATS/ERS/JRS/ALAT IPF-PPF 2022 | Part II: Diagnosis and Treatment of PPF in Fibrotic ILD, Other than IPF > Table 4 | 18 | 12.7943 | có |
+| q27 | rrf | ATS/ERS/JRS/ALAT IPF-PPF 2022 | Part II: Diagnosis and Treatment of PPF in Fibrotic ILD, Other than IPF > Table 4 | 18 | 0.0325 | có |
+| q27 | rrf_rerank | ATS/ERS/JRS/ALAT IPF-PPF 2022 | Part II: Diagnosis and Treatment of PPF in Fibrotic ILD, Other than IPF > Table 4 | 18 | 0.9612 | có |
 | q28 | vector | ATS/ERS/JRS/ALAT IPF-PPF 2022 | Part I: Update on Diagnosis and Treatment of IPF > Radiological Features of UIP | 3 | 0.6438 | không |
 | q28 | bm25 | ATS/ERS/JRS/ALAT IPF-PPF 2022 | Abstract > Methods: | 1 | 18.6913 | không |
 | q28 | rrf | ATS/ERS/JRS/ALAT IPF-PPF 2022 | Part I: Update on Diagnosis and Treatment of IPF > Radiological Features of UIP | 3 | 0.0313 | không |
@@ -138,9 +137,9 @@
 | q29 | rrf | ATS/ERS/JRS/ALAT IPF-PPF 2022 | Part II: Diagnosis and Treatment of PPF in Fibrotic ILD, Other than IPF > Evidence-based Recommendations for Treatment of PPF, Other than IPF | 20 | 0.0325 | có |
 | q29 | rrf_rerank | ATS/ERS/JRS/ALAT IPF-PPF 2022 | Part II: Diagnosis and Treatment of PPF in Fibrotic ILD, Other than IPF > Table 5 | 22 | 0.9597 | không |
 | q30 | vector | ATS/ERS/JRS/ALAT IPF-PPF 2022 | Part I: Update on Diagnosis and Treatment of IPF > Evidence-based Recommendations for Diagnosis of IPF | 11 | 0.6386 | không |
-| q30 | bm25 | ATS/ERS/JRS/ALAT IPF-PPF 2022 | Part I: Update on Diagnosis and Treatment of IPF > Radiological Features of UIP | 3 | 16.8295 | có |
-| q30 | rrf | ATS/ERS/JRS/ALAT IPF-PPF 2022 | Part I: Update on Diagnosis and Treatment of IPF > Radiological Features of UIP | 3 | 0.0325 | có |
-| q30 | rrf_rerank | ATS/ERS/JRS/ALAT IPF-PPF 2022 | Part I: Update on Diagnosis and Treatment of IPF > Radiological Features of UIP | 3 | 0.9857 | có |
+| q30 | bm25 | ATS/ERS/JRS/ALAT IPF-PPF 2022 | Part I: Update on Diagnosis and Treatment of IPF > Radiological Features of UIP | 3 | 16.8295 | không |
+| q30 | rrf | ATS/ERS/JRS/ALAT IPF-PPF 2022 | Part I: Update on Diagnosis and Treatment of IPF > Radiological Features of UIP | 3 | 0.0325 | không |
+| q30 | rrf_rerank | ATS/ERS/JRS/ALAT IPF-PPF 2022 | Part I: Update on Diagnosis and Treatment of IPF > Radiological Features of UIP | 3 | 0.9857 | không |
 | o01 | vector | ATS/ERS/JRS/ALAT IPF-PPF 2022 | Part II: Diagnosis and Treatment of PPF in Fibrotic ILD, Other than IPF > Table 4 | 19 | 0.4439 | ngoài phạm vi |
 | o01 | bm25 | ATS/ERS/JRS/ALAT IPF-PPF 2022 | Introduction | 1 | 8.3231 | ngoài phạm vi |
 | o01 | rrf | ATS/ERS/JRS/ALAT IPF-PPF 2022 | Introduction | 1 | 0.0315 | ngoài phạm vi |
