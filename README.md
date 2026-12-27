@@ -24,14 +24,16 @@ còn lại trả `model_unavailable`. Ca tổng hợp được nhận biết b�
 | Thành phần | Trạng thái |
 |---|---|
 | RetinaNet (phát hiện nốt) | Thật trên ảnh không có cờ tổng hợp; ngưỡng điểm 0.5 chưa tinh chỉnh |
-| CT-CLIP, MedSAM2, tách thùy, xơ phổi | **Stub**: đọc đáp án của ca tổng hợp; không có điểm tin cậy hay xác suất |
+| MedSAM2 (phân đoạn nốt) | Đã viết và nối công cụ; **chưa chạy với trọng số thật**. Ca tổng hợp vẫn dùng stub |
+| CT-CLIP, tách thùy, xơ phổi | **Stub**: đọc đáp án của ca tổng hợp; không có điểm tin cậy hay xác suất |
 | Đo đường kính, thể tích, HU, IoU từ mask | Thật (code), đầu vào đang là mask giả lập |
 | Verifier (quy tắc nốt, thùy, sàng lọc) | Thật; ngưỡng chưa chọn trên validation |
 | Critic lớp 1 (số, đơn vị, mục, cờ, câu chẩn đoán) | Thật |
 | Writer, Critic bằng LLM | **FakeLLM** (khuôn cố định); Gemini chưa có |
 | Đồ thị LangGraph, bước bác sĩ duyệt, giao diện Gradio | Thật (lưu trạng thái trong RAM) |
 | Đọc DICOM và ẩn danh, tiền xử lý | Thật (CLI `lungvfm.preprocess.run`), chưa nối vào giao diện |
-| RAG hướng dẫn, MCP server, API, CSDL, chế độ demo tính sẵn | Chưa có |
+| RAG hướng dẫn lâm sàng | Thật; đáp án đánh giá còn là bản nháp chưa kiểm tra |
+| MCP server, API, CSDL, chế độ demo tính sẵn | Chưa có |
 | Số liệu thí nghiệm | Chưa có |
 
 ## Cài đặt (WSL2 Ubuntu)
@@ -42,6 +44,7 @@ uv sync
 cp .env.example .env        # điền GEMINI_API_KEY, DATA_DIR=~/datasets
 uv run python scripts/check_gpu.py
 uv run python scripts/download_retinanet.py   # trọng số RetinaNet (84 MB) vào $DATA_DIR/models
+uv run python scripts/download_medsam2.py     # code (commit ghim) và trọng số MedSAM2 (156 MB)
 uv run pytest -q
 ```
 
@@ -67,6 +70,10 @@ IPF 2022. Xem `data/README.md` để tải. Tuân thủ điều khoản của t�
 - **Đánh giá FROC:** `annotations_excluded.csv` và quy tắc ghép nốt từ gói `evaluationScript.zip` của LUNA16
   ([Zenodo 3723295](https://zenodo.org/records/3723295), CC BY 4.0).
 
-Ghi thêm nguồn, phiên bản và giấy phép của MedSAM2, CT-CLIP, lungmask, nnU-Net khi tích hợp.
+- **MedSAM2:** [bowang-lab/MedSAM2](https://github.com/bowang-lab/MedSAM2) (commit `332f30d4`, Apache 2.0); trọng số
+  `MedSAM2_latest.pt` từ [`wanglab/MedSAM2`](https://huggingface.co/wanglab/MedSAM2) (revision `e4a6f35e`, CC BY-SA 4.0).
+  Code được nạp từ `$DATA_DIR/models/medsam2/src`, không cài vào môi trường.
+
+Ghi thêm nguồn, phiên bản và giấy phép của CT-CLIP, lungmask, nnU-Net khi tích hợp.
 
 Mã nguồn: giấy phép MIT (xem [`LICENSE`](LICENSE)); mô hình và dữ liệu bên thứ ba giữ giấy phép riêng.

@@ -7,6 +7,7 @@ from pydantic import BaseModel, Field, model_validator
 ToolStatus = Literal["ok", "stub", "model_unavailable", "error"]
 Lobe = Literal["LUL", "LLL", "RUL", "RML", "RLL", "unknown"]
 Confidence = Literal["high", "medium", "low", "not_assessed"]
+NoduleType = Literal["solid", "part_solid", "ground_glass", "not_assessed"]
 
 
 class ModelInfo(BaseModel):
@@ -137,6 +138,7 @@ class Nodule(BaseModel):
     volume_mm3: float
     mean_hu: float
     lobe: Lobe
+    nodule_type: NoduleType = "not_assessed"  # no model classifies it yet: never guessed
     detector_score: float | None = None
     mask_box_iou: float  # 3D IoU of the mask's bounding box and the detector box
     mask_outside_box_fraction: float

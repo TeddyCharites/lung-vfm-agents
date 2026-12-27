@@ -37,10 +37,11 @@ def test_nodule_lost_in_segmentation_is_flagged(settings, synthetic_ct, monkeypa
     tool = TOOL_REGISTRY["segment_nodule_medsam2"]
 
     def drop_last(inp):
-        result = tool.function(inp)
+        result = tool.synthetic.function(inp)  # the synthetic case runs the stub
         return result.model_copy(update={"nodules": result.nodules[:-1]})
 
-    monkeypatch.setitem(TOOL_REGISTRY, "segment_nodule_medsam2", tool._replace(function=drop_last))
+    stub = tool.synthetic._replace(function=drop_last)
+    monkeypatch.setitem(TOOL_REGISTRY, "segment_nodule_medsam2", tool._replace(synthetic=stub))
     state = CaseRunner(settings).start(synthetic_ct)
 
     assert len(state["findings"]) == 2

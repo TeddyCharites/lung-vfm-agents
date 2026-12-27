@@ -4,14 +4,17 @@ import logging
 from collections.abc import Callable
 from typing import NamedTuple
 
+import numpy as np
+import SimpleITK as sitk
 import torch
 from pydantic import BaseModel
 
 from lungvfm import schemas
-from lungvfm.io.nifti import read_image
-from lungvfm.models import retinanet, stubs
+from lungvfm.io.nifti import array_to_image, read_image, write_image
+from lungvfm.models import measure, medsam2, retinanet, stubs
+from lungvfm.preprocess.lungs import LOBE_LABELS
 from lungvfm.rag.search import search_guidelines
-from lungvfm.tool_io import ToolInput
+from lungvfm.tool_io import NoduleSegmentInput, ToolInput
 
 logger = logging.getLogger(__name__)
 RAG_MODEL = schemas.ModelInfo(name="hybrid-rag", version="unavailable")
@@ -52,6 +55,62 @@ def detect_nodules(inp: ToolInput) -> schemas.NoduleDetectResult:
     )
 
 
+def segment_nodule_medsam2(inp: NoduleSegmentInput) -> schemas.NoduleSegmentResult:
+    """MedSAM2 masks and measurements for the detector boxes. A box whose mask is empty produces
+    no nodule (the Verifier flags it). Without code or weights: model_unavailable."""
+
+    def result(status: str, info: schemas.ModelInfo, **fields) -> schemas.NoduleSegmentResult:
+        return schemas.NoduleSegmentResult(
+            study_id=inp.study_id, model=info, status=status, **fields
+        )
+
+    unavailable = ["MedSAM2 not found: run scripts/download_medsam2.py."]
+    if inp.models_dir is None:
+        return result("model_unavailable", medsam2.model_info(), warnings=unavailable)
+    if not inp.boxes:  # nothing to prompt: do not load the model
+        try:
+            medsam2.check_installed(inp.models_dir)
+        except FileNotFoundError:
+            return result("model_unavailable", medsam2.model_info(), warnings=unavailable)
+        info = medsam2.model_info(medsam2.file_sha256(medsam2.weights_path(inp.models_dir)))
+        return result("ok", info, warnings=["No boxes: nothing to segment."])
+    try:
+        model = medsam2.MedSam2Model(inp.models_dir, inp.device)
+    except FileNotFoundError:
+        return result("model_unavailable", medsam2.model_info(), warnings=unavailable)
+    image = read_image(inp.image_path)
+    ct = sitk.GetArrayFromImage(image)
+    try:
+        found = model.segment(ct, {b.id: b.box for b in inp.boxes})
+    finally:
+        info = model.info
+        del model
+        if inp.device.startswith("cuda"):
+            torch.cuda.empty_cache()
+    lobes = None
+    if inp.lobe_mask_path:
+        lobes = sitk.GetArrayFromImage(read_image(inp.lobe_mask_path))
+    combined = np.zeros(ct.shape, dtype=np.uint16)
+    nodules = []
+    for box in inp.boxes:  # boxes come best score first: an overlap stays with the better box
+        mask = found.masks.get(box.id)
+        if mask is None:
+            continue
+        combined[mask & (combined == 0)] = box.id
+        nodules.append(
+            schemas.Nodule(
+                id=box.id,
+                box_source=inp.box_source,
+                lobe=measure.majority_lobe(mask, lobes, LOBE_LABELS),
+                detector_score=box.detector_score,
+                **measure.nodule_measurements(mask, ct, image.GetSpacing(), box.box),
+            )
+        )
+    path = inp.output_dir / "nodule_mask.nii.gz"
+    write_image(array_to_image(combined, image), path)
+    return result("ok", info, nodules=nodules, mask_path=str(path), peak_vram_mb=found.peak_vram_mb)
+
+
 class Tool(NamedTuple):
     function: Callable
     result_type: type[schemas.ToolResult]
@@ -71,8 +130,11 @@ TOOL_REGISTRY: dict[str, Tool] = {
         retinanet.model_info(),
         synthetic=_stub(stubs.detect_nodules, schemas.NoduleDetectResult, "retinanet3d"),
     ),
-    "segment_nodule_medsam2": _stub(
-        stubs.segment_nodule_medsam2, schemas.NoduleSegmentResult, "medsam2"
+    "segment_nodule_medsam2": Tool(
+        segment_nodule_medsam2,
+        schemas.NoduleSegmentResult,
+        medsam2.model_info(),
+        synthetic=_stub(stubs.segment_nodule_medsam2, schemas.NoduleSegmentResult, "medsam2"),
     ),
     "segment_lobes_vfm": _stub(stubs.segment_lobes_vfm, schemas.LobeSegmentResult, "vista3d"),
     "segment_fibrosis_vfm": _stub(

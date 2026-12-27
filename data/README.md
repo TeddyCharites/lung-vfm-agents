@@ -50,3 +50,8 @@ uv run python scripts/qc_overlay.py --limit 5        # PNGs in $DATA_DIR/qc, che
 - **LUNA16 URLs** (Zenodo record 3723295) could not be checked from the development sandbox; the
   script tests them before downloading and stops with a clear message if they changed.
 - `qc_overlay.py` draws the annotation circle; lobe masks are overlaid when W1-2 has produced them.
+
+## LIDC outlines for TN1
+
+`data/lidc_dump_annotations.py` writes the radiologists' outlines of the 95 TN1 series from
+pylidc's database to `$DATA_DIR/lidc/annotations/` (isolated environment, command in the file).

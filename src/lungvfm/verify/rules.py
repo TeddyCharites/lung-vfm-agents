@@ -58,6 +58,12 @@ def confidence_level(flags: list[str]) -> str:
     return "high" if not flags else ("medium" if len(flags) == 1 else "low")
 
 
+def nodule_level(codes: list[str], p_nodule: float | None) -> str:
+    """Confidence of one nodule: never "high" with a comparison source missing."""
+    level = confidence_level(codes)
+    return "medium" if p_nodule is None and level == "high" else level
+
+
 def compare_findings(
     detection: NoduleDetectResult,
     segmentation: NoduleSegmentResult,
@@ -78,9 +84,7 @@ def compare_findings(
     for nodule in segmentation.nodules:
         finding_id = f"nodule_{nodule.id}"
         codes = nodule_flags(nodule, p_nodule, thresholds)
-        level = confidence_level(codes)
-        if p_nodule is None and level == "high":
-            level = "medium"  # never "high" with a comparison source missing
+        level = nodule_level(codes, p_nodule)
         findings.append(
             Finding(
                 id=finding_id,
