@@ -253,7 +253,15 @@ def write_results(
 def _source_lines(counts: dict) -> list[str]:
     parts = ", ".join(f"{name}: {n}" for name, n in sorted(counts["by_source"].items()))
     verified, total = counts["verified"], counts["total"]
+    warning = []
+    if verified < total:
+        state = "chưa được" if verified == 0 else "mới được một phần"
+        warning = [
+            f"- **CẢNH BÁO: đáp án {state} sinh viên kiểm tra, {verified}/{total}. "
+            "Số dưới đây là tạm, chưa dùng trong báo cáo.**"
+        ]
     return [
+        *warning,
         f"- Đáp án do AI soạn từ PDF, sinh viên kiểm tra {verified}/{total} câu",
         f"- Số câu theo gold_source: {parts}; câu đánh dấu uncertain: {counts['uncertain']}",
     ]
