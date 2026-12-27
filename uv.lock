@@ -117,6 +117,15 @@ wheels = [
 ]
 
 [[package]]
+name = "beartype"
+version = "0.23.1"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/79/34/c0cfdaee9c796c8381439fed0fcab62810753b8b0adb1ec88fa7f41eaa5d/beartype-0.23.1.tar.gz", hash = "sha256:8b805f246b32931c74f2b321ea0939fe5bb2ff43c12a3eff19cc4c854b832e1d", size = 1993714, upload-time = "2026-10-11T05:36:55.251Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/1c/cb/2f6aa982e2860c1156830db3da7f823b71784ed7d533ca289ea9b6c6347a/beartype-0.23.1-py3-none-any.whl", hash = "sha256:4461b4dc57e3fdd6c8a8464b22cf118002eea107c33e9fef651c69068ab3cce3", size = 1582101, upload-time = "2026-10-11T05:36:52.431Z" },
+]
+
+[[package]]
 name = "beautifulsoup4"
 version = "4.15.0"
 source = { registry = "https://pypi.org/simple" }
@@ -1327,6 +1336,8 @@ name = "lung-vfm-agents"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [
+    { name = "beartype" },
+    { name = "einops" },
     { name = "fastapi" },
     { name = "gradio" },
     { name = "hydra-core" },
@@ -1346,12 +1357,14 @@ dependencies = [
     { name = "pyyaml" },
     { name = "qdrant-client" },
     { name = "rank-bm25" },
+    { name = "scikit-learn" },
     { name = "scipy" },
     { name = "sentence-transformers" },
     { name = "simpleitk" },
     { name = "torch" },
     { name = "torchvision" },
     { name = "uvicorn" },
+    { name = "vector-quantize-pytorch" },
 ]
 
 [package.optional-dependencies]
@@ -1373,6 +1386,8 @@ dev = [
 
 [package.metadata]
 requires-dist = [
+    { name = "beartype", specifier = ">=0.23.1" },
+    { name = "einops", specifier = ">=0.6" },
     { name = "fastapi" },
     { name = "gradio" },
     { name = "huggingface-hub", marker = "extra == 'data'" },
@@ -1395,6 +1410,7 @@ requires-dist = [
     { name = "pyyaml" },
     { name = "qdrant-client" },
     { name = "rank-bm25" },
+    { name = "scikit-learn", specifier = ">=1.9.1" },
     { name = "scipy" },
     { name = "sentence-transformers" },
     { name = "simpleitk" },
@@ -1403,6 +1419,7 @@ requires-dist = [
     { name = "torch", specifier = ">=2.8,<2.9", index = "https://download.pytorch.org/whl/cu128" },
     { name = "torchvision", specifier = ">=0.23,<0.24", index = "https://download.pytorch.org/whl/cu128" },
     { name = "uvicorn" },
+    { name = "vector-quantize-pytorch", specifier = "==1.1.2" },
 ]
 provides-extras = ["train", "data"]
 
@@ -3120,6 +3137,19 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/2c/8f/89bff6f7703a2663a234374ee3ae9ec6b99815cb4cfbec2b9f78f781b749/uvicorn-0.58.0.tar.gz", hash = "sha256:fa388b2da85283ab6fe2d656cff2c5e067c510b10db907ef71b5903deca4c62f", size = 119380, upload-time = "2026-12-16T10:15:27.532Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/0c/91/6f86d2781c752382f77f9b7f1dbbbaafd5172e9cc7b36a9804f99a0d9007/uvicorn-0.58.0-py3-none-any.whl", hash = "sha256:438461e63406d4d7688c70cfe5b83ac9bbb3dae0554e653fe4d154c64665603e", size = 89603, upload-time = "2026-12-16T10:15:26.102Z" },
+]
+
+[[package]]
+name = "vector-quantize-pytorch"
+version = "1.1.2"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "einops" },
+    { name = "torch" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/bb/a2/74468633b3afd5cfeead517287899f83317b4d01bacccc42fdafd25686ca/vector_quantize_pytorch-1.1.2.tar.gz", hash = "sha256:53edd9456de6a5fc7fa5c69b4f3bbea0cbbf587494bfcfd8cac035af14b1dc65", size = 13168, upload-time = "2023-03-11T19:17:16.458Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/61/de/641567c17c1e78a534b62476bb907dbd64e16ea7029e48225efcd6e52ff7/vector_quantize_pytorch-1.1.2-py3-none-any.whl", hash = "sha256:e6a3c51a202ac34176d402b16bd5dc850b83afc16eea9d75483809dca0c9afd1", size = 9986, upload-time = "2023-03-11T19:17:14.568Z" },
 ]
 
 [[package]]

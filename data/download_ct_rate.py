@@ -17,6 +17,7 @@ import json
 import shlex
 import shutil
 import subprocess
+import time
 from pathlib import Path
 
 import pandas as pd
@@ -24,6 +25,7 @@ from huggingface_hub import HfApi, hf_hub_download
 
 from lungvfm.config import load_settings
 from lungvfm.datasets.selection import select_ct_rate
+from lungvfm.models import ct_clip
 
 REPO = "ibrahimhamamci/CT-RATE"
 LABELS = "dataset/multi_abnormality_labels/valid_predicted_labels.csv"
@@ -70,6 +72,26 @@ def build_list(n: int, seed: int) -> dict:
     }
 
 
+def scored(results: Path | None, volume: str) -> bool:
+    """True when the evaluation already saved probabilities for this volume."""
+    if results is None:
+        return False
+    path = results / f"{volume.removesuffix('.nii.gz')}.json"
+    return path.is_file() and "probabilities" in json.loads(path.read_text(encoding="utf-8"))
+
+
+def with_retries(call, attempts: int = 4, wait_s: float = 30.0):
+    """Network errors and rate limits are temporary: wait longer each time. None if all fail."""
+    for attempt in range(attempts):
+        try:
+            return call()
+        except Exception as error:  # noqa: BLE001  one volume must not end an unattended run
+            print(f"download failed ({type(error).__name__}), attempt {attempt + 1}/{attempts}")
+            if attempt + 1 < attempts:
+                time.sleep(wait_s * 2**attempt)
+    return None
+
+
 def free_bytes(path: Path) -> int:
     return shutil.disk_usage(path).free
 
@@ -97,6 +119,12 @@ def main() -> None:
         "--run-cmd",
         default=None,
         help="command run on each batch; {dir} is replaced by the batch folder",
+    )
+    parser.add_argument(
+        "--skip-done",
+        type=Path,
+        default=None,
+        help="folder of TN2 scores: volumes already scored there are not downloaded again",
     )
     args = parser.parse_args()
     if not args.keep and not args.run_cmd:
@@ -127,6 +155,10 @@ def main() -> None:
     for index, batch in enumerate(batches):
         if args.batch is not None and index != args.batch:
             continue
+        batch = [v for v in batch if not scored(args.skip_done, v["volume"])]
+        if not batch:
+            print(f"batch {index}: already scored")
+            continue
         need = sum(v["size_bytes"] for v in batch) + 2_000_000_000
         if free_bytes(data_dir) < need:
             raise SystemExit(f"Not enough disk for batch {index}: need {need / 1e9:.0f} GB")
@@ -135,11 +167,20 @@ def main() -> None:
             target = folder / v["volume"]
             if target.exists():
                 continue
-            cached = hf_hub_download(
-                REPO, v["path"], repo_type="dataset", local_dir=data_dir / "_hf"
-            )
+            cached = with_retries(
+                lambda v=v: hf_hub_download(
+                    REPO, v["path"], repo_type="dataset", revision=ct_clip.HF_REVISION,
+                    local_dir=data_dir / "_hf",
+                )
+            )  # fmt: skip
+            if cached is None:
+                print(f"skipped {v['volume']}: run again later to fetch it")
+                continue
             folder.mkdir(parents=True, exist_ok=True)
             Path(cached).replace(target)
+        if not folder.is_dir():
+            print(f"batch {index}: nothing downloaded")
+            continue
         print(f"batch {index}: {len(batch)} volumes in {folder}")
         if args.run_cmd:
             cmd = [part.replace("{dir}", str(folder)) for part in shlex.split(args.run_cmd)]

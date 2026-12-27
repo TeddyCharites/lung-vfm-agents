@@ -11,7 +11,7 @@ from pydantic import BaseModel
 
 from lungvfm import schemas
 from lungvfm.io.nifti import array_to_image, read_image, write_image
-from lungvfm.models import measure, medsam2, retinanet, stubs
+from lungvfm.models import ct_clip, measure, medsam2, retinanet, stubs
 from lungvfm.preprocess.lungs import LOBE_LABELS
 from lungvfm.rag.search import search_guidelines
 from lungvfm.tool_io import NoduleSegmentInput, ToolInput
@@ -111,6 +111,45 @@ def segment_nodule_medsam2(inp: NoduleSegmentInput) -> schemas.NoduleSegmentResu
     return result("ok", info, nodules=nodules, mask_path=str(path), peak_vram_mb=found.peak_vram_mb)
 
 
+def screen_ct_clip(inp: ToolInput) -> schemas.CtClipZeroShotResult:
+    """Whole-scan zero-shot probabilities. `present` stays None: no threshold has been chosen.
+    Without code or weights: model_unavailable."""
+
+    def result(status: str, info: schemas.ModelInfo, **fields) -> schemas.CtClipZeroShotResult:
+        return schemas.CtClipZeroShotResult(
+            study_id=inp.study_id, model=info, status=status, **fields
+        )
+
+    unavailable = ["CT-CLIP not found: run scripts/download_ct_clip.py."]
+    if inp.models_dir is None:
+        return result("model_unavailable", ct_clip.model_info(), warnings=unavailable)
+    try:
+        encoder = ct_clip.CtClipEncoder(inp.models_dir, inp.device)
+    except FileNotFoundError:
+        return result("model_unavailable", ct_clip.model_info(), warnings=unavailable)
+    info = encoder.info
+    try:
+        found, _ = ct_clip.screen(encoder, inp.image_path, ct_clip.load_prompts())
+    finally:
+        del encoder
+        if inp.device.startswith("cuda"):
+            torch.cuda.empty_cache()
+    abnormalities = [
+        schemas.Abnormality(name=name, probability=probability)
+        for name, probability in found.probabilities.items()
+    ]
+    return result(
+        "ok",
+        info,
+        abnormalities=abnormalities,
+        peak_vram_mb=found.peak_vram_mb,
+        warnings=[
+            "Voxel orientation not yet checked against the CT-RATE training data.",
+            "Screening thresholds (clip_low, clip_high) are not calibrated for this model.",
+        ],
+    )
+
+
 class Tool(NamedTuple):
     function: Callable
     result_type: type[schemas.ToolResult]
@@ -123,7 +162,12 @@ def _stub(function: Callable, result_type, model_name: str) -> Tool:
 
 
 TOOL_REGISTRY: dict[str, Tool] = {
-    "screen_ct_clip": _stub(stubs.screen_ct_clip, schemas.CtClipZeroShotResult, "ct-clip"),
+    "screen_ct_clip": Tool(
+        screen_ct_clip,
+        schemas.CtClipZeroShotResult,
+        ct_clip.model_info(),
+        synthetic=_stub(stubs.screen_ct_clip, schemas.CtClipZeroShotResult, "ct-clip"),
+    ),
     "detect_nodules": Tool(
         detect_nodules,
         schemas.NoduleDetectResult,

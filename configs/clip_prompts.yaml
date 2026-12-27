@@ -1,0 +1,15 @@
+# CT-CLIP zero-shot prompts: [positive, negative] pairs per abnormality, probabilities averaged.
+# The first pair is the authors' template "{label} is present / is not present" with the CT-RATE
+# label name; the others are paraphrases. Changing this file invalidates saved TN2 scores.
+version: 1
+abnormalities:
+  lung_nodule:
+    - ["Lung nodule is present.", "Lung nodule is not present."]
+    - ["There is a pulmonary nodule.", "There is no pulmonary nodule."]
+    - ["Nodules are observed in the lungs.", "No nodules are observed in the lungs."]
+    - ["CT shows a lung nodule.", "CT shows no lung nodule."]
+  pulmonary_fibrosis:
+    - ["Pulmonary fibrotic sequela is present.", "Pulmonary fibrotic sequela is not present."]
+    - ["There is pulmonary fibrosis.", "There is no pulmonary fibrosis."]
+    - ["Fibrotic changes are observed in the lungs.", "No fibrotic changes are observed in the lungs."]
+    - ["CT shows fibrotic sequelae in the lungs.", "CT shows no fibrotic sequelae in the lungs."]
