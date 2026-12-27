@@ -8,13 +8,15 @@
 - Mask MedSAM2 rỗng trên nốt ghép được: 0 (tính Dice 0)
 - Dice và sai số chỉ tính trên nốt mà bộ phát hiện tìm được.
 - Hạn chế: chưa loại trừ MedSAM2 đã huấn luyện trên LIDC; hộp trúng nốt dưới 3 bác sĩ được tính là sai; mức tin cậy chưa có đối chiếu CT-CLIP nên không có mức "high" (cùng quy tắc với Verifier).
+- Dòng đồng thuận là Dice giữa TỪNG CẶP bác sĩ, còn các phương pháp được so với mask đồng thuận >= 3 người: hai đích khác nhau, đây là tham chiếu chứ không phải trần, không kết luận mô hình bằng hay hơn bác sĩ.
+- Ngưỡng điểm 0.95 nằm ở đỉnh lưới 0.05-0.95; phần lớn ca là lát dày (xem docs/design.md). Ghi chú diễn giải thêm sau khi chạy, số không đổi; ngưỡng khóa ở commit acd9142.
 
 | Phương pháp | Dice (TB ± ĐLC) [95% CI] | Sai số đường kính TB, mm [95% CI] |
 |---|---|---|
 | Hộp RetinaNet | 0.411 ± 0.112 [0.374, 0.452] | 1.37 ± 0.75 [1.20, 1.57] |
 | Ngưỡng -500 HU | 0.780 ± 0.112 [0.746, 0.809] | 1.54 ± 1.87 [1.01, 2.27] |
 | MedSAM2 | 0.805 ± 0.113 [0.771, 0.843] | 0.93 ± 0.80 [0.73, 1.16] |
-| Đồng thuận giữa bác sĩ (trần) | 0.782 | 1.30 |
+| Đồng thuận từng cặp bác sĩ (tham chiếu) | 0.782 | 1.30 |
 
 | Mức tin cậy | Precision |
 |---|---|

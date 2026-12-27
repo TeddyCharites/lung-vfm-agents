@@ -173,6 +173,8 @@ uv run uvicorn lungvfm.api.main:app --reload
 
 - 2026-12-27 (TN1, khóa ngưỡng trước khi chạy test; chỉ chọn trên VAL 29 ca, 1 ca bị tiền xử lý từ chối vì trùng lát): ngưỡng điểm RetinaNet **0.95** (F1 cao nhất 0.765: độ nhạy 0.825, precision 0.712; ở 0.5: 0.968 / 0.409). F1 còn đang tăng ở đỉnh lưới 0.05–0.95; vẫn theo luật đã định trước. Ngưỡng HU baseline **-500**. Ngưỡng Verifier giữ 0.5 / 0.3 (không điểm lưới nào tách tốt hơn mặc định). VAL: Dice MedSAM2 0.805, ngưỡng HU 0.780, hộp 0.411, đồng thuận bác sĩ 0.782; chỉ tính trên nốt bộ phát hiện tìm được.
 
+- 2026-12-27 (TN1 test, chạy một lần ở acd9142; W2-1 **chờ duyệt**): MedSAM2 Dice 0.793, sai số 1.07 mm; ngưỡng HU 0.750 / 1.70; hộp 0.436 / 1.47; 111/128 nốt ghép được. eval-auditor: số tính lại khớp, không rò rỉ LUNA16/bệnh nhân; không được viết "MedSAM2 đạt/vượt bác sĩ" (dòng bác sĩ là từng cặp, không phải trần), không được viết precision giảm theo mức tin cậy (mức thấp chỉ 2 nốt). Chưa loại trừ MedSAM2 học trên LIDC.
+
 ## Ghi chú 27/12 (người dùng vắng 3–4 ngày; làm theo thứ tự, gặp quyết định thì ghi vào đây và làm việc khác)
 
 **Hàng đợi** (đánh dấu khi xong; mỗi việc: kế hoạch ngắn → tự duyệt an toàn → test → /check → commit, không push):

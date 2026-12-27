@@ -501,7 +501,7 @@ def write_results(out: Path, name: str, summary: dict, meta: dict) -> None:
             f"| {e:.2f} ± {es:.2f} [{eci[0]:.2f}, {eci[1]:.2f}] |"
         )
     lines += [
-        f"| Đồng thuận giữa bác sĩ (trần) | {summary['reader_dice']:.3f} "
+        f"| Đồng thuận từng cặp bác sĩ (tham chiếu) | {summary['reader_dice']:.3f} "
         f"| {summary['reader_diff_mm']:.2f} |",
         "",
         "| Mức tin cậy | Precision |",

@@ -67,10 +67,22 @@ Chọn trên validation (29 ca, 63 nốt chuẩn): ngưỡng điểm 0.95, ngư�
 | Hộp RetinaNet | 0.436 ± 0.106 [0.414, 0.458] | 1.47 ± 1.15 [1.24, 1.68] |
 | Ngưỡng -500 HU | 0.750 ± 0.129 [0.725, 0.774] | 1.70 ± 1.50 [1.43, 1.96] |
 | MedSAM2 | 0.793 ± 0.121 [0.769, 0.817] | 1.07 ± 1.36 [0.85, 1.38] |
-| Đồng thuận giữa bác sĩ | 0.788 | 1.24 |
+| Đồng thuận từng cặp bác sĩ (tham chiếu) | 0.788 | 1.24 |
 
-Dice và sai số chỉ tính trên nốt bộ phát hiện tìm được (111/128). Precision theo mức tin cậy: trung bình 0.69
-(93/135), thấp 0.50 (1/2); không có mức cao vì chưa đối chiếu với CT-CLIP.
+Cách đọc bảng:
+
+- **Chưa loại trừ MedSAM2 đã huấn luyện trên LIDC-IDRI.** Nếu có chồng lấn thì đây không phải đánh giá độc lập, kể cả
+  phép so với ngưỡng HU.
+- Dòng bác sĩ so từng cặp người khoanh với nhau, còn các phương pháp so với mask đồng thuận ≥ 3 người. Hai đích khác
+  nhau, nên **không** kết luận được mô hình bằng hay hơn bác sĩ.
+- Dice và sai số chỉ tính trên nốt bộ phát hiện tìm được (111/128). Ngưỡng điểm 0.95 nằm ở đỉnh lưới chọn, đánh đổi
+  độ nhạy lấy F1; bộ phát hiện bỏ sót 17 nốt trên test.
+- Hộp chữ nhật có Dice thấp chủ yếu do hình dạng; với hộp, sai số đường kính có ý nghĩa hơn.
+- Phần lớn ca là lát dày, nên chưa suy ra được cho CT lát mỏng.
+
+Precision theo mức tin cậy: trung bình 0.69 (93/135; 95% CI 0.61–0.76), thấp 0.50 (1/2; 0.09–0.91); không có mức cao
+vì chưa đối chiếu với CT-CLIP. Bảng này bỏ 8 ca thiếu hoặc nghi ngờ mask thùy; hộp trúng nốt dưới 3 bác sĩ khoanh bị
+tính là sai. Mức thấp chỉ có 2 nốt, nên **chưa trả lời được RQ4**.
 
 ### 2.3. TN2 – CT-CLIP
 
