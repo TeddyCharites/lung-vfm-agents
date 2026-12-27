@@ -157,14 +157,16 @@ Vision Orchestrator thực hiện ba bước: gọi CT-CLIP để sàng lọc; v
 
 Verifier là tác tử đặc trưng của đề tài. Đầu vào là đầu ra của tất cả mô hình cho cùng ca; đầu ra là danh sách phát hiện đã hợp nhất, mỗi phát hiện có độ chắc chắn (cao, trung bình, thấp) và các cờ. Phần lớn logic của Verifier là quy tắc tính bằng code (Bảng 4.2); LLM chỉ diễn giải các cờ thành câu mô tả cho bác sĩ.
 
-Khi thiếu xác suất sàng lọc (CT-CLIP không sẵn sàng hoặc lỗi), Verifier gắn cờ cấp ca và không ghi độ chắc chắn “cao”. Chiều ngược của quy tắc sàng lọc (xác suất nốt ≥ \[0,70\] nhưng không có nốt đạt kích thước đối chiếu) cũng là cờ cấp ca. Khi bác sĩ duyệt, bản duyệt bắt buộc còn dòng “cần bác sĩ duyệt” (và nhãn “DỮ LIỆU MÔ PHỎNG” nếu có), nếu thiếu (hoặc thiếu mục bắt buộc) thì từ chối duyệt; cờ bị bỏ được ghi lại. Câu khẳng định chẩn đoán do AI soạn mà còn nguyên văn trong bản cuối cũng làm việc duyệt bị từ chối.
+**Thay đổi ngày 28/12/2026, sau khi xem kết quả TN2.** CT-CLIP bị bỏ khỏi việc đối chiếu nốt: trên nửa test của CT-RATE, AUC cho nốt phổi là 0,446 (KTC 95% 0,336–0,559), không hơn đoán ngẫu nhiên. Đây là quyết định sau khi đã thấy kết quả, không phải thiết kế định trước, và phải ghi như vậy trong báo cáo. CT-CLIP vẫn chạy và được đánh giá ở TN2. Vì nốt không còn nguồn đối chiếu độc lập (luật HU và hình thái dưới đây **chưa được cài**), Verifier **không ghi độ chắc chắn “cao” cho nốt**: tối đa một cờ là “trung bình”, từ hai cờ là “thấp”.
+
+Khi bác sĩ duyệt, bản duyệt bắt buộc còn dòng “cần bác sĩ duyệt” (và nhãn “DỮ LIỆU MÔ PHỎNG” nếu có), nếu thiếu (hoặc thiếu mục bắt buộc) thì từ chối duyệt; cờ bị bỏ được ghi lại. Câu khẳng định chẩn đoán do AI soạn mà còn nguyên văn trong bản cuối cũng làm việc duyệt bị từ chối.
 
 Khi đầu vào đến từ công cụ giả lập (status = stub), Verifier vẫn chạy các quy tắc để gắn cờ nhưng ghi độ chắc chắn là “chưa đánh giá” (not_assessed), vì đồng thuận giữa các stub không phản ánh độ tin cậy.
 
-**Phân biệt kiểm nhất quán và xác minh.** MedSAM2 nhận hộp prompt từ RetinaNet, nên mask khớp với hộp chỉ cho biết MedSAM2 không lệch khỏi prompt; nó **không** xác minh rằng hộp đó là nốt thật. Vì vậy quy tắc mask–hộp là kiểm nhất quán. Nguồn đối chiếu độc lập với bộ phát hiện gồm:
+**Phân biệt kiểm nhất quán và xác minh.** MedSAM2 nhận hộp prompt từ RetinaNet, nên mask khớp với hộp chỉ cho biết MedSAM2 không lệch khỏi prompt; nó **không** xác minh rằng hộp đó là nốt thật. Vì vậy quy tắc mask–hộp là kiểm nhất quán. Nguồn đối chiếu độc lập với bộ phát hiện theo thiết kế ban đầu gồm:
 
-- **CT-CLIP:** xác suất “có nốt” ở mức cả ca (không định vị được từng nốt, đây là hạn chế).
-- **Luật HU và hình thái** tính trên mask và ảnh gốc, không dùng đầu ra của mô hình phát hiện: HU trung bình ngoài khoảng hợp lý của nốt \[-800; 400\]; thể tích quá nhỏ so với hình cầu cùng đường kính (cấu trúc dạng ống, thường là mạch máu); mask dính thành ngực trên phần lớn biên. Các luật này cài ở bước W4-1.
+- ~~**CT-CLIP:** xác suất “có nốt” ở mức cả ca~~ (bỏ ngày 28/12/2026, xem trên).
+- **Luật HU và hình thái** tính trên mask và ảnh gốc, không dùng đầu ra của mô hình phát hiện: HU trung bình ngoài khoảng hợp lý của nốt \[-800; 400\]; thể tích quá nhỏ so với hình cầu cùng đường kính (cấu trúc dạng ống, thường là mạch máu); mask dính thành ngực trên phần lớn biên. Các luật này dự kiến ở bước W4-1 nhưng **chưa được cài**.
 
 **Bảng 4.2. Quy tắc của Verifier**
 
@@ -173,14 +175,13 @@ Khi đầu vào đến từ công cụ giả lập (status = stub), Verifier v�
 | Hộp phát hiện không có mask | Toàn vẹn | So id hộp với id nốt | Cờ cấp ca “box_without_mask” |
 | Nốt: mask MedSAM2 so với hộp RetinaNet | Nhất quán | IoU 3D giữa bbox của mask và hộp; tỉ lệ mask ngoài hộp | IoU \< \[0,50\] hoặc ngoài hộp \> \[30\]% → cờ “mask_box_disagree” |
 | Nốt: luật HU và hình thái | Độc lập | HU trung bình, độ đặc hình dạng, tiếp xúc thành ngực | Cờ “cần xem lại” |
-| Nốt: CT-CLIP so với bộ phát hiện | Độc lập | CT-CLIP xác suất thấp nhưng có nốt ≥ 6 mm, hoặc ngược lại | Cờ “mâu thuẫn sàng lọc” |
 | Thùy phổi | Toàn vẹn | lungmask: thùy phủ \> 50% mask | Không đạt → “unknown”, cờ “lobe_uncertain” |
 | Xơ: VFM so với baseline | Độc lập | Chênh lệch phần trăm xơ; Dice giữa hai mask | Chênh \> \[5\] điểm % → cờ |
 | Xơ: CT-CLIP so với phần trăm xơ | Độc lập | CT-CLIP âm tính nhưng % xơ cao, hoặc ngược lại | Cờ “mâu thuẫn sàng lọc” |
 
 Các ngưỡng trong ngoặc vuông được chọn trên tập validation của TN1 và báo cáo trong Chương 6. Giả mã tính độ chắc chắn cho một nốt:
 
-> def nodule_confidence(nodule, screening, thresholds):
+> def nodule_confidence(nodule, thresholds):
 >
 > flags = \[\]
 >
@@ -190,19 +191,15 @@ Các ngưỡng trong ngoặc vuông được chọn trên tập validation của
 >
 > flags += hu_shape_flags(nodule, thresholds)
 >
-> if nodule.diameter_mm \>= 6 and screening.p_nodule \< thresholds.clip_low:
->
-> flags.append('screening_conflict')
->
 > if nodule.lobe == 'unknown':
 >
 > flags.append('lobe_uncertain')
 >
-> level = 'high' if not flags else ('medium' if len(flags) == 1 else 'low')
+> level = 'medium' if len(flags) \< 2 else 'low' \# không có 'high': thiếu nguồn độc lập
 >
 > return level, flags
 
-**Đánh giá (RQ4):** trên LIDC-IDRI (TN1, tập test), báo cáo **precision theo từng mức tin cậy** (cao, trung bình, thấp): tỉ lệ phát hiện ở mức đó là đúng. Một phát hiện đúng khi ghép được với nốt chuẩn và Dice ≥ \[0,5\]. Verifier có ích khi precision giảm dần từ mức cao xuống thấp; kèm số phát hiện ở mỗi mức và khoảng tin cậy.
+**Đánh giá (RQ4):** trên LIDC-IDRI (TN1, tập test), báo cáo **precision theo từng mức tin cậy** (cao, trung bình, thấp): tỉ lệ phát hiện ở mức đó là đúng. Một phát hiện đúng khi ghép được với nốt chuẩn và Dice ≥ \[0,5\]. Verifier có ích khi precision giảm dần từ mức cao xuống thấp; kèm số phát hiện ở mỗi mức và khoảng tin cậy. Sau thay đổi 28/12/2026 chỉ còn hai mức (trung bình, thấp), dựa trên kiểm nhất quán và toàn vẹn; trên TN1 mức thấp chỉ có 2 nốt nên RQ4 chưa trả lời được.
 
 ### 4.2.4. Guideline, Writer và Critic
 
@@ -310,6 +307,8 @@ RetinaNet đề xuất các hộp 3D kèm điểm tin cậy. Với mỗi hộp, 
 | A. Zero-shot có gợi ý  | Lấy vùng nghi ngờ trong phổi theo ngưỡng HU ở đáy và dưới màng phổi → hộp prompt cho MedSAM2 → hợp nhất mask | 0               |
 | B. Few-shot đầu dò nhẹ | Đặc trưng từ bộ trích đặc trưng 3D (đóng băng) + decoder nhỏ huấn luyện trên k ca                            | k = 5, 10       |
 | Baseline               | nnU-Net huấn luyện trên cùng k ca                                                                            | k = 5, 10       |
+
+**Bộ trích đặc trưng đã chọn (28/12/2026): CT-FM** (`project-lighter/ct_fm_feature_extractor`, Apache 2.0; 820 MB VRAM cho patch 112³, lưới đặc trưng 28³). VoxelFM (600 MB, lưới 8³) không dùng trong TN3 vì lưới quá thô cho phân đoạn.
 
 ### 4.4.4. Định dạng đầu ra của công cụ
 
@@ -419,7 +418,7 @@ RetinaNet đề xuất các hộp 3D kèm điểm tin cậy. Với mỗi hộp, 
 | **Nhóm**          | **Công nghệ**                                                                                                  |
 |-------------------|----------------------------------------------------------------------------------------------------------------|
 | Học sâu, ảnh y tế | Python 3.11, PyTorch (CUDA 12.8), MONAI, nnU-Net v2, SimpleITK, pydicom, lungmask                              |
-| VFM               | MedSAM2, CT-CLIP, \[bộ trích đặc trưng đã chọn\]                                       |
+| VFM               | MedSAM2, CT-CLIP, CT-FM                                       |
 | Tác tử            | LangGraph, MCP Python SDK, Gemini API (Google AI Studio)                                                       |
 | RAG               | Qdrant, bge-m3, bge-reranker-v2-m3, rank-bm25                                                                  |
 | Hệ thống          | FastAPI, Gradio, SQLite                                                                                        |

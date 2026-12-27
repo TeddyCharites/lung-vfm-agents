@@ -6,13 +6,10 @@ demo_mode: false
 llm_mode: fake
 synthetic_seed: 0
 
-# Verifier thresholds: placeholders, not yet tuned on validation data
+# Verifier thresholds: mask-box values checked on TN1 validation (no grid point did better)
 verifier:
   min_box_iou: 0.50
   outside_box_fraction: 0.30
-  clip_low: 0.30
-  clip_high: 0.70
-  screening_min_diameter_mm: 6.0
 
 # RetinaNet boxes below this score are not reported. Chosen on LIDC validation (highest F1, top of
 # the 0.05-0.95 grid): eval/results/tn1_score_threshold.json

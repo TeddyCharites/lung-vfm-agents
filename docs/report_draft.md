@@ -26,6 +26,9 @@ RetinaNet 3D (bundle MONAI) đề xuất hộp; MedSAM2 phân đoạn theo hộp
 mask, và ngưỡng HU trong hộp. Nhãn chuẩn là LIDC-IDRI ngoài LUNA16, nốt được ít nhất 3 bác sĩ khoanh. Ngưỡng điểm
 bộ phát hiện (theo F1), ngưỡng HU và ngưỡng Verifier chỉ chọn trên tập validation; tập test chạy một lần.
 
+Sau khi xem kết quả TN2, CT-CLIP bị bỏ khỏi việc đối chiếu nốt trong Verifier (thay đổi sau khi thấy kết quả). Nốt
+không còn nguồn đối chiếu độc lập nên không có mức tin cậy "cao"; luật HU và hình thái chưa được cài.
+
 ### 1.4. Sàng lọc zero-shot (TN2)
 
 CT-CLIP chấm cặp câu có/không cho từng bất thường trên CT-RATE validation. Chia đôi theo bệnh nhân: một nửa chọn
@@ -34,7 +37,7 @@ ngưỡng (Youden), nửa kia tính AUC, độ nhạy, độ đặc hiệu.
 ### 1.5. Xơ phổi với ít nhãn (TN3)
 
 20 ca OSIC chia 10 huấn luyện / 10 test theo bệnh nhân trước khi gán nhãn. Ba cách: MedSAM2 với hộp sinh từ luật
-HU (zero-shot); bộ trích đặc trưng 3D đóng băng (CT-FM hoặc VoxelFM) cộng đầu dò nhỏ (k = 5, 10); nnU-Net
+HU (zero-shot); bộ trích đặc trưng CT-FM đóng băng cộng đầu dò nhỏ (k = 5, 10); nnU-Net
 (k = 10). Chỉ số tính trên các lát đã gán tay.
 
 ### 1.6. Tra cứu hướng dẫn (RAG)
@@ -60,7 +63,7 @@ thấy pipeline chạy đúng**, không phản ánh khả năng phát hiện tr�
 Chọn trên validation (29 ca, 63 nốt chuẩn): ngưỡng điểm 0.95, ngưỡng HU -500; ngưỡng Verifier giữ mặc định.
 
 **Tập test** (chạy một lần; 63 ca, 2 ca bị tiền xử lý từ chối vì trùng lát; 128 nốt chuẩn, ghép được 111 với hộp;
-**số chờ sinh viên duyệt**):
+**kết quả sơ bộ**, sinh viên đã duyệt ngày 28/12/2026):
 
 | Phương pháp | Dice (TB ± ĐLC) [95% CI] | Sai số đường kính TB, mm [95% CI] |
 |---|---|---|
@@ -80,13 +83,16 @@ Cách đọc bảng:
 - Hộp chữ nhật có Dice thấp chủ yếu do hình dạng; với hộp, sai số đường kính có ý nghĩa hơn.
 - Phần lớn ca là lát dày, nên chưa suy ra được cho CT lát mỏng.
 
+Chênh lệch theo cặp trên cùng 111 nốt (phân tích bổ sung sau bảng chính, `eval/results/tn1_paired.md`): MedSAM2 trừ
+ngưỡng HU là +0.043 Dice (95% CI +0.017 đến +0.067) và -0.63 mm sai số đường kính (-0.96 đến -0.26).
+
 Precision theo mức tin cậy: trung bình 0.69 (93/135; 95% CI 0.61–0.76), thấp 0.50 (1/2; 0.09–0.91); không có mức cao
 vì chưa đối chiếu với CT-CLIP. Bảng này bỏ 8 ca thiếu hoặc nghi ngờ mask thùy; hộp trúng nốt dưới 3 bác sĩ khoanh bị
 tính là sai. Mức thấp chỉ có 2 nốt, nên **chưa trả lời được RQ4**.
 
 ### 2.3. TN2 – CT-CLIP
 
-200 ca CT-RATE validation, chia đôi; chỉ số trên nửa test 100 ca (**số chờ sinh viên duyệt**):
+200 ca CT-RATE validation, chia đôi; chỉ số trên nửa test 100 ca (**kết quả âm tính**, sinh viên đã duyệt ngày 28/12/2026, giữ nguyên số):
 
 | Bất thường | Số ca (dương) | AUC (KTC 95%) | Độ nhạy | Độ đặc hiệu |
 |---|---|---|---|---|

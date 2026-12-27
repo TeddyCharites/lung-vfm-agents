@@ -184,9 +184,6 @@ def screen_ct_clip(inp: ToolInput) -> schemas.CtClipZeroShotResult:
         info,
         abnormalities=abnormalities,
         peak_vram_mb=found.peak_vram_mb,
-        warnings=[
-            "Screening thresholds (clip_low, clip_high) are not calibrated for this model.",
-        ],
     )
 
 

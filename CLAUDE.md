@@ -122,8 +122,8 @@ uv run uvicorn lungvfm.api.main:app --reload
 - [x] W1-3 Script tải dữ liệu
 - [x] W1-4 RetinaNet baseline
 - [x] W1-5 RAG hướng dẫn lâm sàng
-- [ ] W2-1 MedSAM2 + TN1
-- [ ] W2-2 CT-CLIP + TN2
+- [x] W2-1 MedSAM2 + TN1
+- [x] W2-2 CT-CLIP + TN2
 - [ ] W3-1 Gán nhãn xơ phổi (công cụ hỗ trợ)
 - [ ] W3-2 Xơ phổi: zero-shot, few-shot, nnU-Net + TN3
 - [x] W4-1 Schema, MCP server, Verifier
@@ -177,6 +177,9 @@ uv run uvicorn lungvfm.api.main:app --reload
 
 - 2026-12-27 (TN2, W2-2 **chờ duyệt**): 200/200 ca, nửa test 100 ca: AUC nốt **0.446** (0.336-0.559), xơ 0.638 (0.534-0.752, nhưng nửa hiệu chỉnh 0.484, cả 200 ca 0.562: chưa kết luận được có tín hiệu); VRAM 3302 MB, ~3 s/ca. eval-auditor: số tính lại khớp, không rò rỉ. Đã kiểm: đối chứng dương tràn dịch AUC 0.930 (nửa hiệu chỉnh), voxel `valid` gốc = `valid_fixed`, code khớp tác giả. Không chỉnh prompt theo kết quả test. **Cần sinh viên quyết:** Verifier còn dùng xác suất nốt CT-CLIP không (đề xuất: bỏ đối chiếu nốt, giữ CT-CLIP để báo cáo TN2); hiện chưa đổi.
 
+- 2026-12-28 (quyết định của sinh viên): duyệt TN1 (**kết quả sơ bộ**) và TN2 (**âm tính**, giữ nguyên số), tick W2-1, W2-2. Bỏ CT-CLIP khỏi đối chiếu nốt trong Verifier (thay đổi **sau** khi xem TN2; design.md 4.2.3); nốt không còn mức "cao". Giữ ngưỡng phát hiện 0.95 và mọi số TN1. Few-shot dùng **CT-FM**. `send_guideline_text` giữ tắt. TN1 theo cặp (MedSAM2 − ngưỡng HU): Dice +0.043 [+0.017, +0.067], đường kính -0.63 mm [-0.96, -0.26] (`eval/results/tn1_paired.md`). Các việc còn lại chờ sinh viên.
+- Còn thiếu (phát hiện 28/12): luật HU và hình thái của Verifier (design.md 4.2.3) **chưa được cài** dù W4-1 đã tick; quy tắc xơ của Verifier cũng chưa cài.
+
 ## Ghi chú 27/12 (người dùng vắng 3–4 ngày; làm theo thứ tự, gặp quyết định thì ghi vào đây và làm việc khác)
 
 **Hàng đợi** (đánh dấu khi xong; mỗi việc: kế hoạch ngắn → tự duyệt an toàn → test → /check → commit, không push):
@@ -195,7 +198,7 @@ uv run uvicorn lungvfm.api.main:app --reload
 ### Tóm tắt cho sinh viên (27/12)
 
 **Đã xong** (đã commit; `~/autopush.sh` của bạn tự push mỗi 30 phút):
-W1-4, W1-5, W4-1 (tick). Code W2-1, W2-2 + chạy TN1, TN2 (**chờ duyệt**, chưa tick). W4-2, W4-3 (code xong, chưa tick).
+W1-4, W1-5, W4-1 (tick). Code W2-1, W2-2 + chạy TN1, TN2 (duyệt và tick ngày 28/12). W4-2, W4-3 (code xong, chưa tick).
 Chuẩn bị W3-1 (chia 10/10, mask nháp 10 ca train, `docs/labeling_guide.md`). Code W3-2, W5-3, W5-2, W6-1,
 `docs/report_draft.md`.
 
@@ -215,14 +218,10 @@ Chuẩn bị W3-1 (chia 10/10, mask nháp 10 ca train, `docs/labeling_guide.md`)
   ứng dụng có thể khác TN1. Nên giải phóng mô hình giữa các công cụ.
 - Ba series LIDC bị từ chối do trùng vị trí lát.
 
-**Chờ bạn quyết:**
-1. Verifier còn đối chiếu nốt bằng CT-CLIP không? Đề xuất: bỏ (AUC ~0.5).
-2. Ngưỡng phát hiện 0.95 cho ứng dụng (độ nhạy test 0.867). Đề xuất: giữ số TN1, cân nhắc ngưỡng thấp hơn cho demo.
-3. Chọn CT-FM hay VoxelFM. Đề xuất: CT-FM (lưới mịn hơn, hợp phân đoạn).
-4. Tự kiểm 30 đáp án RAG; chọn ngưỡng "không tìm thấy".
-5. Làm tròn mm theo Lung-RADS trong Writer/Critic (đụng dung sai ±0.1).
-6. Ánh xạ texture LIDC → `nodule_type`; MedSAM2 có huấn luyện trên LIDC không (hỏi tác giả).
-7. Có gửi đoạn trích hướng dẫn (có bản quyền) cho Gemini không (`send_guideline_text`, đang tắt).
+**Chờ bạn quyết** (mục 1-3 và 7 của danh sách cũ đã quyết ngày 28/12):
+1. Tự kiểm 30 đáp án RAG; chọn ngưỡng "không tìm thấy".
+2. Làm tròn mm theo Lung-RADS trong Writer/Critic (đụng dung sai ±0.1).
+3. Ánh xạ texture LIDC → `nodule_type`; MedSAM2 có huấn luyện trên LIDC không (hỏi tác giả).
+4. Cài luật HU và hình thái cho Verifier, hay bỏ khỏi thiết kế.
 
-**Đề xuất tiếp:** gán nhãn TN3 (10 ca train rồi 10 ca test) vì không ai làm thay được; duyệt TN1/TN2 rồi tick W2-1,
-W2-2; chuẩn bị `eval/e2e_cases.jsonl` cho TN5.
+**Đề xuất tiếp:** gán nhãn TN3 (10 ca train rồi 10 ca test) vì không ai làm thay được; chuẩn bị `eval/e2e_cases.jsonl` cho TN5.

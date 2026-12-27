@@ -23,9 +23,6 @@ class VerifierThresholds(BaseModel):
 
     min_box_iou: float = 0.50
     outside_box_fraction: float = 0.30
-    clip_low: float = 0.30
-    clip_high: float = 0.70
-    screening_min_diameter_mm: float = 6.0
 
 
 class DetectorSettings(BaseModel):

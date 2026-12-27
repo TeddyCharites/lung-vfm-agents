@@ -127,7 +127,7 @@ def test_diagonal_elongated_nodule_is_not_flagged(settings, synthetic_ct):
     boxes = stubs.detect_nodules(ToolInput(**base)).boxes
     nodule = stubs.segment_nodule_medsam2(NoduleSegmentInput(**base, boxes=boxes)).nodules[0]
 
-    assert "mask_box_disagree" not in nodule_flags(nodule, None, settings.verifier)
+    assert "mask_box_disagree" not in nodule_flags(nodule, settings.verifier)
 
 
 # 6. All-pairs distances over every mask voxel needed hundreds of MB

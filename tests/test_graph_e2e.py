@@ -96,13 +96,15 @@ def test_approval_refused_without_mandatory_line(settings, synthetic_ct, removed
 
 
 def test_dropped_flag_is_recorded(settings, synthetic_ct):
-    runner = CaseRunner(settings)
+    # A threshold no mask can meet, so that the synthetic case carries a flag
+    strict = settings.verifier.model_copy(update={"min_box_iou": 1.01})
+    runner = CaseRunner(settings.model_copy(update={"verifier": strict}))
     state = runner.start(synthetic_ct)
-    flag = state["uncertainty_flags"][0]
-    edited = state["draft_report"]["text"].replace(flag["message"], "")
+    flags = state["uncertainty_flags"]
+    edited = state["draft_report"]["text"].replace(flags[0]["message"], "")
     state = runner.review(state["study_id"], APPROVE | {"edited_text": edited})
     assert state["status"] == "approved"
-    assert state["review"]["missing_flags"] == [flag]
+    assert flags and state["review"]["missing_flags"] == flags
 
 
 def test_nodule_count_is_unknown_without_segmentation(settings, tmp_path):
@@ -124,9 +126,7 @@ def test_empty_report_cannot_be_approved(settings, synthetic_ct, text):
 def test_short_dash_and_thousands_separator_on_review(settings, synthetic_ct):
     runner = CaseRunner(settings)
     state = runner.start(synthetic_ct)
-    assert state["verifier_warnings"] == [
-        "Không có xác suất sàng lọc: đã bỏ qua quy tắc đối chiếu với sàng lọc."
-    ]
+    assert state["verifier_warnings"] == []
     edited = state["draft_report"]["text"].replace("\u2013", "-") + "\nThể tích 1.406,2 mm³."
 
     state = runner.review(state["study_id"], APPROVE | {"edited_text": edited})

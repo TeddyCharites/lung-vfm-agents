@@ -27,7 +27,6 @@ from lungvfm.mcp_server.client import ToolClient
 from lungvfm.mcp_server.server import build_server
 from lungvfm.safelog import redact
 from lungvfm.schemas import (
-    CtClipZeroShotResult,
     DraftReport,
     Finding,
     NoduleDetectResult,
@@ -238,7 +237,6 @@ class Agents:
         findings, flags, warnings = compare_findings(
             NoduleDetectResult(**outputs["detect_nodules"]),
             segmentation,
-            CtClipZeroShotResult(**outputs["screen_ct_clip"]),
             self.settings.verifier,
         )
         return {

@@ -17,7 +17,6 @@ from lungvfm.preprocess.run import process_case
 from lungvfm.safelog import describe_error, setup_safe_logging
 from lungvfm.schemas import (
     CompareResult,
-    CtClipZeroShotResult,
     ModelInfo,
     NoduleBox,
     NoduleDetectResult,
@@ -152,13 +151,10 @@ def build_server(settings: Settings) -> MCPServer:
     def compare_findings(
         detection: NoduleDetectResult,
         segmentation: NoduleSegmentResult,
-        screening: CtClipZeroShotResult,
     ) -> dict:
         """Deterministic cross-checks between the models (design.md table 4.2): findings with a
         confidence level and uncertainty flags. No model is run."""
-        findings, flags, warnings = apply_rules(
-            detection, segmentation, screening, settings.verifier
-        )
+        findings, flags, warnings = apply_rules(detection, segmentation, settings.verifier)
         return CompareResult(
             study_id=detection.study_id,
             model=RULES_MODEL,

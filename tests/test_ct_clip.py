@@ -9,7 +9,6 @@ import torch
 from lungvfm import tools
 from lungvfm.config import REPO_ROOT
 from lungvfm.models import ct_clip
-from lungvfm.verify import rules
 
 sys.path.insert(0, str(REPO_ROOT / "eval"))
 import tn2_screening as tn2  # noqa: E402
@@ -79,7 +78,7 @@ def test_tool_is_unavailable_without_weights(tmp_path):
     assert result.status == "model_unavailable" and result.abnormalities == []
 
 
-def test_tool_probabilities_drive_the_screening_rule(tmp_path, monkeypatch, small_volume):
+def test_tool_reports_a_probability_per_abnormality(tmp_path, monkeypatch, small_volume):
     monkeypatch.setattr(ct_clip, "CtClipEncoder", FakeEncoder)
     inp = tools.ToolInput(
         study_id="s", image_path=_write_ct(tmp_path / "ct.nii.gz"), output_dir=tmp_path,
@@ -88,13 +87,8 @@ def test_tool_probabilities_drive_the_screening_rule(tmp_path, monkeypatch, smal
     result = tools.run_tool("screen_ct_clip", inp)
     assert result.status == "ok" and result.model.version.startswith("a2a155c6+")
     by_name = {a.name: a for a in result.abnormalities}
-    assert by_name[rules_name()].probability > 0.9
-    assert by_name[rules_name()].present is None  # no threshold has been chosen
-
-
-def rules_name() -> str:
-    assert '"lung_nodule"' in open(rules.__file__, encoding="utf-8").read()
-    return "lung_nodule"
+    assert by_name["lung_nodule"].probability > 0.9
+    assert by_name["lung_nodule"].present is None  # no threshold has been chosen
 
 
 def _listing(n_per_cell=4):

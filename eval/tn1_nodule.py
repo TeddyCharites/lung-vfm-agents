@@ -434,10 +434,7 @@ def summarise(cases: list[dict], threshold: int, verifier) -> dict:
             if detection["nodule"] is None:
                 continue
             nodule = Nodule.model_validate(detection["nodule"])
-            # No CT-CLIP probability yet, so the screening rule cannot fire
-            levels[nodule_level(nodule_flags(nodule, None, verifier), None)].append(
-                detection["correct"]
-            )
+            levels[nodule_level(nodule_flags(nodule, verifier))].append(detection["correct"])
     return {
         "methods": methods,
         "n_cases": len(cases),

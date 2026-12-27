@@ -24,18 +24,18 @@ này mới dùng stub.
 | Thành phần | Trạng thái |
 |---|---|
 | RetinaNet (phát hiện nốt) | Thật trên ảnh không có cờ tổng hợp; ngưỡng điểm 0.95 chọn trên LIDC validation |
-| MedSAM2 (phân đoạn nốt) | Thật; kết quả TN1 ở `eval/results/tn1.md` (chờ duyệt). Ca tổng hợp vẫn dùng stub |
-| CT-CLIP (sàng lọc) | Đã chạy trọng số thật trên 200 ca CT-RATE (`eval/results/tn2.md`, chờ duyệt): AUC nốt không hơn ngẫu nhiên. Ca tổng hợp vẫn dùng stub |
+| MedSAM2 (phân đoạn nốt) | Thật; kết quả TN1 ở `eval/results/tn1.md` (kết quả sơ bộ). Ca tổng hợp vẫn dùng stub |
+| CT-CLIP (sàng lọc) | Đã chạy trọng số thật trên 200 ca CT-RATE (`eval/results/tn2.md`, kết quả âm tính): AUC nốt không hơn ngẫu nhiên. Ca tổng hợp vẫn dùng stub |
 | Tách thùy, xơ phổi | Thùy: lungmask thật. Xơ: chưa huấn luyện, trả `model_unavailable` (ca tổng hợp dùng stub) |
 | Đo đường kính, thể tích, HU, IoU từ mask | Thật (code), đầu vào là mask MedSAM2 (ca tổng hợp: mask giả lập) |
-| Verifier (quy tắc nốt, thùy, sàng lọc) | Thật; ngưỡng mask–hộp kiểm trên validation, ngưỡng CT-CLIP chưa hiệu chỉnh |
+| Verifier (quy tắc nốt, thùy, sàng lọc) | Thật (nhất quán mask–hộp, thùy); CT-CLIP không dùng để đối chiếu nốt; luật HU/hình thái chưa cài |
 | Critic lớp 1 (số, đơn vị, mục, cờ, câu chẩn đoán) | Thật |
 | Writer, Critic bằng LLM | Mặc định LLM giả; có Gemini (`LLM_MODE=gemini`), dịch vụ đang chập chờn |
 | Đồ thị LangGraph, bước bác sĩ duyệt, giao diện Gradio | Thật (lưu trạng thái trong SQLite) |
 | Đọc DICOM và ẩn danh, tiền xử lý | Thật (CLI `lungvfm.preprocess.run`), chưa nối vào giao diện |
 | RAG hướng dẫn lâm sàng | Thật; đáp án đánh giá do AI soạn và AI đối chiếu, sinh viên chưa kiểm tra |
 | MCP server, API, CSDL, chế độ demo tính sẵn | Có; chưa thử trên trình duyệt với ca thật |
-| Số liệu thí nghiệm | RAG, TN1, TN2 trong `eval/results/` (TN1, TN2 chờ duyệt); TN3, TN5 chưa có |
+| Số liệu thí nghiệm | RAG, TN1, TN2 trong `eval/results/` (TN1 sơ bộ); TN3, TN5 chưa có |
 
 ## Cài đặt (WSL2 Ubuntu)
 
