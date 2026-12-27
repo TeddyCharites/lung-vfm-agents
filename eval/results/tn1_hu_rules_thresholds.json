@@ -1,0 +1,14 @@
+{
+ "min_hu_box_fill": 0.15,
+ "max_hu_elongation": 2.0,
+ "max_hu_outside_fraction": 0.7,
+ "n_correct": 51,
+ "n_incorrect": 22,
+ "changed": true,
+ "youden": 0.347593583,
+ "flagged_incorrect": "18/22",
+ "flagged_correct": "24/51",
+ "reason": "highest Youden index on validation",
+ "n_val_cases": 29,
+ "tag": "0.6.11+sha256-b5e79231466a_r2_332f30d4+MedSAM2_latest.pt+sha256-c92743b99f00_s0.95_w-1350to150_m5_e2"
+}
