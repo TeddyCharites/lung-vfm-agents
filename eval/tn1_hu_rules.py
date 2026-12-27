@@ -12,14 +12,16 @@ labels are the saved TN1 ones.
 """
 
 import argparse
+import csv
 import itertools
 import json
+import subprocess
 import sys
 from pathlib import Path
 
 import numpy as np
 import SimpleITK as sitk
-from tn1_nodule import THRESHOLD_FILE, wilson
+from tn1_nodule import THRESHOLD_FILE, cache_tag, wilson
 
 from lungvfm.config import REPO_ROOT, load_settings
 from lungvfm.io.readers import identify_case
@@ -35,6 +37,8 @@ MIN_PER_GROUP = 10
 HU_KEYS = ("hu_box_fill", "hu_elongation", "hu_outside_fraction")
 RESULTS = REPO_ROOT / "eval" / "results"
 CHOSEN = "tn1_hu_rules_thresholds.json"
+# The confidence table of tn1.md: the test run must cover exactly these detections
+TN1_DETECTIONS, TN1_CORRECT = 93 + 1 + 41 + 1, 93 + 1
 
 
 def same_nodule(saved: dict, again: dict) -> bool:
@@ -102,11 +106,17 @@ def folders(settings) -> tuple[Path, Path, str]:
 
 
 def extract(settings, split: str) -> int:
-    saved_dir, out, _ = folders(settings)
+    saved_dir, out, tag = folders(settings)
     out.mkdir(parents=True, exist_ok=True)
     models = settings.data_dir / "models"
     detector = retinanet.RetinaNetModel(models, settings.device)
     segmenter = medsam2.MedSam2Model(models, settings.device)
+    loaded = cache_tag(
+        detector.info.version, segmenter.info.version, settings.detector.score_threshold
+    )
+    if loaded != tag:
+        print("Models or settings differ from the saved TN1 run.", file=sys.stderr)
+        return 2
     uids = [u for u in split_uids(split) if (saved_dir / f"{u}.json").is_file()]
     failed = 0
     for number, uid in enumerate(uids, start=1):
@@ -167,7 +177,20 @@ def load_cases(settings, split: str) -> list[dict]:
     return cases
 
 
+def committed(*paths: Path) -> bool:
+    """True if every file is tracked by git and unchanged since the last commit."""
+    for path in paths:
+        for args in (["ls-files", "--error-unmatch"], ["diff", "--quiet", "HEAD", "--"]):
+            command = ["git", "-C", str(REPO_ROOT), *args, str(path)]
+            if subprocess.run(command, capture_output=True).returncode:
+                return False
+    return True
+
+
 def select(settings) -> int:
+    if (RESULTS / "tn1_levels.md").is_file():
+        print("The test set was already evaluated: thresholds stay locked.", file=sys.stderr)
+        return 2
     cases = load_cases(settings, "val")
     choice = choose([d for c in cases for d in c["detections"]], settings.verifier)
     choice |= {"n_val_cases": len(cases), "tag": folders(settings)[2]}
@@ -180,7 +203,13 @@ def test(settings) -> int:
     if (RESULTS / "tn1_levels.md").is_file():
         print("The test set was already evaluated: tn1_levels.md exists.", file=sys.stderr)
         return 2
+    if not committed(RESULTS / CHOSEN, REPO_ROOT / "configs" / "default.yaml"):
+        print("Commit the thresholds and configs/default.yaml first.", file=sys.stderr)
+        return 2
     chosen = json.loads((RESULTS / CHOSEN).read_text(encoding="utf-8"))
+    if chosen["tag"] != folders(settings)[2]:
+        print("The thresholds were chosen with other models or settings.", file=sys.stderr)
+        return 2
     names = ("min_hu_box_fill", "max_hu_elongation", "max_hu_outside_fraction")
     thresholds = settings.verifier.model_copy(update={k: chosen[k] for k in names})
     if thresholds != settings.verifier:
@@ -196,9 +225,14 @@ def test(settings) -> int:
         if c["lobes_usable"]  # the same detections as the confidence table of tn1.md
     ]
     flat = [r for c in rows for r in c]
+    if (len(flat), sum(ok for _, ok in flat)) != (TN1_DETECTIONS, TN1_CORRECT):
+        print("The detections differ from the confidence table of tn1.md.", file=sys.stderr)
+        return 2
     difference, low, high, used = precision_gap(rows)
     verdict = (
-        "Mức cao có precision tốt hơn mức trung bình (khoảng tin cậy nằm trên 0)."
+        "Không ước lượng được: một trong hai mức không có phát hiện nào."
+        if np.isnan(difference)
+        else "Mức cao có precision tốt hơn mức trung bình (khoảng tin cậy nằm trên 0)."
         if low > 0
         else "KHÔNG cho thấy mức cao có precision tốt hơn mức trung bình."
     )
@@ -216,13 +250,19 @@ def test(settings) -> int:
         "| Mức tin cậy | Precision [95% CI Wilson] |",
         "|---|---|",
     ]
+    table = [["level", "correct", "total", "n_cases", "seed", "tag"]]
     for name in ("high", "medium", "low"):
         values = [ok for level, ok in flat if level == name]
         lines.append(f"| {name} | {wilson(sum(values), len(values))} |")
+        table.append([name, sum(values), len(values), len(cases), 0, chosen["tag"]])
+    with open(RESULTS / "tn1_levels.csv", "w", newline="", encoding="utf-8") as handle:
+        csv.writer(handle).writerows(table)
     lines += [
         "",
-        f"Cao trừ trung bình: {difference:+.3f}, KTC 95% [{low:+.3f}, {high:+.3f}] (bootstrap "
-        f"theo bệnh nhân, {used} mẫu có đủ hai mức, seed 0). {verdict}",
+        verdict
+        if np.isnan(difference)
+        else f"Cao trừ trung bình: {difference:+.3f}, KTC 95% [{low:+.3f}, {high:+.3f}] "
+        f"(bootstrap theo bệnh nhân, {used} mẫu có đủ hai mức, seed 0). {verdict}",
     ]
     text = "\n".join(lines) + "\n"
     (RESULTS / "tn1_levels.md").write_text(text, encoding="utf-8")

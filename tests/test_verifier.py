@@ -65,6 +65,13 @@ def test_hu_features_tell_a_ball_from_a_vessel():
     assert ball["hu_box_fill"] > 0.3 and ball["hu_elongation"] < 1.2
     assert ball["hu_outside_fraction"] == 0
     assert tube["hu_elongation"] > 3 and tube["hu_outside_fraction"] > 0.4
+    # Thick slices and a box that is not a cube: a swapped axis order would change both numbers
+    ct = np.full((20, 40, 60), -900.0)
+    ct[8:12, 18:22, 5:55] = 0.0  # a rod along x
+    box = schemas.Box3D(start=(20, 15, 7), end=(40, 25, 13))
+    rod = measure.hu_shape_features(ct, (0.5, 0.5, 2.5), box)
+    assert rod["hu_box_fill"] == round(4 * 4 * 20 / (6 * 10 * 20), 3)
+    assert rod["hu_outside_fraction"] == 0.5  # the grown box spans x 10..50
     assert _features(lambda ct: None) == {
         "hu_box_fill": 0.0, "hu_elongation": None, "hu_outside_fraction": None
     }  # fmt: skip

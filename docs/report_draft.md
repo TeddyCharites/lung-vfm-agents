@@ -27,7 +27,7 @@ mask, và ngưỡng HU trong hộp. Nhãn chuẩn là LIDC-IDRI ngoài LUNA16, n
 bộ phát hiện (theo F1), ngưỡng HU và ngưỡng Verifier chỉ chọn trên tập validation; tập test chạy một lần.
 
 Sau khi xem kết quả TN2, CT-CLIP bị bỏ khỏi việc đối chiếu nốt trong Verifier (thay đổi sau khi thấy kết quả). Nốt
-không còn nguồn đối chiếu độc lập nên không có mức tin cậy "cao"; luật HU và hình thái chưa được cài.
+còn nguồn đối chiếu độc lập là luật HU và hình thái (thêm sau khi đã xem kết quả TN1 test).
 
 ### 1.4. Sàng lọc zero-shot (TN2)
 

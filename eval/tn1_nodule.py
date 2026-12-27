@@ -45,6 +45,8 @@ HU_THRESHOLDS = (-700, -600, -500, -400, -300, -200)
 THRESHOLD_FILE = "tn1_hu_threshold.json"
 METHODS = ("box", "hu", "medsam2")
 # Bump when this script changes what a cached per-case result contains
+# The HU features added to Nodule on 28/12 do not bump it: tn1_hu_rules.py finds the saved results
+# by this tag and computes those features itself
 EVAL_REVISION = 2
 
 
