@@ -86,7 +86,15 @@ tính là sai. Mức thấp chỉ có 2 nốt, nên **chưa trả lời được
 
 ### 2.3. TN2 – CT-CLIP
 
-[chờ kết quả]
+200 ca CT-RATE validation, chia đôi; chỉ số trên nửa test 100 ca (**số chờ sinh viên duyệt**):
+
+| Bất thường | Số ca (dương) | AUC (KTC 95%) | Độ nhạy | Độ đặc hiệu |
+|---|---|---|---|---|
+| Nốt phổi | 100 (50) | 0.446 (0.336–0.559) | 0.420 | 0.500 |
+| Xơ phổi | 100 (50) | 0.638 (0.534–0.752) | 0.560 | 0.640 |
+
+Với nốt phổi, CT-CLIP **không hơn đoán ngẫu nhiên**; với xơ phổi chỉ ở mức yếu. Đối chứng dương (tràn dịch màng phổi,
+20 ca nửa hiệu chỉnh) đạt AUC 0.930, nên không phải do đọc ảnh sai. Nhãn sinh từ báo cáo bằng bộ phân loại, có nhiễu.
 
 ### 2.4. TN3 – xơ phổi
 
