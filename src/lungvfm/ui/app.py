@@ -288,7 +288,9 @@ def launch_app(settings: Settings, **launch_kwargs) -> gr.Blocks:
         raise ValueError("Set GRADIO_USER and GRADIO_PASSWORD before listening on 0.0.0.0.")
     app = build_app(settings)
     # Gradio only serves files from cwd and the temp directory unless listed here
-    app.queue().launch(auth=auth, allowed_paths=[str(settings.storage_dir)], **launch_kwargs)
+    app.queue().launch(
+        auth=auth, allowed_paths=[str(settings.storage_dir / "demo")], **launch_kwargs
+    )
     return app
 
 

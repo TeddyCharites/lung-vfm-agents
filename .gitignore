@@ -44,3 +44,6 @@ dist/
 wandb/
 # Guideline PDFs are copyrighted and live outside the repo (~/datasets/guidelines)
 *.pdf
+
+# Default volumes of docker-compose.yml
+.docker/

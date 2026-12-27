@@ -1,0 +1,23 @@
+# Allow-list: nothing enters the build context unless named here, so .env, data and weights cannot
+*
+!pyproject.toml
+!uv.lock
+!README.md
+!LICENSE
+!src/**
+!configs/**
+!scripts/**
+**/__pycache__
+**/.env*
+**/*.pt
+**/*.pth
+**/*.ckpt
+**/*.safetensors
+**/*.nii
+**/*.nii.gz
+**/*.dcm
+**/*.mhd
+**/*.raw
+**/*.zip
+**/*.pdf
+**/*.db

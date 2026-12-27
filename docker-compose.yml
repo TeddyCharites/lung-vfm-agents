@@ -1,0 +1,37 @@
+# Gradio (7860) and FastAPI (8000) from one image. Qdrant runs embedded inside the app (files under
+# STORAGE_DIR/rag), so there is no separate qdrant service.
+#
+#   GRADIO_USER=... GRADIO_PASSWORD=... docker compose up --build
+#
+# Values are read from the shell or from .env next to this file; they are never written to the image.
+x-app: &app
+  image: lung-vfm-agents:local
+  build: .
+  environment: &env
+    GRADIO_USER: ${GRADIO_USER:?set GRADIO_USER}
+    GRADIO_PASSWORD: ${GRADIO_PASSWORD:?set GRADIO_PASSWORD}
+    LLM_MODE: ${LLM_MODE:-fake}
+    GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+    CASE_ID_SALT: ${CASE_ID_SALT:-}
+    DEVICE: ${DEVICE:-auto}
+    DEMO_MODE: ${DEMO_MODE:-0}
+  volumes:
+    - ${HOST_DATA_DIR:-./.docker/data}:/workspace/data
+    - ${HOST_STORAGE_DIR:-./.docker/storage}:/workspace/storage
+    - ${HOST_DEMO_DIR:-./demo_cases}:/app/demo_cases:ro
+  deploy:
+    resources:
+      reservations:
+        devices:
+          - driver: nvidia
+            count: 1
+            capabilities: [gpu]
+
+services:
+  ui:
+    <<: *app
+    ports: ["127.0.0.1:7860:7860"]
+  api:
+    <<: *app
+    command: ["uvicorn", "lungvfm.api.main:app", "--host", "0.0.0.0", "--port", "8000"]
+    ports: ["127.0.0.1:8000:8000"]
