@@ -1,0 +1,28 @@
+{
+ "seed": 0,
+ "unit": "patient (one CT per patient)",
+ "train": [
+  "case-37c906102f49",
+  "case-48f0c9b7a58f",
+  "case-5cf1ea395940",
+  "case-6036287b5e96",
+  "case-6ba4d3404470",
+  "case-76690b3fca86",
+  "case-792c6000c6ed",
+  "case-89f630ee657d",
+  "case-d35e7a1fd0ad",
+  "case-f411158f0591"
+ ],
+ "test": [
+  "case-24086ec05ced",
+  "case-270cb160c028",
+  "case-5d17b3bca8d4",
+  "case-62b616d7e263",
+  "case-6e23dc56bb51",
+  "case-849427a6eaaa",
+  "case-c0cc604e999b",
+  "case-c54f0321caec",
+  "case-da1a9409437e",
+  "case-e4861aa95cf7"
+ ]
+}
