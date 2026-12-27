@@ -1,6 +1,7 @@
 """Measurements computed from masks. Shared by stubs and, later, real segmenters."""
 
 import numpy as np
+from scipy import ndimage
 from scipy.spatial import ConvexHull, QhullError
 
 from lungvfm.schemas import Box3D, Lobe
@@ -51,6 +52,41 @@ def box_iou(a: Box3D, b: Box3D) -> float:
     return float(overlap / union) if union else 0.0
 
 
+# Fixed, not tuned: the value chosen on TN1 validation for the threshold baseline (design.md 4.2.3)
+HU_RULE_THRESHOLD = -500
+
+
+def hu_shape_features(ct: np.ndarray, spacing_xyz, box: Box3D) -> dict:
+    """Shape of the dense tissue at a detector box, from the CT alone (no mask, no score).
+
+    The component is the 26-connected region above the threshold, searched in the box grown by
+    half its size on each side, that has the most voxels inside the box.
+    """
+    lows, highs = box.start[::-1], box.end[::-1]  # (z, y, x)
+    start = [max(0, a - (b - a + 1) // 2) for a, b in zip(lows, highs, strict=True)]
+    region = tuple(
+        slice(s, min(size, b + (b - a + 1) // 2))
+        for s, a, b, size in zip(start, lows, highs, ct.shape, strict=True)
+    )
+    inner = tuple(slice(a - s, b - s) for a, b, s in zip(lows, highs, start, strict=True))
+    labels, _ = ndimage.label(ct[region] > HU_RULE_THRESHOLD, structure=np.ones((3, 3, 3)))
+    inside = np.bincount(labels[inner].ravel(), minlength=2)[1:]
+    if not inside.any():
+        return {"hu_box_fill": 0.0, "hu_elongation": None, "hu_outside_fraction": None}
+    component = labels == inside.argmax() + 1
+    step = np.array(spacing_xyz[::-1], float)
+    points = np.argwhere(component) * step
+    centred = points - points.mean(axis=0)
+    # step**2 / 12 is the spread inside one voxel: a one-voxel-wide line stays finite
+    covariance = centred.T @ centred / len(points) + np.diag(step**2 / 12)
+    values = np.linalg.eigvalsh(covariance)  # ascending
+    return {
+        "hu_box_fill": round(float(inside.max() / ct[region][inner].size), 3),
+        "hu_elongation": round(float(np.sqrt(values[2] / values[1])), 3),
+        "hu_outside_fraction": round(float(1 - inside.max() / component.sum()), 3),
+    }
+
+
 def nodule_measurements(mask: np.ndarray, ct: np.ndarray, spacing_xyz, box: Box3D) -> dict:
     """Nodule fields computed from a non-empty mask and the detector box that prompted it."""
     long_axis, short_axis = axial_diameters(mask, spacing_xyz)
@@ -61,6 +97,7 @@ def nodule_measurements(mask: np.ndarray, ct: np.ndarray, spacing_xyz, box: Box3
         "mean_hu": round(float(ct[mask].mean()), 1),
         "mask_box_iou": round(box_iou(mask_to_box(mask), box), 3),
         "mask_outside_box_fraction": round(outside_box_fraction(mask, box), 3),
+        **hu_shape_features(ct, spacing_xyz, box),
     }
 
 

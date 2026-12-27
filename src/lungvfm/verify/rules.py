@@ -12,6 +12,7 @@ from lungvfm.schemas import (
 FLAG_MESSAGES = {
     "mask_box_disagree": "Mask phân đoạn và hộp phát hiện không khớp, cần xem lại.",
     "lobe_uncertain": "Không xác định được thùy phổi.",
+    "hu_shape_review": "Tỷ trọng và hình dạng tại hộp không giống một nốt đặc, cần xem lại.",
 }
 CASE_FLAG_MESSAGES = {
     "box_without_mask": (
@@ -21,6 +22,17 @@ CASE_FLAG_MESSAGES = {
 }
 
 
+def hu_shape_fails(nodule: Nodule, thresholds: VerifierThresholds) -> bool:
+    """True if any HU/shape rule is broken; False also when the rules were not computed."""
+    if nodule.hu_box_fill is None:
+        return False
+    return (
+        nodule.hu_box_fill < thresholds.min_hu_box_fill
+        or (nodule.hu_elongation or 0) > thresholds.max_hu_elongation
+        or (nodule.hu_outside_fraction or 0) > thresholds.max_hu_outside_fraction
+    )
+
+
 def nodule_flags(nodule: Nodule, thresholds: VerifierThresholds) -> list[str]:
     flags = []
     if (
@@ -28,6 +40,8 @@ def nodule_flags(nodule: Nodule, thresholds: VerifierThresholds) -> list[str]:
         or nodule.mask_outside_box_fraction > thresholds.outside_box_fraction
     ):
         flags.append("mask_box_disagree")
+    if hu_shape_fails(nodule, thresholds):
+        flags.append("hu_shape_review")
     if nodule.lobe == "unknown":
         flags.append("lobe_uncertain")
     return flags
@@ -41,10 +55,11 @@ def boxes_without_mask(
     return [b.id for b in detection.boxes if b.id not in segmented]
 
 
-def nodule_level(codes: list[str]) -> str:
-    """Confidence of one nodule. Never "high": no source independent of the detector checks a
-    nodule. CT-CLIP was removed after TN2 (design.md 4.2.3) and the HU/shape rules are not built;
-    mask/box agreement is only a consistency check."""
+def nodule_level(codes: list[str], hu_checked: bool) -> str:
+    """Confidence of one nodule. "high" needs the HU/shape rules, the only check independent of
+    MedSAM2 and of the detector score, to have run and no flag at all."""
+    if not codes and hu_checked:
+        return "high"
     return "medium" if len(codes) < 2 else "low"
 
 
@@ -66,7 +81,9 @@ def compare_findings(
                 id=finding_id,
                 type="nodule",
                 values=nodule,
-                confidence="not_assessed" if simulated else nodule_level(codes),
+                confidence="not_assessed"
+                if simulated
+                else nodule_level(codes, nodule.hu_box_fill is not None),
                 flags=codes,
             )
         )

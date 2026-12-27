@@ -1,5 +1,9 @@
+import numpy as np
+import pytest
+
 from lungvfm import schemas
 from lungvfm.config import VerifierThresholds
+from lungvfm.models import measure
 from lungvfm.verify.rules import compare_findings
 
 MODEL = {"name": "m", "version": "1"}
@@ -27,9 +31,43 @@ def verify(item, status="ok"):
     return compare_findings(detection(1), segmentation, VerifierThresholds())
 
 
-def test_a_clean_nodule_is_never_high_without_an_independent_source():
-    findings, flags, warnings = verify(nodule())
-    assert findings[0].confidence == "medium" and flags == [] and warnings == []
+HU_OK = {"hu_box_fill": 0.5, "hu_elongation": 1.1, "hu_outside_fraction": 0.0}
+
+
+def test_high_needs_the_hu_rules_to_have_run():
+    findings, flags, warnings = verify(nodule(**HU_OK))
+    assert findings[0].confidence == "high" and flags == [] and warnings == []
+    findings, flags, _ = verify(nodule())
+    assert findings[0].confidence == "medium" and flags == []
+
+
+@pytest.mark.parametrize(
+    "failing",
+    [{"hu_box_fill": 0.0, "hu_elongation": None, "hu_outside_fraction": None},
+     {"hu_elongation": 6.0}, {"hu_outside_fraction": 0.9}],
+)  # fmt: skip
+def test_any_hu_rule_gives_one_flag(failing):
+    findings, _, _ = verify(nodule(**HU_OK | failing))
+    assert (findings[0].confidence, findings[0].flags) == ("medium", ["hu_shape_review"])
+
+
+def _features(paint):
+    ct = np.full((40, 40, 40), -900.0)
+    paint(ct)
+    box = schemas.Box3D(start=(14, 14, 14), end=(27, 27, 27))
+    return measure.hu_shape_features(ct, (1.0, 1.0, 1.0), box)
+
+
+def test_hu_features_tell_a_ball_from_a_vessel():
+    z, y, x = np.indices((40, 40, 40)) - 20
+    ball = _features(lambda ct: ct.__setitem__(z**2 + y**2 + x**2 <= 36, 0.0))
+    tube = _features(lambda ct: ct.__setitem__(z**2 + y**2 <= 4, 0.0))  # runs along x
+    assert ball["hu_box_fill"] > 0.3 and ball["hu_elongation"] < 1.2
+    assert ball["hu_outside_fraction"] == 0
+    assert tube["hu_elongation"] > 3 and tube["hu_outside_fraction"] > 0.4
+    assert _features(lambda ct: None) == {
+        "hu_box_fill": 0.0, "hu_elongation": None, "hu_outside_fraction": None
+    }  # fmt: skip
 
 
 def test_one_and_two_flags():

@@ -10,6 +10,10 @@ synthetic_seed: 0
 verifier:
   min_box_iou: 0.50
   outside_box_fraction: 0.30
+  # HU and shape rules (design.md 4.2.3): pre-registered defaults until chosen on validation
+  min_hu_box_fill: 0.20
+  max_hu_elongation: 2.5
+  max_hu_outside_fraction: 0.50
 
 # RetinaNet boxes below this score are not reported. Chosen on LIDC validation (highest F1, top of
 # the 0.05-0.95 grid): eval/results/tn1_score_threshold.json

@@ -434,7 +434,8 @@ def summarise(cases: list[dict], threshold: int, verifier) -> dict:
             if detection["nodule"] is None:
                 continue
             nodule = Nodule.model_validate(detection["nodule"])
-            levels[nodule_level(nodule_flags(nodule, verifier))].append(detection["correct"])
+            level = nodule_level(nodule_flags(nodule, verifier), nodule.hu_box_fill is not None)
+            levels[level].append(detection["correct"])
     return {
         "methods": methods,
         "n_cases": len(cases),
@@ -485,8 +486,7 @@ def write_results(out: Path, name: str, summary: dict, meta: dict) -> None:
         f"- Mask MedSAM2 rỗng trên nốt ghép được: {summary['n_empty']} (tính Dice 0)",
         "- Dice và sai số chỉ tính trên nốt mà bộ phát hiện tìm được.",
         "- Hạn chế: chưa loại trừ MedSAM2 đã huấn luyện trên LIDC; hộp trúng nốt dưới "
-        f"{MIN_READERS} bác sĩ được tính là sai; mức tin cậy chưa có đối chiếu CT-CLIP nên "
-        'không có mức "high" (cùng quy tắc với Verifier).',
+        f"{MIN_READERS} bác sĩ được tính là sai; mức tin cậy theo cùng quy tắc với Verifier.",
         "",
         "| Phương pháp | Dice (TB ± ĐLC) [95% CI] | Sai số đường kính TB, mm [95% CI] |",
         "|---|---|---|",

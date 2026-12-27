@@ -23,6 +23,9 @@ class VerifierThresholds(BaseModel):
 
     min_box_iou: float = 0.50
     outside_box_fraction: float = 0.30
+    min_hu_box_fill: float = 0.20
+    max_hu_elongation: float = 2.5
+    max_hu_outside_fraction: float = 0.50
 
 
 class DetectorSettings(BaseModel):

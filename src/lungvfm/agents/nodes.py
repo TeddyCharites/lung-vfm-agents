@@ -61,7 +61,7 @@ def run_config(state: CaseState) -> RunConfig:
 # Measurements a report or an answer may quote; scores and box agreement are not for the doctor's
 # text, where they would read as a confidence
 HIDDEN_KEYS = ("box_source", "detector_score", "mask_box_iou", "mask_outside_box_fraction",
-               "nodule_type")  # fmt: skip
+               "nodule_type", "hu_box_fill", "hu_elongation", "hu_outside_fraction")  # fmt: skip
 NOT_REQUESTED = "This branch was not requested."
 
 

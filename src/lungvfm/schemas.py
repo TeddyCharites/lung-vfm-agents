@@ -142,6 +142,10 @@ class Nodule(BaseModel):
     detector_score: float | None = None
     mask_box_iou: float  # 3D IoU of the mask's bounding box and the detector box
     mask_outside_box_fraction: float
+    # Dense tissue at the box, from the CT alone; None when the HU rules were not computed
+    hu_box_fill: float | None = None
+    hu_elongation: float | None = None  # None also when there is no dense tissue
+    hu_outside_fraction: float | None = None
 
 
 class NoduleSegmentResult(ToolResult):
