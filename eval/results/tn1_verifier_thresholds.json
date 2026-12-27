@@ -1,0 +1,10 @@
+{
+ "min_box_iou": 0.5,
+ "outside_box_fraction": 0.3,
+ "n_correct": 51,
+ "n_incorrect": 22,
+ "changed": false,
+ "youden_default": 0.16755793226381463,
+ "youden_best": 0.16755793226381463,
+ "reason": "no grid point separates better than the default"
+}

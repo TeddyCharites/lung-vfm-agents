@@ -95,7 +95,7 @@ class FakeModel:
 
     def detect(self, image):
         centre = image_voxel_to_world(image, [(n - 1) / 2 for n in image.GetSize()])
-        box = retinanet.RawBox(tuple(centre), (6.0, 6.0, 6.0), 0.8)
+        box = retinanet.RawBox(tuple(centre), (6.0, 6.0, 6.0), 0.99)  # above the locked threshold
         return retinanet.Detection([box], (384, 384, 160), None, 1.0)
 
 
