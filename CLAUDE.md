@@ -126,7 +126,7 @@ uv run uvicorn lungvfm.api.main:app --reload
 - [x] W2-2 CT-CLIP + TN2
 - [ ] W3-1 Gán nhãn xơ phổi (công cụ hỗ trợ)
 - [ ] W3-2 Xơ phổi: zero-shot, few-shot, nnU-Net + TN3
-- [x] W4-1 Schema, MCP server, Verifier
+- [ ] W4-1 Schema, MCP server, Verifier
 - [ ] W4-2 Đồ thị đa tác tử + Gemini
 - [ ] W4-3 API + Gradio + chế độ demo
 - [ ] W5-2 Docker + cloud

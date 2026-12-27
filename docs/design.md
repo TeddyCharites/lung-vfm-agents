@@ -157,7 +157,7 @@ Vision Orchestrator thực hiện ba bước: gọi CT-CLIP để sàng lọc; v
 
 Verifier là tác tử đặc trưng của đề tài. Đầu vào là đầu ra của tất cả mô hình cho cùng ca; đầu ra là danh sách phát hiện đã hợp nhất, mỗi phát hiện có độ chắc chắn (cao, trung bình, thấp) và các cờ. Phần lớn logic của Verifier là quy tắc tính bằng code (Bảng 4.2); LLM chỉ diễn giải các cờ thành câu mô tả cho bác sĩ.
 
-**Thay đổi ngày 28/12/2026, sau khi xem kết quả TN2.** CT-CLIP bị bỏ khỏi việc đối chiếu nốt: trên nửa test của CT-RATE, AUC cho nốt phổi là 0,446 (KTC 95% 0,336–0,559), không hơn đoán ngẫu nhiên. Đây là quyết định sau khi đã thấy kết quả, không phải thiết kế định trước, và phải ghi như vậy trong báo cáo. CT-CLIP vẫn chạy và được đánh giá ở TN2. Vì nốt không còn nguồn đối chiếu độc lập (luật HU và hình thái dưới đây **chưa được cài**), Verifier **không ghi độ chắc chắn “cao” cho nốt**: tối đa một cờ là “trung bình”, từ hai cờ là “thấp”.
+**Thay đổi ngày 28/12/2026, sau khi xem kết quả TN2.** CT-CLIP bị bỏ khỏi việc đối chiếu nốt: trên nửa test của CT-RATE, AUC cho nốt phổi là 0,446 (KTC 95% 0,336–0,559), không hơn đoán ngẫu nhiên. Đây là quyết định sau khi đã thấy kết quả, không phải thiết kế định trước, và phải ghi như vậy trong báo cáo. CT-CLIP vẫn chạy và được đánh giá ở TN2. Nguồn đối chiếu độc lập còn lại cho nốt là luật HU và hình thái dưới đây.
 
 Khi bác sĩ duyệt, bản duyệt bắt buộc còn dòng “cần bác sĩ duyệt” (và nhãn “DỮ LIỆU MÔ PHỎNG” nếu có), nếu thiếu (hoặc thiếu mục bắt buộc) thì từ chối duyệt; cờ bị bỏ được ghi lại. Câu khẳng định chẩn đoán do AI soạn mà còn nguyên văn trong bản cuối cũng làm việc duyệt bị từ chối.
 
@@ -166,7 +166,21 @@ Khi đầu vào đến từ công cụ giả lập (status = stub), Verifier v�
 **Phân biệt kiểm nhất quán và xác minh.** MedSAM2 nhận hộp prompt từ RetinaNet, nên mask khớp với hộp chỉ cho biết MedSAM2 không lệch khỏi prompt; nó **không** xác minh rằng hộp đó là nốt thật. Vì vậy quy tắc mask–hộp là kiểm nhất quán. Nguồn đối chiếu độc lập với bộ phát hiện theo thiết kế ban đầu gồm:
 
 - ~~**CT-CLIP:** xác suất “có nốt” ở mức cả ca~~ (bỏ ngày 28/12/2026, xem trên).
-- **Luật HU và hình thái** tính trên mask và ảnh gốc, không dùng đầu ra của mô hình phát hiện: HU trung bình ngoài khoảng hợp lý của nốt \[-800; 400\]; thể tích quá nhỏ so với hình cầu cùng đường kính (cấu trúc dạng ống, thường là mạch máu); mask dính thành ngực trên phần lớn biên. Các luật này dự kiến ở bước W4-1 nhưng **chưa được cài**.
+- **Luật HU và hình thái** (đặc tả dưới đây): tính trực tiếp từ CT gốc trong vùng hộp phát hiện.
+
+**Luật HU và hình thái (ghi ngày 28/12/2026, trước khi tính bất kỳ đặc trưng nào).** Thay danh sách ban đầu (HU trung bình ngoài \[-800; 400\], thể tích so với hình cầu, dính thành ngực). Đầu vào chỉ là CT và hộp của RetinaNet; **không dùng mask MedSAM2 và không dùng điểm của bộ phát hiện**. Vị trí hộp vẫn do RetinaNet đưa ra, nên độc lập ở đây là độc lập về cách đánh giá, không phải về vị trí.
+
+- Ngưỡng mật độ cố định **-500 HU** (đã chọn trên validation TN1 cho baseline, không chọn lại).
+- Vùng tìm: hộp nới thêm nửa kích thước mỗi phía. Lấy thành phần liên thông 26 của voxel > -500 HU có nhiều voxel nằm trong hộp nhất.
+- Ba đặc trưng: (1) `hu_box_fill` = số voxel của thành phần trong hộp / số voxel hộp (thấp: không có khối đặc); (2) `hu_elongation` = căn của tỉ số hai trị riêng lớn nhất của tọa độ (mm) các voxel thành phần (cao: dạng ống, thường là mạch máu); (3) `hu_outside_fraction` = phần của thành phần nằm ngoài hộp (cao: còn chạy tiếp, mạch máu hoặc thành ngực). Không có thành phần nào thì `hu_box_fill` = 0.
+- Vi phạm **bất kỳ** điều kiện nào (`hu_box_fill` < min_fill, `hu_elongation` > max_elongation, `hu_outside_fraction` > max_outside) thì gắn đúng **một** cờ `hu_shape_review`.
+- **Mức “cao”** = luật HU đã chạy được **và** nốt không có cờ nào (kể cả `mask_box_disagree`, `lobe_uncertain`). “Trung bình” = một cờ, hoặc luật HU không chạy được. “Thấp” = từ hai cờ.
+
+**Chọn ngưỡng (chỉ trên LIDC validation, quy tắc định trước).** Lưới: min_fill {0,05; 0,1; 0,15; 0,2; 0,25; 0,3}, max_elongation {1,5; 2; 2,5; 3; 3,5; 4}, max_outside {0,2; 0,3; 0,4; 0,5; 0,6; 0,7}. Chọn bộ có chỉ số Youden lớn nhất (tỉ lệ bị cờ ở phát hiện sai trừ tỉ lệ bị cờ ở phát hiện đúng); hòa thì lấy bộ gắn cờ ít nhất, sau đó lỏng nhất. Nếu có dưới 10 phát hiện đúng hoặc sai, hoặc Youden tốt nhất ≤ 0, giữ mặc định (0,2; 2,5; 0,5). Khóa và commit trước khi chạy test.
+
+**Đánh giá test, đúng một lần:** precision theo mức trên cùng tập phát hiện với bảng TN1, kèm chênh lệch precision cao trừ trung bình (KTC 95% bootstrap theo bệnh nhân). Chỉ nói mức “cao” tốt hơn nếu khoảng tin cậy nằm trên 0; không chỉnh lại sau khi xem.
+
+**Hạn chế:** luật được thêm **sau khi đã xem kết quả TN1 test**; validation chỉ có khoảng 73 hộp nên ngưỡng kém chắc chắn; nốt kính mờ dưới -500 HU có thể bị gắn cờ oan.
 
 **Bảng 4.2. Quy tắc của Verifier**
 
@@ -174,7 +188,7 @@ Khi đầu vào đến từ công cụ giả lập (status = stub), Verifier v�
 |---|---|---|---|
 | Hộp phát hiện không có mask | Toàn vẹn | So id hộp với id nốt | Cờ cấp ca “box_without_mask” |
 | Nốt: mask MedSAM2 so với hộp RetinaNet | Nhất quán | IoU 3D giữa bbox của mask và hộp; tỉ lệ mask ngoài hộp | IoU \< \[0,50\] hoặc ngoài hộp \> \[30\]% → cờ “mask_box_disagree” |
-| Nốt: luật HU và hình thái | Độc lập | HU trung bình, độ đặc hình dạng, tiếp xúc thành ngực | Cờ “cần xem lại” |
+| Nốt: luật HU và hình thái | Độc lập | Độ lấp đầy hộp, độ dài, phần ra ngoài hộp của khối > -500 HU | Cờ “hu_shape_review” |
 | Thùy phổi | Toàn vẹn | lungmask: thùy phủ \> 50% mask | Không đạt → “unknown”, cờ “lobe_uncertain” |
 | Xơ: VFM so với baseline | Độc lập | Chênh lệch phần trăm xơ; Dice giữa hai mask | Chênh \> \[5\] điểm % → cờ |
 | Xơ: CT-CLIP so với phần trăm xơ | Độc lập | CT-CLIP âm tính nhưng % xơ cao, hoặc ngược lại | Cờ “mâu thuẫn sàng lọc” |
@@ -195,11 +209,11 @@ Các ngưỡng trong ngoặc vuông được chọn trên tập validation của
 >
 > flags.append('lobe_uncertain')
 >
-> level = 'medium' if len(flags) \< 2 else 'low' \# không có 'high': thiếu nguồn độc lập
+> level = 'high' if not flags and hu_checked else ('medium' if len(flags) \< 2 else 'low')
 >
 > return level, flags
 
-**Đánh giá (RQ4):** trên LIDC-IDRI (TN1, tập test), báo cáo **precision theo từng mức tin cậy** (cao, trung bình, thấp): tỉ lệ phát hiện ở mức đó là đúng. Một phát hiện đúng khi ghép được với nốt chuẩn và Dice ≥ \[0,5\]. Verifier có ích khi precision giảm dần từ mức cao xuống thấp; kèm số phát hiện ở mỗi mức và khoảng tin cậy. Sau thay đổi 28/12/2026 chỉ còn hai mức (trung bình, thấp), dựa trên kiểm nhất quán và toàn vẹn; trên TN1 mức thấp chỉ có 2 nốt nên RQ4 chưa trả lời được.
+**Đánh giá (RQ4):** trên LIDC-IDRI (TN1, tập test), báo cáo **precision theo từng mức tin cậy** (cao, trung bình, thấp): tỉ lệ phát hiện ở mức đó là đúng. Một phát hiện đúng khi ghép được với nốt chuẩn và Dice ≥ \[0,5\]. Verifier có ích khi precision giảm dần từ mức cao xuống thấp; kèm số phát hiện ở mỗi mức và khoảng tin cậy. Bảng TN1 ban đầu (`tn1.md`) chỉ có hai mức vì chưa có nguồn độc lập; bảng có mức “cao” là phân tích bổ sung theo luật HU ở trên.
 
 ### 4.2.4. Guideline, Writer và Critic
 
