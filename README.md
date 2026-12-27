@@ -17,25 +17,25 @@ Chi tiết thiết kế: [`docs/design.md`](docs/design.md).
 
 ## Trạng thái hiện tại
 
-Luồng đầu–cuối chạy trên CT tổng hợp. Trên ảnh CT thật mới có bộ phát hiện nốt (RetinaNet); các công cụ
-còn lại trả `model_unavailable`. Ca tổng hợp được nhận biết bằng cờ ghi trong header NIfTI
-(`lungvfm:synthetic=true`); chỉ ca có cờ này mới dùng stub.
+Luồng đầu–cuối chạy trên CT tổng hợp (stub) và đã chạy thử một ca LIDC thật với các mô hình thật (trừ xơ
+phổi). Ca tổng hợp được nhận biết bằng cờ ghi trong header NIfTI (`lungvfm:synthetic=true`); chỉ ca có cờ
+này mới dùng stub.
 
 | Thành phần | Trạng thái |
 |---|---|
-| RetinaNet (phát hiện nốt) | Thật trên ảnh không có cờ tổng hợp; ngưỡng điểm 0.5 chưa tinh chỉnh |
-| MedSAM2 (phân đoạn nốt) | Đã viết và nối công cụ; **chưa chạy với trọng số thật**. Ca tổng hợp vẫn dùng stub |
+| RetinaNet (phát hiện nốt) | Thật trên ảnh không có cờ tổng hợp; ngưỡng điểm 0.95 chọn trên LIDC validation |
+| MedSAM2 (phân đoạn nốt) | Thật; kết quả TN1 ở `eval/results/tn1.md` (chờ duyệt). Ca tổng hợp vẫn dùng stub |
 | CT-CLIP (sàng lọc) | Đã chạy trọng số thật trên 200 ca CT-RATE (`eval/results/tn2.md`, chờ duyệt): AUC nốt không hơn ngẫu nhiên. Ca tổng hợp vẫn dùng stub |
-| Tách thùy, xơ phổi | **Stub**: đọc đáp án của ca tổng hợp; không có điểm tin cậy hay xác suất |
+| Tách thùy, xơ phổi | Thùy: lungmask thật. Xơ: chưa huấn luyện, trả `model_unavailable` (ca tổng hợp dùng stub) |
 | Đo đường kính, thể tích, HU, IoU từ mask | Thật (code), đầu vào đang là mask giả lập |
-| Verifier (quy tắc nốt, thùy, sàng lọc) | Thật; ngưỡng chưa chọn trên validation |
+| Verifier (quy tắc nốt, thùy, sàng lọc) | Thật; ngưỡng mask–hộp kiểm trên validation, ngưỡng CT-CLIP chưa hiệu chỉnh |
 | Critic lớp 1 (số, đơn vị, mục, cờ, câu chẩn đoán) | Thật |
-| Writer, Critic bằng LLM | **FakeLLM** (khuôn cố định); Gemini chưa có |
-| Đồ thị LangGraph, bước bác sĩ duyệt, giao diện Gradio | Thật (lưu trạng thái trong RAM) |
+| Writer, Critic bằng LLM | Mặc định LLM giả; có Gemini (`LLM_MODE=gemini`), dịch vụ đang chập chờn |
+| Đồ thị LangGraph, bước bác sĩ duyệt, giao diện Gradio | Thật (lưu trạng thái trong SQLite) |
 | Đọc DICOM và ẩn danh, tiền xử lý | Thật (CLI `lungvfm.preprocess.run`), chưa nối vào giao diện |
 | RAG hướng dẫn lâm sàng | Thật; đáp án đánh giá do AI soạn và AI đối chiếu, sinh viên chưa kiểm tra |
-| MCP server, API, CSDL, chế độ demo tính sẵn | Chưa có |
-| Số liệu thí nghiệm | Chưa có |
+| MCP server, API, CSDL, chế độ demo tính sẵn | Có; chưa thử trên trình duyệt với ca thật |
+| Số liệu thí nghiệm | RAG, TN1, TN2 trong `eval/results/` (TN1, TN2 chờ duyệt); TN3, TN5 chưa có |
 
 ## Cài đặt (WSL2 Ubuntu)
 

@@ -182,12 +182,47 @@ uv run uvicorn lungvfm.api.main:app --reload
 **Hàng đợi** (đánh dấu khi xong; mỗi việc: kế hoạch ngắn → tự duyệt an toàn → test → /check → commit, không push):
 
 - [x] W1-5: chạy lại rag_eval với đáp án đã đối chiếu, commit "data: cross-checked rag gold answers", tick.
-- [ ] W2-2 code (CT-CLIP, TN2): soát rồi commit.
-- [ ] Chuỗi GPU, mỗi việc một tmux có tee log, lần lượt: tiền xử lý LIDC → tóm tắt → TN1 VAL (chọn ngưỡng điểm RetinaNet, ngưỡng HU, ngưỡng Verifier; khóa; commit) → TN1 TEST đúng một lần → CT-RATE 200 ca theo lô 20 + eval TN2. Không tune trên test. Chạy từ git worktree ở commit đã khóa (`~/lung-vfm-runs/`). W2-1, W2-2 chỉ ghi "chờ duyệt", không tick.
+- [x] W2-2 code (CT-CLIP, TN2): soát rồi commit.
+- [x] Chuỗi GPU, mỗi việc một tmux có tee log, lần lượt: tiền xử lý LIDC → tóm tắt → TN1 VAL (chọn ngưỡng điểm RetinaNet, ngưỡng HU, ngưỡng Verifier; khóa; commit) → TN1 TEST đúng một lần → CT-RATE 200 ca theo lô 20 + eval TN2. Không tune trên test. Chạy từ git worktree ở commit đã khóa (`~/lung-vfm-runs/`). W2-1, W2-2 chỉ ghi "chờ duyệt", không tick.
 - [ ] W4-1, W4-2 (Gemini thật chỉ 1 smoke test ≤5 lượt, chỉ gửi JSON; Writer dùng phản hồi Critic; đọc run_config; review() kiểm trạng thái; SQLite), W4-3. Tick nếu /check sạch.
-- [ ] Chuẩn bị W3-1: chia 20 ca OSIC sạch 10/10 (seed 0, `configs/splits/osic_tn3.json`); mask nháp MedSAM2 CHỈ cho 10 ca train; `docs/labeling_guide.md`; script chuyển sang nnU-Net. Không gán nhãn thay.
-- [ ] W3-2 code (chưa train): 2–3 bộ trích đặc trưng, đo VRAM/thời gian, script few-shot và nnU-Net; không chọn thay.
+- [x] Chuẩn bị W3-1: chia 20 ca OSIC sạch 10/10 (seed 0, `configs/splits/osic_tn3.json`); mask nháp MedSAM2 CHỈ cho 10 ca train; `docs/labeling_guide.md`; script chuyển sang nnU-Net. Không gán nhãn thay.
+- [x] W3-2 code (chưa train): 2–3 bộ trích đặc trưng, đo VRAM/thời gian, script few-shot và nnU-Net; không chọn thay.
 - [ ] W5-3 TN5 code; chạy thử LLM fake; Gemini thật tối đa 100 lượt, có tiếp tục được; kết quả ghi "chạy thử, chờ duyệt".
-- [ ] W5-2 Docker cục bộ (không khóa, không dữ liệu trong image).
-- [ ] W6-1 script hình/bảng (`reports/figures/`, gitignored) + `docs/report_draft.md` (chỉ số trong `eval/results/`, thiếu thì [chờ kết quả]).
-- [ ] Bản tóm tắt cuối: đã xong, kết quả số, lỗi, việc chờ duyệt, đề xuất tiếp.
+- [x] W5-2 Docker cục bộ (không khóa, không dữ liệu trong image).
+- [x] W6-1 script hình/bảng (`reports/figures/`, gitignored) + `docs/report_draft.md` (chỉ số trong `eval/results/`, thiếu thì [chờ kết quả]).
+- [x] Bản tóm tắt cuối: đã xong, kết quả số, lỗi, việc chờ duyệt, đề xuất tiếp.
+
+### Tóm tắt cho sinh viên (27/12)
+
+**Đã xong** (đã commit; `~/autopush.sh` của bạn tự push mỗi 30 phút):
+W1-4, W1-5, W4-1 (tick). Code W2-1, W2-2 + chạy TN1, TN2 (**chờ duyệt**, chưa tick). W4-2, W4-3 (code xong, chưa tick).
+Chuẩn bị W3-1 (chia 10/10, mask nháp 10 ca train, `docs/labeling_guide.md`). Code W3-2, W5-3, W5-2, W6-1,
+`docs/report_draft.md`.
+
+**Số chính** (chi tiết ở `eval/results/`):
+- TN1 test 63 ca: Dice MedSAM2 0.793, ngưỡng HU 0.750, hộp 0.436; sai số đường kính 1.07 / 1.70 / 1.47 mm; 111/128 nốt.
+- TN2 test 100 ca: AUC nốt 0.446 (không hơn ngẫu nhiên), xơ 0.638 (không lặp lại ở nửa hiệu chỉnh: 0.484).
+- RAG 30 câu: rrf_rerank top-1 0.50, top-3 0.67, recall@3 0.93.
+- Ca LIDC thật chạy đầu–cuối (LLM giả), 2 nốt, có thùy, duyệt được.
+- Bộ trích đặc trưng: CT-FM 820 MB VRAM, lưới 28³; VoxelFM 600 MB, lưới 8³.
+- Mask nháp TN3: 3/10 ca train rỗng (case-37c906102f49, case-76690b3fca86, case-792c6000c6ed), tô tay từ đầu.
+
+**Chưa đạt / lỗi còn lại:**
+- Gemini chập chờn (503/504, 2-4 phút mỗi lần chạy); TN5 với Gemini mới được một phần.
+- Docker chưa build (Docker Desktop tắt; image sẽ nằm trên ổ C gần đầy).
+- W4-3 chưa thử bằng trình duyệt với ca thật.
+- Bộ phát hiện chọn patch theo VRAM còn trống (448x448x192 khi chạy trong ứng dụng, 384x384x160 trong TN1): kết quả
+  ứng dụng có thể khác TN1. Nên giải phóng mô hình giữa các công cụ.
+- Ba series LIDC bị từ chối do trùng vị trí lát.
+
+**Chờ bạn quyết:**
+1. Verifier còn đối chiếu nốt bằng CT-CLIP không? Đề xuất: bỏ (AUC ~0.5).
+2. Ngưỡng phát hiện 0.95 cho ứng dụng (độ nhạy test 0.867). Đề xuất: giữ số TN1, cân nhắc ngưỡng thấp hơn cho demo.
+3. Chọn CT-FM hay VoxelFM. Đề xuất: CT-FM (lưới mịn hơn, hợp phân đoạn).
+4. Tự kiểm 30 đáp án RAG; chọn ngưỡng "không tìm thấy".
+5. Làm tròn mm theo Lung-RADS trong Writer/Critic (đụng dung sai ±0.1).
+6. Ánh xạ texture LIDC → `nodule_type`; MedSAM2 có huấn luyện trên LIDC không (hỏi tác giả).
+7. Có gửi đoạn trích hướng dẫn (có bản quyền) cho Gemini không (`send_guideline_text`, đang tắt).
+
+**Đề xuất tiếp:** gán nhãn TN3 (10 ca train rồi 10 ca test) vì không ai làm thay được; duyệt TN1/TN2 rồi tick W2-1,
+W2-2; chuẩn bị `eval/e2e_cases.jsonl` cho TN5.
