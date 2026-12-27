@@ -1,0 +1,4 @@
+method,dice_mean,dice_sd,err_mm_mean,err_mm_sd,n_matched,n_cases,seed,detector,segmenter
+box,0.4357,0.1058,1.4663,1.1502,111,63,0,retinanet3d 0.6.11+sha256:b5e79231466a,medsam2 332f30d4+MedSAM2_latest.pt+sha256-c92743b99f00
+hu,0.7502,0.1290,1.6986,1.4976,111,63,0,retinanet3d 0.6.11+sha256:b5e79231466a,medsam2 332f30d4+MedSAM2_latest.pt+sha256-c92743b99f00
+medsam2,0.7928,0.1210,1.0680,1.3634,111,63,0,retinanet3d 0.6.11+sha256:b5e79231466a,medsam2 332f30d4+MedSAM2_latest.pt+sha256-c92743b99f00

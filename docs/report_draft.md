@@ -1,0 +1,107 @@
+# Bản nháp: Phương pháp và Kết quả
+
+> Bản nháp do AI soạn, sinh viên cần đọc, kiểm và viết lại bằng lời của mình. Số **kết quả** chỉ lấy từ
+> `eval/results/`; chỗ chưa có ghi **[chờ kết quả]**. Tham số phương pháp lấy từ `configs/` và mã nguồn.
+
+## 1. Phương pháp
+
+### 1.1. Kiến trúc
+
+Hệ gồm các tác tử điều phối bằng LangGraph: giám sát → điều phối ảnh → kiểm chứng (Verifier) → tra cứu hướng dẫn →
+viết báo cáo ↔ phản biện (Critic) → bác sĩ duyệt. Mô hình ảnh được gọi như công cụ qua MCP. LLM không nhận ảnh,
+không nhận đường dẫn file và không tự đặt hộp prompt.
+
+Ba biện pháp chống bịa số liệu: Writer chỉ viết placeholder; code điền giá trị từ kết quả công cụ; Critic kiểm số,
+đơn vị, vị trí theo nốt, mục bắt buộc, cờ, trích dẫn và câu khẳng định chẩn đoán. Công cụ thiếu trọng số trả
+`model_unavailable` với danh sách rỗng.
+
+### 1.2. Tiền xử lý
+
+Ảnh giữ spacing gốc, hướng LPS, đơn vị HU; giá trị dưới -1024 HU được kẹp về -1024. Phổi và thùy lấy từ lungmask.
+Ca nghi sai thang HU (`hu_suspect`) bị loại khỏi mọi thí nghiệm. DICOM được ẩn danh khi nhận.
+
+### 1.3. Phát hiện và phân đoạn nốt (TN1)
+
+RetinaNet 3D (bundle MONAI) đề xuất hộp; MedSAM2 phân đoạn theo hộp. So với hai cách đơn giản: lấy chính hộp làm
+mask, và ngưỡng HU trong hộp. Nhãn chuẩn là LIDC-IDRI ngoài LUNA16, nốt được ít nhất 3 bác sĩ khoanh. Ngưỡng điểm
+bộ phát hiện (theo F1), ngưỡng HU và ngưỡng Verifier chỉ chọn trên tập validation; tập test chạy một lần.
+
+### 1.4. Sàng lọc zero-shot (TN2)
+
+CT-CLIP chấm cặp câu có/không cho từng bất thường trên CT-RATE validation. Chia đôi theo bệnh nhân: một nửa chọn
+ngưỡng (Youden), nửa kia tính AUC, độ nhạy, độ đặc hiệu.
+
+### 1.5. Xơ phổi với ít nhãn (TN3)
+
+20 ca OSIC chia 10 huấn luyện / 10 test theo bệnh nhân trước khi gán nhãn. Ba cách: MedSAM2 với hộp sinh từ luật
+HU (zero-shot); bộ trích đặc trưng 3D đóng băng (CT-FM hoặc VoxelFM) cộng đầu dò nhỏ (k = 5, 10); nnU-Net
+(k = 10). Chỉ số tính trên các lát đã gán tay.
+
+### 1.6. Tra cứu hướng dẫn (RAG)
+
+Lung-RADS v2026, Fleischner 2017 và hướng dẫn IPF 2022; chia đoạn 300–600 token, chồng lấp 12%; BM25 và vector
+(bge-m3), gộp bằng RRF (k = 60), xếp lại bằng bge-reranker-v2-m3. Trích dẫn gồm tài liệu, mục, trang.
+
+### 1.7. Đánh giá kiến trúc tác tử (TN5)
+
+Code cấy lỗi có seed vào bản nháp đầu (số sai, tráo số giữa hai nốt, sai đơn vị, xóa mục) và giữa hai bước công cụ
+(bỏ một nốt đã phát hiện). So bốn cấu hình: một tác tử (A1), đa tác tử (AM), bỏ Verifier (AM−V), bỏ Critic (AM−C).
+Lỗi được tính là bắt được khi có lỗi Critic hoặc cờ chỉ đúng lỗi, hoặc bản nháp cuối không còn lỗi.
+
+## 2. Kết quả
+
+### 2.1. Kiểm tra pipeline phát hiện nốt (không phải đánh giá)
+
+Trên 89 ca LUNA16 subset0 (112 nốt), CPM = 0.913. Bộ trọng số được huấn luyện trên LUNA16 nên con số này **chỉ cho
+thấy pipeline chạy đúng**, không phản ánh khả năng phát hiện trên dữ liệu mới.
+
+### 2.2. TN1 – phân đoạn và đo nốt
+
+Chọn trên validation (29 ca, 63 nốt chuẩn): ngưỡng điểm 0.95, ngưỡng HU -500; ngưỡng Verifier giữ mặc định.
+
+**Tập test** (chạy một lần; 63 ca, 2 ca bị tiền xử lý từ chối vì trùng lát; 128 nốt chuẩn, ghép được 111 với hộp;
+**số chờ sinh viên duyệt**):
+
+| Phương pháp | Dice (TB ± ĐLC) [95% CI] | Sai số đường kính TB, mm [95% CI] |
+|---|---|---|
+| Hộp RetinaNet | 0.436 ± 0.106 [0.414, 0.458] | 1.47 ± 1.15 [1.24, 1.68] |
+| Ngưỡng -500 HU | 0.750 ± 0.129 [0.725, 0.774] | 1.70 ± 1.50 [1.43, 1.96] |
+| MedSAM2 | 0.793 ± 0.121 [0.769, 0.817] | 1.07 ± 1.36 [0.85, 1.38] |
+| Đồng thuận giữa bác sĩ | 0.788 | 1.24 |
+
+Dice và sai số chỉ tính trên nốt bộ phát hiện tìm được (111/128). Precision theo mức tin cậy: trung bình 0.69
+(93/135), thấp 0.50 (1/2); không có mức cao vì chưa đối chiếu với CT-CLIP.
+
+### 2.3. TN2 – CT-CLIP
+
+[chờ kết quả]
+
+### 2.4. TN3 – xơ phổi
+
+[chờ kết quả] (cần nhãn gán tay).
+
+### 2.5. Tra cứu hướng dẫn
+
+30 câu có đáp án (đáp án do AI soạn và một lượt AI khác đối chiếu; **sinh viên chưa tự kiểm tra**).
+
+| Cấu hình | Top-1 đúng | Top-3 đúng | Recall@3 (tài liệu+trang) | MRR |
+|---|---|---|---|---|
+| vector | 0.43 | 0.53 | 0.90 | 0.492 |
+| bm25 | 0.33 | 0.50 | 0.63 | 0.417 |
+| rrf | 0.47 | 0.57 | 0.80 | 0.514 |
+| rrf_rerank | 0.50 | 0.67 | 0.93 | 0.584 |
+
+Cấu hình có xếp lại cao nhất ở cả bốn chỉ số. Khoảng tin cậy 95% của các cấu hình chồng nhau (n = 30), nên chưa kết
+luận được cấu hình nào hơn hẳn.
+
+### 2.6. TN5 – kiến trúc tác tử
+
+[chờ kết quả] (mới chạy thử với LLM giả; tỉ lệ ở lần thử suy ra từ code nên không đưa vào báo cáo).
+
+## 3. Hạn chế
+
+- Chưa loại trừ việc MedSAM2 đã được huấn luyện trên LIDC-IDRI.
+- Dice và sai số đường kính ở TN1 chỉ tính trên nốt bộ phát hiện tìm được.
+- Nhãn CT-RATE do bộ phân loại đọc báo cáo sinh ra.
+- Nhãn xơ phổi do sinh viên gán, không phải bác sĩ.
+- Công cụ nghiên cứu, không dùng để chẩn đoán.
