@@ -185,7 +185,6 @@ def screen_ct_clip(inp: ToolInput) -> schemas.CtClipZeroShotResult:
         abnormalities=abnormalities,
         peak_vram_mb=found.peak_vram_mb,
         warnings=[
-            "Voxel orientation not yet checked against the CT-RATE training data.",
             "Screening thresholds (clip_low, clip_high) are not calibrated for this model.",
         ],
     )

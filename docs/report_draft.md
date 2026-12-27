@@ -93,8 +93,13 @@ tính là sai. Mức thấp chỉ có 2 nốt, nên **chưa trả lời được
 | Nốt phổi | 100 (50) | 0.446 (0.336–0.559) | 0.420 | 0.500 |
 | Xơ phổi | 100 (50) | 0.638 (0.534–0.752) | 0.560 | 0.640 |
 
-Với nốt phổi, CT-CLIP **không hơn đoán ngẫu nhiên**; với xơ phổi chỉ ở mức yếu. Đối chứng dương (tràn dịch màng phổi,
-20 ca nửa hiệu chỉnh) đạt AUC 0.930, nên không phải do đọc ảnh sai. Nhãn sinh từ báo cáo bằng bộ phân loại, có nhiễu.
+Trên 100 ca test, CT-CLIP zero-shot **không hơn ngẫu nhiên** với nốt phổi. Với xơ, AUC test là 0.638 nhưng **không lặp
+lại ở nửa hiệu chỉnh** (0.484; cả 200 ca 0.562), nên chưa kết luận được là có tín hiệu. Điểm số cũng không đặc hiệu: điểm
+"nốt" phân biệt nhãn xơ tốt hơn chính điểm "xơ" (`eval/results/tn2_extra.md`, phân tích bổ sung).
+
+Đối chứng dương (tràn dịch màng phổi, 20 ca, AUC 0.930) gợi ý pipeline không hỏng toàn bộ, nhưng chưa tách được ảnh hưởng
+của prompt, nhãn (sinh bởi bộ phân loại đọc báo cáo) và giới hạn của mô hình. Tập 200 ca được cân bằng 50/50 nên không
+phản ánh tỉ lệ thật; ngưỡng Youden ở đây không dùng làm ngưỡng vận hành.
 
 ### 2.4. TN3 – xơ phổi
 

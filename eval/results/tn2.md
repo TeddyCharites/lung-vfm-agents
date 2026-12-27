@@ -11,12 +11,3 @@
 |---|---|---|---|---|---|
 | lung_nodule | 100 (50) | 0.446 (0.336-0.559) | 0.481 | 0.420 | 0.500 |
 | pulmonary_fibrosis | 100 (50) | 0.638 (0.534-0.752) | 0.379 | 0.560 | 0.640 |
-
-## Kiểm tra pipeline (thêm sau khi có bảng trên, không đổi số nào)
-
-- Đối chứng dương: tràn dịch màng phổi, 20 ca thuộc nửa hiệu chỉnh (10 dương, 10 âm, seed 0), một cặp câu mẫu của tác giả:
-  **AUC 0.930**. Không thuộc TN2, chỉ để xác nhận ảnh được đọc đúng.
-- Mảng voxel của `valid` gốc (sau slope/intercept theo metadata) và `valid_fixed` giống hệt nhau (2 ca); tiền xử lý
-  và cách tính tương đồng khớp code tác giả tại commit đã ghim.
-- AUC nốt không hơn ngẫu nhiên (KTC chứa 0.5): với bộ prompt và nhãn này, xác suất nốt của CT-CLIP không dùng được
-  để đối chiếu với bộ phát hiện.

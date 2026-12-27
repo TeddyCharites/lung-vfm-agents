@@ -175,7 +175,7 @@ uv run uvicorn lungvfm.api.main:app --reload
 
 - 2026-12-27 (TN1 test, chạy một lần ở acd9142; W2-1 **chờ duyệt**): MedSAM2 Dice 0.793, sai số 1.07 mm; ngưỡng HU 0.750 / 1.70; hộp 0.436 / 1.47; 111/128 nốt ghép được. eval-auditor: số tính lại khớp, không rò rỉ LUNA16/bệnh nhân; không được viết "MedSAM2 đạt/vượt bác sĩ" (dòng bác sĩ là từng cặp, không phải trần), không được viết precision giảm theo mức tin cậy (mức thấp chỉ 2 nốt). Chưa loại trừ MedSAM2 học trên LIDC.
 
-- 2026-12-27 (TN2, W2-2 **chờ duyệt**): 200/200 ca, nửa test 100 ca: AUC nốt **0.446** (0.336-0.559), xơ 0.638 (0.534-0.752); VRAM 3302 MB, ~2 s/ca. Đã kiểm: đối chứng dương tràn dịch AUC 0.930 (nửa hiệu chỉnh), voxel `valid` gốc = `valid_fixed`, code khớp tác giả. Không chỉnh prompt theo kết quả test. **Cần sinh viên quyết:** Verifier còn dùng xác suất nốt CT-CLIP không (đề xuất: bỏ đối chiếu nốt, giữ CT-CLIP để báo cáo TN2); hiện chưa đổi.
+- 2026-12-27 (TN2, W2-2 **chờ duyệt**): 200/200 ca, nửa test 100 ca: AUC nốt **0.446** (0.336-0.559), xơ 0.638 (0.534-0.752, nhưng nửa hiệu chỉnh 0.484, cả 200 ca 0.562: chưa kết luận được có tín hiệu); VRAM 3302 MB, ~3 s/ca. eval-auditor: số tính lại khớp, không rò rỉ. Đã kiểm: đối chứng dương tràn dịch AUC 0.930 (nửa hiệu chỉnh), voxel `valid` gốc = `valid_fixed`, code khớp tác giả. Không chỉnh prompt theo kết quả test. **Cần sinh viên quyết:** Verifier còn dùng xác suất nốt CT-CLIP không (đề xuất: bỏ đối chiếu nốt, giữ CT-CLIP để báo cáo TN2); hiện chưa đổi.
 
 ## Ghi chú 27/12 (người dùng vắng 3–4 ngày; làm theo thứ tự, gặp quyết định thì ghi vào đây và làm việc khác)
 

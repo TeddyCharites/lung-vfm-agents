@@ -41,7 +41,9 @@ def remote_path(volume: str) -> str:
 
 def build_list(n: int, seed: int) -> dict:
     api = HfApi()
-    fetch = lambda f: hf_hub_download(REPO, f, repo_type="dataset")  # noqa: E731
+    fetch = lambda f: hf_hub_download(  # noqa: E731
+        REPO, f, repo_type="dataset", revision=ct_clip.HF_REVISION
+    )
     labels = pd.read_csv(fetch(LABELS))
     no_chest = {Path(line.strip()).name for line in open(fetch(NO_CHEST)) if line.strip()}
     paths = {remote_path(v): v for v in labels["VolumeName"]}

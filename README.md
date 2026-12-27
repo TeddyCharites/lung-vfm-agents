@@ -25,7 +25,7 @@ còn lại trả `model_unavailable`. Ca tổng hợp được nhận biết b�
 |---|---|
 | RetinaNet (phát hiện nốt) | Thật trên ảnh không có cờ tổng hợp; ngưỡng điểm 0.5 chưa tinh chỉnh |
 | MedSAM2 (phân đoạn nốt) | Đã viết và nối công cụ; **chưa chạy với trọng số thật**. Ca tổng hợp vẫn dùng stub |
-| CT-CLIP (sàng lọc) | Đã viết và nối công cụ; **chưa chạy với trọng số thật**. Ca tổng hợp vẫn dùng stub |
+| CT-CLIP (sàng lọc) | Đã chạy trọng số thật trên 200 ca CT-RATE (`eval/results/tn2.md`, chờ duyệt): AUC nốt không hơn ngẫu nhiên. Ca tổng hợp vẫn dùng stub |
 | Tách thùy, xơ phổi | **Stub**: đọc đáp án của ca tổng hợp; không có điểm tin cậy hay xác suất |
 | Đo đường kính, thể tích, HU, IoU từ mask | Thật (code), đầu vào đang là mask giả lập |
 | Verifier (quy tắc nốt, thùy, sàng lọc) | Thật; ngưỡng chưa chọn trên validation |
