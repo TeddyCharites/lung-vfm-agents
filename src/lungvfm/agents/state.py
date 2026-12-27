@@ -15,7 +15,10 @@ class CaseState(TypedDict, total=False):
     guideline_hits: list[dict]
     draft_report: dict | None
     critic_issues: list[str]
+    draft_warnings: list[str]  # code checks of a run without Critic; shown, not a detection
     verifier_warnings: list[str]
     revision_count: int
     review: dict | None
+    question: str | None  # qa only
+    answer: str | None  # qa only
     status: Literal["processing", "awaiting_review", "approved", "failed"]

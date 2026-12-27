@@ -20,6 +20,7 @@ CASE_FLAG_MESSAGES = {
         "Có hộp phát hiện không có mask phân đoạn: báo cáo có thể thiếu nốt, cần xem lại ảnh."
     ),
     "screening_unavailable": "Không có xác suất sàng lọc để đối chiếu với bộ phát hiện.",
+    "branch_skipped": "Một nhánh phân tích không được chạy trong lần này.",
     "screening_conflict": (
         "Sàng lọc gợi ý có nốt nhưng bộ phát hiện không thấy nốt đạt kích thước đối chiếu."
     ),

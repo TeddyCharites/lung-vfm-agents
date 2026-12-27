@@ -82,6 +82,8 @@ def check_numbers(template: str, context: dict) -> list[str]:
         issues.append(f"Số viết tay, phải dùng placeholder: {number:g}")
     issues += [thousands_warning(t) for t in thousands_separated(template)]
     rendered = render(template, context)
+    if PLACEHOLDER.search(rendered) is None and re.search(r"[{}]", rendered):
+        issues.append("Placeholder viết sai cú pháp: còn dấu ngoặc nhọn trong báo cáo")
     for text in citations_in(context):  # page numbers of real citations are not measurements
         rendered = rendered.replace(text, " ")
     for number in unsupported_numbers(rendered, context):
@@ -216,6 +218,30 @@ def check_placement(template: str) -> list[str]:
         elif nodules and not re.search(rf"Nốt[\s*]*\{{{nodules[0]}\.id\}}", line):
             issues.append(f"Dòng có số của {nodules[0]} phải ghi nhãn Nốt {{{nodules[0]}.id}}")
     return issues
+
+
+MISSING_VALUE = "[thiếu dữ liệu]"
+
+
+def unsafe_lines(template: str, text: str, context: dict, citations: list[str]) -> list[str]:
+    """Rendered lines the AI may not have signed off as they are: a hand-typed number, a value on
+    the wrong line or with the wrong unit, a missing value or an unknown citation."""
+    bad = []
+    # Placeholder values never contain line breaks, so template and text lines correspond
+    for source, line in zip(template.splitlines(), text.splitlines(), strict=False):
+        typed = PLACEHOLDER.sub(" ", source)
+        for citation in citations_in(context):
+            typed = typed.replace(citation, " ")
+        if (
+            _numbers(typed)
+            or thousands_separated(typed)
+            or re.search(r"[{}]", typed)
+            or check_placement(source)
+            or MISSING_VALUE in line
+            or unknown_citations(line, citations)
+        ):
+            bad.append(line.strip())
+    return bad
 
 
 def check_required(text: str, flags: list[dict], simulated: bool) -> list[str]:

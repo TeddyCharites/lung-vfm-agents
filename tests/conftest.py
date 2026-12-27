@@ -18,3 +18,14 @@ def settings(tmp_path):
 @pytest.fixture
 def synthetic_ct(settings):
     return make_synthetic_ct(settings.storage_dir / "demo", seed=0)
+
+
+@pytest.fixture(autouse=True)
+def _no_real_lungmask(monkeypatch):
+    """Tests never load lungmask: non-synthetic test images would otherwise run it."""
+    from lungvfm import tools
+    from lungvfm.preprocess.lungs import LungOutput
+
+    monkeypatch.setattr(
+        tools, "segment_lungs", lambda *a, **k: LungOutput(status="model_unavailable")
+    )

@@ -265,7 +265,7 @@ flowchart LR
 | screen_ct_clip          | CT-CLIP                   | Ảnh + bộ câu prompt                | Xác suất từng bất thường | Kiểm tra khi cài     |
 | detect_nodules          | RetinaNet 3D (MONAI)      | Ảnh                                | Hộp + điểm tin cậy       | Theo config bundle   |
 | segment_nodule_medsam2  | MedSAM2                   | Ảnh + hộp 2D lát giữa              | Mask 3D nốt              | Nhẹ                  |
-| segment_lobes_vfm       | lungmask (VISTA3D: hướng phát triển) | Ảnh             | Mask 5 thùy              | Nhẹ                  |
+| segment_lobes       | lungmask (VISTA3D: hướng phát triển) | Ảnh             | Mask 5 thùy              | Nhẹ                  |
 | segment_fibrosis_vfm    | MedSAM2 / đầu dò few-shot | Ảnh + vùng nghi ngờ hoặc đặc trưng | Mask xơ, % xơ            | Tùy phương án        |
 | segment_fibrosis_nnunet | nnU-Net                   | Ảnh                                | Mask xơ, % xơ            | Huấn luyện qua đêm   |
 | compare_findings        | Code                      | Đầu ra nhiều mô hình               | Đồng thuận, cờ           | CPU                  |

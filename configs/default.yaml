@@ -18,6 +18,14 @@ verifier:
 detector:
   score_threshold: 0.5
 
+# Gemini (only with LLM_MODE=gemini)
+llm:
+  model: gemini-3.5-flash
+  timeout_s: 60
+  max_retries: 3
+  min_interval_s: 6.0
+  send_guideline_text: false
+
 # Guideline retrieval: passages kept, reranker on/off, candidates handed to the reranker
 rag:
   top_k: 4

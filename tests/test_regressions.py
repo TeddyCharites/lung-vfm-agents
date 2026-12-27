@@ -9,7 +9,7 @@ import SimpleITK as sitk
 
 from lungvfm.agents import report
 from lungvfm.agents.graph import ApprovalRejected, CaseRunner
-from lungvfm.agents.llm import FakeLLM, parse_json_list
+from lungvfm.agents.llm import FakeLLM, LLMOutputError, parse_json_list
 from lungvfm.models import measure, stubs
 from lungvfm.tool_io import NoduleSegmentInput, ToolInput
 from lungvfm.tools import TOOL_REGISTRY
@@ -23,6 +23,7 @@ class ScriptedLLM(FakeLLM):
     """FakeLLM with the writer draft rewritten and the critic answer fixed."""
 
     def __init__(self, rewrite=lambda text: text, critic="[]"):
+        super().__init__()
         self.rewrite = rewrite
         self.critic = critic
 
@@ -87,12 +88,14 @@ def test_fenced_json_answer_is_read(settings, synthetic_ct):
 def test_unreadable_llm_answer_is_not_reported_as_bad_image(settings, synthetic_ct, monkeypatch):
     warnings = []
     monkeypatch.setattr("gradio.Warning", warnings.append)
+
+    def no_text(self, name, variables):
+        if name == "writer":
+            raise LLMOutputError("The LLM returned no text.")
+        return original(self, name, variables)
+
     original = FakeLLM.generate
-    monkeypatch.setattr(
-        FakeLLM,
-        "generate",
-        lambda self, name, v: "not json" if name == "critic" else original(self, name, v),
-    )
+    monkeypatch.setattr(FakeLLM, "generate", no_text)
     handlers = {fn.name: fn.fn for fn in build_app(settings).fns.values()}
     handlers["analyse"](str(synthetic_ct))
 
@@ -257,3 +260,40 @@ def test_ai_claim_case_can_still_be_rejected(settings, synthetic_ct):
     runner, state = ai_claim_case(settings, synthetic_ct)
     state = runner.review(state["study_id"], APPROVE | {"approved": False})
     assert state["status"] == "failed"
+
+
+@pytest.mark.parametrize("agents", ["single", "multi_no_critic", "multi"])
+def test_a_typed_number_left_in_the_draft_blocks_approval(settings, synthetic_ct, agents):
+    """Without a Critic (or after it gave up) the AI's hand-typed number reached approval."""
+
+    class TypedNumber(FakeLLM):
+        def generate(self, name, variables):
+            text = super().generate(name, variables)
+            wrote = name == "writer" or (name == "single_agent" and variables["step"] == "write")
+            return (
+                text.replace("## Nhận định\n", "## Nhận định\nNốt dài 77 mm.\n") if wrote else text
+            )
+
+    runner = CaseRunner(settings, TypedNumber())
+    state = runner.start(synthetic_ct, {"agents": agents})
+    warned = state["critic_issues"] + state.get("draft_warnings", [])
+    assert any("77" in issue for issue in warned)
+    approve = {"approved": True, "reviewer": "bs"}
+    with pytest.raises(ApprovalRejected, match="77"):
+        runner.review(state["study_id"], approve)
+    edited = state["draft_report"]["text"].replace("Nốt dài 77 mm.\n", "")
+    assert (
+        runner.review(state["study_id"], approve | {"edited_text": edited})["status"] == "approved"
+    )
+
+
+def test_an_unreadable_critic_answer_still_reaches_review_and_says_so(settings, synthetic_ct):
+    state = CaseRunner(settings, ScriptedLLM(critic='{"issues": []}')).start(synthetic_ct)
+    assert state["status"] == "awaiting_review"
+    assert any("sai định dạng" in issue for issue in state["critic_issues"])
+
+
+def test_unrendered_placeholder_syntax_is_reported(settings, synthetic_ct):
+    llm = ScriptedLLM(lambda t: t.replace("## Kỹ thuật\n", "## Kỹ thuật\n{ nodule_1.id }\n"))
+    state = CaseRunner(settings, llm).start(synthetic_ct)
+    assert any("ngoặc nhọn" in issue for issue in state["critic_issues"])

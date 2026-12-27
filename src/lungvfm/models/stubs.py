@@ -82,16 +82,16 @@ def detect_nodules(inp: ToolInput) -> NoduleDetectResult:
     return NoduleDetectResult(**_common(inp, "retinanet3d", "stub"), boxes=boxes)
 
 
-def segment_lobes_vfm(inp: ToolInput) -> LobeSegmentResult:
+def segment_lobes(inp: ToolInput) -> LobeSegmentResult:
     truth_dir = _truth_dir(inp)
     if truth_dir is None:
-        return LobeSegmentResult(**_common(inp, "vista3d", "model_unavailable"))
+        return LobeSegmentResult(**_common(inp, "lungmask", "model_unavailable"))
     image = read_image(truth_dir / "lobes.nii.gz")
     labels = sitk.GetArrayFromImage(image)
-    path = inp.output_dir / "lobes_mask.nii.gz"
+    path = inp.output_dir / "lobe_mask.nii.gz"
     write_image(image, path)
     return LobeSegmentResult(
-        **_common(inp, "vista3d", "stub"),
+        **_common(inp, "lungmask", "stub"),
         lobes=[name for label, name in LOBE_NAMES.items() if (labels == label).any()],
         mask_path=str(path),
     )

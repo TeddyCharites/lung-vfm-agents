@@ -1,18 +1,22 @@
 """Gradio demo: load a case, view slices, read the draft and approve it."""
 
 import logging
+import os
+from pathlib import Path
 
 import gradio as gr
 import pandas as pd
 
-from lungvfm.agents.graph import ApprovalRejected, CaseRunner, ImageReadError
-from lungvfm.agents.llm import LLMOutputError
+from lungvfm.agents.graph import ApprovalRejected, ImageReadError, ReviewStateError
+from lungvfm.agents.llm import LLMOutputError, LLMQuotaError
 from lungvfm.agents.report import SIMULATED_LABEL, thousands_warning
-from lungvfm.config import Settings, load_settings
+from lungvfm.config import REPO_ROOT, Settings, load_settings
+from lungvfm.service import persistent_runner
 from lungvfm.synthetic import make_synthetic_ct
 from lungvfm.ui.render import render_slice, slice_count
 
 logger = logging.getLogger(__name__)
+DEMO_DIR = REPO_ROOT / "demo_cases"  # filled by scripts/export_demo.py, never committed
 HEADERS = [
     "Phát hiện",
     "Lát",
@@ -63,6 +67,9 @@ def status_text(state: dict) -> str:
     if state["critic_issues"]:
         lines += ["", "**Critic còn lỗi chưa sửa được:**"]
         lines += [f"- {issue}" for issue in state["critic_issues"]]
+    if state.get("draft_warnings"):
+        lines += ["", "**Kiểm tra bằng code (cấu hình không có Critic):**"]
+        lines += [f"- {issue}" for issue in state["draft_warnings"]]
     if state["verifier_warnings"]:
         lines += ["", "**Cảnh báo của Verifier:**"]
         lines += [f"- {warning}" for warning in state["verifier_warnings"]]
@@ -91,9 +98,15 @@ def warn(message: str, outputs: int):
 CACHE_SECONDS = 600
 
 
-def build_app(settings: Settings | None = None) -> gr.Blocks:
+def demo_cases(folder: Path) -> list[str]:
+    if not folder.is_dir():
+        return []
+    return sorted(p.name for p in folder.iterdir() if (p / "precomputed.json").is_file())
+
+
+def build_app(settings: Settings | None = None, demo_dir: Path = DEMO_DIR) -> gr.Blocks:
     settings = settings or load_settings()
-    runner = CaseRunner(settings)
+    runner = persistent_runner(settings)
 
     def create_synthetic():
         return str(make_synthetic_ct(settings.storage_dir / "demo", settings.synthetic_seed))
@@ -112,16 +125,24 @@ def build_app(settings: Settings | None = None) -> gr.Blocks:
             gr.update(interactive=False),
         )
 
-    def analyse(path):
+    def analyse(path, models="vfm", agents="multi"):
         if not path:
-            return warn("Hãy tải ảnh .nii.gz hoặc tạo ca tổng hợp trước.", 8)
+            return warn("Hãy chọn ca demo, tải ảnh .nii.gz hoặc tạo ca tổng hợp trước.", 8)
+        config = {"models": models, "agents": agents}
         try:
-            state = runner.start(path)
+            if settings.demo_mode:
+                if path not in demo_cases(demo_dir):  # a name from the list, not a path
+                    return cleared("Không có ca demo này.")
+                state = runner.start_demo(demo_dir / path, config)
+            else:
+                state = runner.start(path, config)
         except Exception as error:
             # Only the type: the message may contain the uploaded file name
             logger.warning("Analysis failed: %s", type(error).__name__)
             if isinstance(error, ImageReadError):
                 return cleared("Không phân tích được ảnh. Cần tệp NIfTI hợp lệ.")
+            if isinstance(error, LLMQuotaError):
+                return cleared("Đã hết hạn mức gọi LLM, thử lại sau.")
             if isinstance(error, LLMOutputError):
                 return cleared("Không soạn được báo cáo: LLM trả kết quả sai định dạng.")
             return cleared(f"Lỗi khi phân tích ({type(error).__name__}).")
@@ -177,6 +198,17 @@ def build_app(settings: Settings | None = None) -> gr.Blocks:
             return warn(str(rejection), 2)
         return status_text(state), gr.update(interactive=False)
 
+    def ask(study_id, question):
+        if not study_id:
+            return warn("Chưa có ca nào được phân tích.", 1)
+        if not question.strip():
+            return warn("Nhập câu hỏi.", 1)
+        try:
+            return runner.ask(study_id, question.strip())
+        except (ReviewStateError, LLMQuotaError, LLMOutputError) as error:
+            logger.warning("Question failed: %s", type(error).__name__)
+            return warn("Không trả lời được câu hỏi này.", 1)
+
     with gr.Blocks(
         title="lung-vfm-agents (demo)",
         analytics_enabled=False,
@@ -190,9 +222,21 @@ def build_app(settings: Settings | None = None) -> gr.Blocks:
         banner = gr.HTML()
         study = gr.State("")
         with gr.Row():
-            upload = gr.File(label="Ảnh CT (.nii.gz)", file_types=[".nii", ".gz"], type="filepath")
+            if settings.demo_mode:
+                gr.Markdown("**Chế độ demo:** kết quả mô hình ảnh được tính sẵn.")
+                upload = gr.Dropdown(demo_cases(demo_dir), label="Ca demo", value=None)
+            else:
+                upload = gr.File(
+                    label="Ảnh CT (.nii.gz)", file_types=[".nii", ".gz"], type="filepath"
+                )
             with gr.Column():
-                synth = gr.Button("Tạo ca tổng hợp")
+                models = gr.Dropdown(["vfm", "baseline", "both"], value="vfm", label="Mô hình")
+                agents = gr.Dropdown(
+                    ["multi", "single", "multi_no_verifier", "multi_no_critic"],
+                    value="multi",
+                    label="Tác tử",
+                )
+                synth = gr.Button("Tạo ca tổng hợp", visible=not settings.demo_mode)
                 run = gr.Button("Phân tích", variant="primary")
         with gr.Row():
             with gr.Column():
@@ -211,10 +255,16 @@ def build_app(settings: Settings | None = None) -> gr.Blocks:
             reviewer = gr.Textbox(label="Người duyệt")
             approve_button = gr.Button("Bác sĩ duyệt", variant="primary", interactive=False)
 
+        with gr.Row():
+            question = gr.Textbox(label="Hỏi về ca này (không nhập tên hay mã bệnh nhân)")
+            answer = gr.Textbox(label="Trả lời", interactive=False)
+        ask_button = gr.Button("Hỏi")
+
         synth.click(create_synthetic, outputs=upload)
+        ask_button.click(ask, inputs=[study, question], outputs=answer)
         run.click(
             analyse,
-            inputs=upload,
+            inputs=[upload, models, agents],
             outputs=[study, banner, slider, image, table, report, status, approve_button],
         )
         # Changing the slider redraws the image
@@ -233,6 +283,9 @@ def launch_app(settings: Settings, **launch_kwargs) -> gr.Blocks:
         raise ValueError("Set both GRADIO_USER and GRADIO_PASSWORD, or neither.")
     if settings.gradio_user:
         auth = (settings.gradio_user, settings.gradio_password.get_secret_value())
+    server = launch_kwargs.get("server_name") or os.environ.get("GRADIO_SERVER_NAME", "")
+    if server == "0.0.0.0" and not auth:
+        raise ValueError("Set GRADIO_USER and GRADIO_PASSWORD before listening on 0.0.0.0.")
     app = build_app(settings)
     # Gradio only serves files from cwd and the temp directory unless listed here
     app.queue().launch(auth=auth, allowed_paths=[str(settings.storage_dir)], **launch_kwargs)

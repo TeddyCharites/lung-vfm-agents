@@ -63,7 +63,7 @@ def render_slice(image_path: str, model_outputs: dict, index: int, scale: int = 
     gray = np.clip((ct - low) / (high - low), 0, 1) * 255
     rgb = np.repeat(gray[..., None], 3, axis=2)
 
-    lobe_path = model_outputs.get("segment_lobes_vfm", {}).get("mask_path")
+    lobe_path = model_outputs.get("segment_lobes", {}).get("mask_path")
     if lobe_path:
         _blend(rgb, _edges(_load(lobe_path)[index]), LOBE_COLOR, 0.6)
     for tool, color in (

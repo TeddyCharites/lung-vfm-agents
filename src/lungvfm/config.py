@@ -43,6 +43,18 @@ class RagSettings(BaseModel):
     device: str = "cpu"  # keep the GPU free for the 3D models
 
 
+class LlmSettings(BaseModel):
+    """Gemini call settings (LLM_MODE=gemini). Only JSON text is ever sent, never images."""
+
+    model: str = "gemini-3.5-flash"  # the version really used is recorded in every report
+    timeout_s: float = Field(default=60, gt=0)
+    max_retries: int = Field(default=3, ge=0)
+    min_interval_s: float = Field(default=6.0, ge=0)  # free-tier rate limit
+    # The guideline PDFs are copyrighted: their text is not sent to the API unless switched on.
+    # The Writer then only cites the passages found, without paraphrasing them.
+    send_guideline_text: bool = False
+
+
 class Settings(BaseModel):
     data_dir: Path
     storage_dir: Path
@@ -54,6 +66,7 @@ class Settings(BaseModel):
     verifier: VerifierThresholds = VerifierThresholds()
     detector: DetectorSettings = DetectorSettings()
     rag: RagSettings = RagSettings()
+    llm: LlmSettings = LlmSettings()
     # Regexes from configs/critic_rules.yaml; an empty list would switch the rule off
     forbidden_claims: list[str] = Field(min_length=1)
     claim_hedges: list[str]
@@ -104,6 +117,7 @@ def load_settings(
                 "verifier",
                 "detector",
                 "rag",
+                "llm",
                 "forbidden_claims",
                 "claim_hedges",
             ):  # YAML only

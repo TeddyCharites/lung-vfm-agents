@@ -16,6 +16,7 @@ class WrongNumberLLM(FakeLLM):
     """Writes a hand-typed number for the first `bad_drafts` drafts."""
 
     def __init__(self, bad_drafts):
+        super().__init__()
         self.bad_drafts = bad_drafts
 
     def generate(self, prompt_name, variables):

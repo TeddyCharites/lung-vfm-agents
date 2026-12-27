@@ -1,6 +1,7 @@
 """Tool registry. Step W4-1 exposes these functions through an MCP server."""
 
 import logging
+import time
 from collections.abc import Callable
 from typing import NamedTuple
 
@@ -12,12 +13,14 @@ from pydantic import BaseModel
 from lungvfm import schemas
 from lungvfm.io.nifti import array_to_image, read_image, write_image
 from lungvfm.models import ct_clip, measure, medsam2, retinanet, stubs
-from lungvfm.preprocess.lungs import LOBE_LABELS
+from lungvfm.preprocess.lungs import LOBE_LABELS, segment_lungs
 from lungvfm.rag.search import search_guidelines
 from lungvfm.tool_io import NoduleSegmentInput, ToolInput
 
 logger = logging.getLogger(__name__)
 RAG_MODEL = schemas.ModelInfo(name="hybrid-rag", version="unavailable")
+NNUNET_MODEL = schemas.ModelInfo(name="nnunet-v2", version="unavailable")
+LUNGMASK_MODEL = schemas.ModelInfo(name="lungmask", version="unavailable")
 
 
 def detect_nodules(inp: ToolInput) -> schemas.NoduleDetectResult:
@@ -111,6 +114,44 @@ def segment_nodule_medsam2(inp: NoduleSegmentInput) -> schemas.NoduleSegmentResu
     return result("ok", info, nodules=nodules, mask_path=str(path), peak_vram_mb=found.peak_vram_mb)
 
 
+def segment_lobes(inp: ToolInput) -> schemas.LobeSegmentResult:
+    """Five-lobe mask with lungmask (LTRCLobes cleaned with the R231 lung mask, as in
+    preprocessing). A failed lung mask or empty lobe gives no result, never a guess."""
+    found = segment_lungs(read_image(inp.image_path), inp.device)
+    model = found.model or LUNGMASK_MODEL
+    if found.status != "ok" or found.lobe_mask is None:
+        return schemas.LobeSegmentResult(
+            study_id=inp.study_id,
+            model=model,
+            status="error" if found.status == "error" else "model_unavailable",
+            warnings=[*found.warnings, "No usable lobe mask: nodule lobes are unknown."],
+        )
+    path = inp.output_dir / "lobe_mask.nii.gz"
+    write_image(found.lobe_mask, path)
+    warnings = list(found.warnings)
+    if found.lobe_lung_mismatch:
+        warnings.append("Lobe mask is suspect: many lobe voxels lie outside the lung mask.")
+    return schemas.LobeSegmentResult(
+        study_id=inp.study_id,
+        model=model,
+        status="ok",
+        lobes=list(found.lobe_volumes_ml),
+        mask_path=str(path),
+        peak_vram_mb=found.peak_vram_mb,
+        warnings=warnings,
+    )
+
+
+def segment_fibrosis_nnunet(inp: ToolInput) -> schemas.FibrosisSegmentResult:
+    """nnU-Net baseline for fibrosis. No model has been trained yet (step W3-2)."""
+    return schemas.FibrosisSegmentResult(
+        study_id=inp.study_id,
+        model=NNUNET_MODEL,
+        status="model_unavailable",
+        warnings=["nnU-Net has not been trained yet."],
+    )
+
+
 def screen_ct_clip(inp: ToolInput) -> schemas.CtClipZeroShotResult:
     """Whole-scan zero-shot probabilities. `present` stays None: no threshold has been chosen.
     Without code or weights: model_unavailable."""
@@ -180,9 +221,17 @@ TOOL_REGISTRY: dict[str, Tool] = {
         medsam2.model_info(),
         synthetic=_stub(stubs.segment_nodule_medsam2, schemas.NoduleSegmentResult, "medsam2"),
     ),
-    "segment_lobes_vfm": _stub(stubs.segment_lobes_vfm, schemas.LobeSegmentResult, "vista3d"),
+    "segment_lobes": Tool(
+        segment_lobes,
+        schemas.LobeSegmentResult,
+        LUNGMASK_MODEL,
+        synthetic=_stub(stubs.segment_lobes, schemas.LobeSegmentResult, "lungmask"),
+    ),
     "segment_fibrosis_vfm": _stub(
         stubs.segment_fibrosis_vfm, schemas.FibrosisSegmentResult, "fibrosis-vfm"
+    ),
+    "segment_fibrosis_nnunet": Tool(
+        segment_fibrosis_nnunet, schemas.FibrosisSegmentResult, NNUNET_MODEL
     ),
     "search_guidelines": Tool(search_guidelines, schemas.GuidelineResult, RAG_MODEL),
 }
@@ -193,6 +242,14 @@ def run_tool(name: str, inp: BaseModel) -> schemas.ToolResult:
     tool = TOOL_REGISTRY[name]
     if tool.synthetic and getattr(inp, "synthetic", False):
         tool = tool.synthetic
+    started = time.perf_counter()
+    result = _call(name, tool, inp)
+    if result.runtime_s is None:
+        result.runtime_s = round(time.perf_counter() - started, 3)
+    return result
+
+
+def _call(name: str, tool: Tool, inp: BaseModel) -> schemas.ToolResult:
     try:
         return tool.function(inp)
     except Exception as error:  # one failing model must not stop the case

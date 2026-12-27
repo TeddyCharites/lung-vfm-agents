@@ -26,6 +26,7 @@ class ToolResult(BaseModel):
     status: ToolStatus
     warnings: list[str] = Field(default_factory=list)
     peak_vram_mb: float | None = None
+    runtime_s: float | None = None  # wall time of the call, filled by run_tool if not set
 
     @model_validator(mode="after")
     def _no_results_without_model(self):
@@ -127,7 +128,6 @@ class NoduleDetectResult(ToolResult):
     result_fields = ("boxes",)
     boxes: list[NoduleBox] = Field(default_factory=list)
     patch_size: tuple[int, int, int] | None = None  # sliding window really used (model voxels)
-    runtime_s: float | None = None
 
 
 class Nodule(BaseModel):
@@ -203,11 +203,27 @@ class Finding(BaseModel):
     flags: list[str] = Field(default_factory=list)
 
 
+class CompareResult(ToolResult):
+    """compare_findings: rule code, not a model; `model` names the rule set."""
+
+    result_fields = ("findings", "uncertainty_flags")
+    findings: list[Finding] = Field(default_factory=list)
+    uncertainty_flags: list[UncertaintyFlag] = Field(default_factory=list)
+
+
 class DraftReport(BaseModel):
     template: str  # LLM output with {placeholders}
     text: str  # rendered by code from tool JSON
     llm: ModelInfo
     simulated: bool
+
+
+class RunConfig(BaseModel):
+    """What a run uses (design.md 5.4). models: "vfm" = foundation models, "baseline" =
+    specialist models only, "both". agents: "single" = one LLM agent with all tools."""
+
+    models: Literal["vfm", "baseline", "both"] = "vfm"
+    agents: Literal["single", "multi", "multi_no_verifier", "multi_no_critic"] = "multi"
 
 
 class ReviewDecision(BaseModel):

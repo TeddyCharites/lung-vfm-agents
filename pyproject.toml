@@ -21,12 +21,12 @@ dependencies = [
     "pyyaml",
     "python-dotenv",
     "langgraph",
-    "mcp",
+    "mcp>=2.3",
     "qdrant-client",
     "rank-bm25",
     "sentence-transformers",
     "pypdf",
-    "fastapi",
+    "fastapi>=0.115",
     "uvicorn",
     "gradio",
     "matplotlib",
@@ -36,6 +36,10 @@ dependencies = [
     "beartype>=0.23.1",
     "vector-quantize-pytorch==1.1.2",
     "scikit-learn>=1.9.1",
+    "google-genai>=3.12.0",
+    "sqlalchemy>=2.1.10",
+    "python-multipart>=0.0.34",
+    "langgraph-checkpoint-sqlite>=3.2.0",
 ]
 
 [project.optional-dependencies]

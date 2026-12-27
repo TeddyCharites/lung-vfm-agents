@@ -1,15 +1,38 @@
-"""LLM clients. FakeLLM is deterministic and needs no API key."""
+"""LLM clients. FakeLLM is deterministic and needs no API key; GeminiLLM sends JSON text only.
+
+Every call is recorded in `traces` (agent, tokens, seconds, error type); CaseRunner stores them in
+the agent_traces table. Nothing of the request or answer is logged.
+"""
 
 import json
+import logging
 import re
+import time
+from collections.abc import Callable
+from pathlib import Path
 from typing import Protocol
 
+import httpx
+
 from lungvfm.agents.report import DISCLAIMER, SIMULATED_LABEL
+from lungvfm.config import LlmSettings, Settings
 from lungvfm.schemas import ModelInfo
+
+logger = logging.getLogger(__name__)
+PROMPTS_DIR = Path(__file__).parent / "prompts"
+# Prompts whose answer must be a JSON list of strings
+JSON_PROMPTS = ("critic", "vision_orchestrator")
+RETRY_CODES = (429, 500, 502, 503, 504)
+# What google-genai raises on a timeout or a network failure (not subclasses of TimeoutError)
+NETWORK_ERRORS = (TimeoutError, httpx.TimeoutException, httpx.ConnectError)
 
 
 class LLMOutputError(ValueError):
     """The LLM answered in a form the code cannot read."""
+
+
+class LLMQuotaError(RuntimeError):
+    """The API keeps refusing for rate or quota, or the call budget is spent."""
 
 
 FENCE = re.compile(r"```[\w-]*\s*(.*?)\s*```", re.DOTALL)
@@ -28,8 +51,24 @@ def parse_json_list(answer: str) -> list[str]:
     return value
 
 
+def strip_fence(answer: str) -> str:
+    """A whole answer wrapped in a code fence, without the fence."""
+    text = answer.strip()
+    fenced = FENCE.fullmatch(text)
+    return fenced.group(1) if fenced else text
+
+
+def load_prompt(name: str, folder: Path = PROMPTS_DIR) -> tuple[str, str]:
+    """(instruction text, version) of agents/prompts/<name>.md."""
+    raw = (folder / f"{name}.md").read_text(encoding="utf-8")
+    _, header, body = raw.split("---", 2)
+    version = re.search(r"version:\s*([\w.]+)", header)
+    return body.strip(), version.group(1) if version else "unversioned"
+
+
 class LLMClient(Protocol):
     info: ModelInfo
+    traces: list[dict]
 
     def generate(self, prompt_name: str, variables: dict) -> str: ...
 
@@ -37,12 +76,33 @@ class LLMClient(Protocol):
 class FakeLLM:
     info = ModelInfo(name="fake-llm", version="0.1.0")
 
+    def __init__(self):
+        self.traces: list[dict] = []
+
     def generate(self, prompt_name: str, variables: dict) -> str:
+        self.traces.append({"agent": prompt_name, "tokens_in": 0, "tokens_out": 0,
+                            "seconds": 0.0, "error": None})  # fmt: skip
         if prompt_name == "writer":
             return self._write(variables)
         if prompt_name == "critic":
             return "[]"  # it has no judgement to add; the code checks live in the critic node
+        if prompt_name == "vision_orchestrator":
+            return json.dumps(variables["available_branches"])
+        if prompt_name == "qa":
+            return self._answer(variables)
+        if prompt_name == "single_agent":
+            if variables["step"] == "plan":
+                return json.dumps(list(variables["tools"]))
+            return self._write(variables)
         raise ValueError(f"FakeLLM has no template for prompt '{prompt_name}'")
+
+    def _answer(self, v: dict) -> str:
+        if not v["finding_ids"]:
+            return "Kết quả đã lưu không có nốt nào."
+        return "\n".join(
+            f"Nốt {{{i}.id}}: trục dài {{{i}.diameter_mm}} mm, thùy {{{i}.lobe}}."
+            for i in v["finding_ids"]
+        )
 
     def _write(self, v: dict) -> str:
         lines = [DISCLAIMER]
@@ -102,7 +162,91 @@ class FakeLLM:
         return "\n".join(lines)
 
 
-def get_llm(mode: str) -> LLMClient:
-    if mode == "fake":
+class GeminiLLM:
+    """Gemini through google-genai. `max_calls` is a hard budget of API requests."""
+
+    def __init__(
+        self,
+        api_key: str,
+        settings: LlmSettings,
+        max_calls: int | None = None,
+        client=None,
+        sleep: Callable[[float], None] = time.sleep,
+    ):
+        if client is None:
+            from google import genai
+            from google.genai import types
+
+            client = genai.Client(
+                api_key=api_key,
+                http_options=types.HttpOptions(timeout=int(settings.timeout_s * 1000)),
+            )
+        self.client = client
+        self.settings = settings
+        self.max_calls = max_calls
+        self.calls = 0  # requests sent, retries included
+        self.traces: list[dict] = []
+        self.info = ModelInfo(name=settings.model, version="unknown")
+        self._sleep = sleep
+        self._last = 0.0
+
+    def generate(self, prompt_name: str, variables: dict) -> str:
+        instruction, version = load_prompt(prompt_name)
+        content = json.dumps(variables, ensure_ascii=False)  # raises for anything but JSON data
+        config = {"system_instruction": instruction, "temperature": 0}
+        if prompt_name in JSON_PROMPTS or variables.get("step") == "plan":
+            config["response_mime_type"] = "application/json"
+        started = time.perf_counter()
+        trace = {"agent": prompt_name, "prompt_version": version, "tokens_in": 0,
+                 "tokens_out": 0, "seconds": 0.0, "error": None}  # fmt: skip
+        self.traces.append(trace)
+        try:
+            response = self._send(content, config)
+        except Exception as error:
+            trace["error"] = type(error).__name__
+            raise
+        finally:
+            trace["seconds"] = round(time.perf_counter() - started, 3)
+        usage = getattr(response, "usage_metadata", None)
+        trace["tokens_in"] = getattr(usage, "prompt_token_count", 0) or 0
+        trace["tokens_out"] = getattr(usage, "candidates_token_count", 0) or 0
+        self.info = ModelInfo(
+            name=self.settings.model,
+            version=getattr(response, "model_version", None) or "unknown",
+        )
+        if not response.text:
+            raise LLMOutputError("The LLM returned no text.")
+        return strip_fence(response.text)
+
+    def _send(self, content: str, config: dict):
+        for attempt in range(self.settings.max_retries + 1):
+            if self.max_calls is not None and self.calls >= self.max_calls:
+                raise LLMQuotaError("The call budget is spent.")
+            wait = self.settings.min_interval_s - (time.monotonic() - self._last)
+            if wait > 0:
+                self._sleep(wait)
+            self.calls += 1
+            self._last = time.monotonic()
+            try:
+                return self.client.models.generate_content(
+                    model=self.settings.model, contents=content, config=config
+                )
+            except Exception as error:  # the message may quote the request: keep only the code
+                code = getattr(error, "code", None)
+                logger.warning("Gemini call failed: %s %s", type(error).__name__, code)
+                if code not in RETRY_CODES and not isinstance(error, NETWORK_ERRORS):
+                    raise
+                if attempt == self.settings.max_retries:
+                    if code == 429:
+                        raise LLMQuotaError("Rate or quota limit reached.") from None
+                    raise
+                self._sleep(min(10 * 2**attempt, 60))
+        raise AssertionError("unreachable")
+
+
+def get_llm(settings: Settings) -> LLMClient:
+    if settings.llm_mode == "fake":
         return FakeLLM()
-    raise NotImplementedError("LLM_MODE=gemini is implemented in step W4-2; use LLM_MODE=fake.")
+    if settings.gemini_api_key is None:
+        raise ValueError("LLM_MODE=gemini needs GEMINI_API_KEY in .env.")
+    return GeminiLLM(settings.gemini_api_key.get_secret_value(), settings.llm)

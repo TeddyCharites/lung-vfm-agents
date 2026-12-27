@@ -54,7 +54,7 @@ sửa `docs/design.md`.
 ui (Gradio, DEMO_MODE) -> api (FastAPI) -> agents (LangGraph)
 supervisor -> vision_orchestrator -> verifier -> guideline -> writer <-> critic -> human_review (interrupt)
 công cụ (MCP): preprocess_ct | screen_ct_clip | detect_nodules | segment_nodule_medsam2 |
-               segment_lobes_vfm (lungmask) | segment_fibrosis_vfm | segment_fibrosis_nnunet | compare_findings | search_guidelines
+               segment_lobes (lungmask) | segment_fibrosis_vfm | segment_fibrosis_nnunet | compare_findings | search_guidelines
 dữ liệu: SQLite (kết quả, báo cáo, trace) | thư mục storage (NIfTI, mask) | Qdrant local (vector)
 ```
 
@@ -126,7 +126,7 @@ uv run uvicorn lungvfm.api.main:app --reload
 - [ ] W2-2 CT-CLIP + TN2
 - [ ] W3-1 Gán nhãn xơ phổi (công cụ hỗ trợ)
 - [ ] W3-2 Xơ phổi: zero-shot, few-shot, nnU-Net + TN3
-- [ ] W4-1 Schema, MCP server, Verifier
+- [x] W4-1 Schema, MCP server, Verifier
 - [ ] W4-2 Đồ thị đa tác tử + Gemini
 - [ ] W4-3 API + Gradio + chế độ demo
 - [ ] W5-2 Docker + cloud
