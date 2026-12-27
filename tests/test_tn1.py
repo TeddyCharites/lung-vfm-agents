@@ -173,3 +173,26 @@ def test_suspect_or_missing_lobes_stay_out_of_the_confidence_table():
     assert summary["n_lobes_unusable"] == 1 and summary["n_no_mask"] == 1
     usable = tn1.summarise([result], -400, VerifierThresholds())
     assert usable["levels"]["high"] == (0, 0)  # no screening source, never "high"
+
+
+def test_score_threshold_maximizes_f1_and_prefers_the_higher_one():
+    cases = [{"n_nodules": 2, "boxes": [(0.9, True), (0.62, True), (0.3, False)]}]
+    rows = tn1.score_table(cases)
+    assert tn1.best_score_threshold(rows) == 0.6  # F1 = 1 from 0.35 to 0.6
+
+
+def test_verifier_default_is_kept_without_enough_cases():
+    def detection(iou, correct):
+        return {"nodule": {"mask_box_iou": iou, "mask_outside_box_fraction": 0.0},
+                "correct": correct}  # fmt: skip
+
+    few = [{"detections": [detection(0.9, True), detection(0.2, False)]}]
+    assert not tn1.choose_verifier(few, VerifierThresholds())["changed"]
+    many = [{"detections": [detection(0.8, True)] * 12 + [detection(0.55, False)] * 12}]
+    choice = tn1.choose_verifier(many, VerifierThresholds())
+    assert choice["changed"] and choice["min_box_iou"] == 0.6
+    assert choice["outside_box_fraction"] == 0.3
+
+
+def test_thresholds_cannot_be_selected_on_the_test_split(capsys):
+    assert tn1.main(["--split", "test", "--select-score"]) == 2

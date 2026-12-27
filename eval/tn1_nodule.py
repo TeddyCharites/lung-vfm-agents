@@ -231,6 +231,150 @@ def evaluate_case(
     return {"n_nodules": len(nodules), "matched": matched, "detections": detections}
 
 
+# ---------- threshold selection (validation only) ----------
+# Fixed before looking at any result, so the choice cannot follow the numbers
+SCORE_GRID = tuple(round(0.05 * i, 2) for i in range(1, 20))
+IOU_GRID = (0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6, 0.65, 0.7)
+OUTSIDE_GRID = (0.1, 0.2, 0.3, 0.4, 0.5)
+MIN_PER_GROUP = 10  # correct and incorrect masks needed before a default is replaced
+
+
+def score_table(cases: list[dict]) -> list[dict]:
+    """`cases`: {"n_nodules": int, "boxes": [(score, matched), ...]}. One row per threshold."""
+    total = sum(c["n_nodules"] for c in cases)
+    rows = []
+    for t in SCORE_GRID:
+        kept = [matched for c in cases for score, matched in c["boxes"] if score >= t]
+        tp = sum(kept)
+        rows.append(
+            {
+                "threshold": t,
+                "tp": tp,
+                "fp": len(kept) - tp,
+                "sensitivity": tp / total if total else 0.0,
+                "precision": tp / len(kept) if kept else 0.0,
+                "f1": 2 * tp / (len(kept) + total) if kept or total else 0.0,
+            }
+        )
+    return rows
+
+
+def best_score_threshold(rows: list[dict]) -> float:
+    """Highest F1; a tie goes to the higher threshold (fewer boxes)."""
+    return max(rows, key=lambda r: (r["f1"], r["threshold"]))["threshold"]
+
+
+def mask_box_youden(detections: list[dict], min_iou: float, max_outside: float) -> float:
+    """How well "mask_box_disagree" separates incorrect masks from correct ones."""
+    flagged = {True: [], False: []}
+    for d in detections:
+        nodule = d["nodule"]
+        flag = nodule["mask_box_iou"] < min_iou or nodule["mask_outside_box_fraction"] > max_outside
+        flagged[bool(d["correct"])].append(flag)
+    return float(np.mean(flagged[False]) - np.mean(flagged[True]))
+
+
+def choose_verifier(cases: list[dict], defaults) -> dict:
+    detections = [d for c in cases for d in c["detections"] if d["nodule"] is not None]
+    n_correct = sum(bool(d["correct"]) for d in detections)
+    choice = {
+        "min_box_iou": defaults.min_box_iou,
+        "outside_box_fraction": defaults.outside_box_fraction,
+        "n_correct": n_correct,
+        "n_incorrect": len(detections) - n_correct,
+        "changed": False,
+    }
+    if min(n_correct, len(detections) - n_correct) < MIN_PER_GROUP:
+        choice["reason"] = f"fewer than {MIN_PER_GROUP} correct or incorrect masks: default kept"
+        return choice
+    default_j = mask_box_youden(detections, defaults.min_box_iou, defaults.outside_box_fraction)
+    grid = [(mask_box_youden(detections, i, o), i, o) for i in IOU_GRID for o in OUTSIDE_GRID]
+    best_j = max(j for j, _, _ in grid)
+    choice |= {"youden_default": default_j, "youden_best": best_j}
+    if best_j <= default_j + 1e-9:
+        choice["reason"] = "no grid point separates better than the default"
+        return choice
+    # Among equally good points, the one nearest the default
+    _, iou, outside = min(
+        (g for g in grid if g[0] >= best_j - 1e-9),
+        key=lambda g: abs(g[1] - defaults.min_box_iou) + abs(g[2] - defaults.outside_box_fraction),
+    )
+    choice |= {"min_box_iou": iou, "outside_box_fraction": outside, "changed": True}
+    choice["reason"] = "highest Youden index on validation"
+    return choice
+
+
+def select_score_threshold(cases, settings, preprocessed, lidc, results_dir) -> int:
+    """Detector only, on the validation cases: F1 of box matches against consensus nodules."""
+    detector = retinanet.RetinaNetModel(settings.data_dir / "models", settings.device)
+    refused = preprocessing_errors(preprocessed)
+    found_cases, skipped, failed = [], 0, 0
+    for number, case in enumerate(cases, start=1):
+        uid = case["series_uid"]
+        try:
+            folder = lidc / "dicom" / uid
+            if rejection(folder, preprocessed, refused, settings.case_id_salt):
+                skipped += 1
+                continue
+            case_dir = preprocessed / identify_case(folder, settings.case_id_salt)
+            meta = json.loads((case_dir / "meta.json").read_text(encoding="utf-8"))
+            if meta.get("hu_suspect"):
+                skipped += 1
+                continue
+            image = sitk.ReadImage(str(case_dir / "image.nii.gz"))
+            readers = read_outlines(lidc, uid, folder, image)
+            found = detector.detect(image)
+            boxes = retinanet.nodule_boxes(image, found.boxes, SCORE_GRID[0])
+            ct = sitk.GetArrayFromImage(image)
+            spacing = image.GetSpacing()
+            truths = [
+                truth
+                for entry in readers
+                if (truth := consensus(entry["masks"])).any()
+                and mean_diameter(truth, spacing) >= MIN_DIAMETER_MM
+            ]
+            del ct
+            matches = match_boxes([voxel_centre(b.box) for b in boxes], truths, spacing)
+            pairs = [(b.detector_score, i in matches) for i, b in enumerate(boxes)]
+            found_cases.append({"n_nodules": len(truths), "boxes": pairs})
+            print(f"[{number}/{len(cases)}] nodules {len(truths)}, boxes {len(boxes)}", flush=True)
+        except Exception as error:  # noqa: BLE001  go on, the count is reported
+            failed += 1
+            print(f"case {number} failed: {describe_error(error)}", file=sys.stderr)
+    if not found_cases:
+        return 1
+    rows = score_table(found_cases)
+    chosen = {
+        "score_threshold": best_score_threshold(rows),
+        "rule": "highest F1 on validation, tie to the higher threshold",
+        "detector": detector.info.version,
+        "n_val_cases": len(found_cases),
+        "n_skipped": skipped,
+        "n_failed": failed,
+        "table": rows,
+    }
+    results_dir.mkdir(parents=True, exist_ok=True)
+    (results_dir / "tn1_score_threshold.json").write_text(
+        json.dumps(chosen, indent=1), encoding="utf-8"
+    )
+    print(f"score threshold {chosen['score_threshold']}")
+    return 0
+
+
+def read_outlines(lidc: Path, uid: str, folder: Path, image) -> list[dict]:
+    """Reader masks and texture ratings of the nodules outlined by at least MIN_READERS."""
+    outlines = json.loads((lidc / "annotations" / f"{uid}.json").read_text())
+    slices = slice_geometry(folder)
+    return [
+        {
+            "masks": [reader_mask(a, slices, image) for a in n["annotations"]],
+            "textures": [a["texture"] for a in n["annotations"]],
+        }
+        for n in outlines["nodules"]
+        if len(n["annotations"]) >= MIN_READERS
+    ]
+
+
 # ---------- summary ----------
 def bootstrap_ci(groups: list[list[float]], seed: int = 0, n: int = 2000) -> tuple[float, float]:
     """95% interval of the mean, resampling whole patients."""
@@ -421,6 +565,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--preprocessed", type=Path, default=None)
     parser.add_argument("--limit", type=int, default=None, help="trial run: no result files")
     parser.add_argument("--overlays", type=int, default=0, help="save N overlay images")
+    parser.add_argument(
+        "--select-score", action="store_true", help="val only: choose the detector threshold"
+    )
     args = parser.parse_args(argv)
     setup_safe_logging()
     settings = load_settings()
@@ -430,6 +577,14 @@ def main(argv: list[str] | None = None) -> int:
     cases = [c for c in split["cases"] if c["split"] == args.split]
     results_dir = REPO_ROOT / "eval" / "results"
     threshold_file = results_dir / THRESHOLD_FILE
+    if args.select_score:
+        if args.split != "val":
+            print("Thresholds are chosen on the validation split only.", file=sys.stderr)
+            return 2
+        return select_score_threshold(cases, settings, preprocessed, lidc, results_dir)
+    if args.split == "test" and (results_dir / "tn1.md").is_file():
+        print("The test set was already evaluated: eval/results/tn1.md exists.", file=sys.stderr)
+        return 2
     if args.split == "test" and not threshold_file.is_file():
         print("Run --split val first: it chooses the HU threshold.", file=sys.stderr)
         return 2
@@ -478,16 +633,7 @@ def main(argv: list[str] | None = None) -> int:
                 if lobe_path.is_file()
                 else None
             )
-            outlines = json.loads((lidc / "annotations" / f"{uid}.json").read_text())
-            slices = slice_geometry(folder)
-            readers = [
-                {
-                    "masks": [reader_mask(a, slices, image) for a in n["annotations"]],
-                    "textures": [a["texture"] for a in n["annotations"]],
-                }
-                for n in outlines["nodules"]
-                if len(n["annotations"]) >= MIN_READERS
-            ]
+            readers = read_outlines(lidc, uid, folder, image)
             found = detector.detect(image)
             boxes = retinanet.nodule_boxes(image, found.boxes, score_threshold)
             segmented = segmenter.segment(ct, {b.id: b.box for b in boxes})
@@ -528,6 +674,10 @@ def main(argv: list[str] | None = None) -> int:
         results_dir.mkdir(parents=True, exist_ok=True)
         provenance = {"hu_threshold": threshold, "tag": tag, "n_val_cases": len(done)}
         threshold_file.write_text(json.dumps(provenance), encoding="utf-8")
+        verifier = choose_verifier(done, settings.verifier)
+        (results_dir / "tn1_verifier_thresholds.json").write_text(
+            json.dumps(verifier, indent=1), encoding="utf-8"
+        )
     else:
         threshold = json.loads(threshold_file.read_text(encoding="utf-8"))["hu_threshold"]
     meta = {
