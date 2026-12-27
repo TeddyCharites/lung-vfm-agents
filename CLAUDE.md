@@ -208,7 +208,7 @@ Chuẩn bị W3-1 (chia 10/10, mask nháp 10 ca train, `docs/labeling_guide.md`)
 - Mask nháp TN3: 3/10 ca train rỗng (case-37c906102f49, case-76690b3fca86, case-792c6000c6ed), tô tay từ đầu.
 
 **Chưa đạt / lỗi còn lại:**
-- Gemini chập chờn (503/504, 2-4 phút mỗi lần chạy); TN5 với Gemini mới được một phần.
+- Gemini: 503/504 chập chờn rồi **hết hạn mức 429** sau 28/100 lượt; TN5 với Gemini chỉ có 3 lần chạy sạch trên 1 ca, chưa cấy lỗi nào (`eval/results/tn5_gemini.md`). Chạy tiếp khi có hạn mức; cân nhắc hạn mức/gói của khóa và `llm.min_interval_s`. API báo phiên bản `gemini-3.6-flash` khi gọi `gemini-3.5-flash`: ghi đúng tên này trong báo cáo.
 - Docker chưa build (Docker Desktop tắt; image sẽ nằm trên ổ C gần đầy).
 - W4-3 chưa thử bằng trình duyệt với ca thật.
 - Bộ phát hiện chọn patch theo VRAM còn trống (448x448x192 khi chạy trong ứng dụng, 384x384x160 trong TN1): kết quả

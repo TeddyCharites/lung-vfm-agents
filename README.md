@@ -27,7 +27,7 @@ này mới dùng stub.
 | MedSAM2 (phân đoạn nốt) | Thật; kết quả TN1 ở `eval/results/tn1.md` (chờ duyệt). Ca tổng hợp vẫn dùng stub |
 | CT-CLIP (sàng lọc) | Đã chạy trọng số thật trên 200 ca CT-RATE (`eval/results/tn2.md`, chờ duyệt): AUC nốt không hơn ngẫu nhiên. Ca tổng hợp vẫn dùng stub |
 | Tách thùy, xơ phổi | Thùy: lungmask thật. Xơ: chưa huấn luyện, trả `model_unavailable` (ca tổng hợp dùng stub) |
-| Đo đường kính, thể tích, HU, IoU từ mask | Thật (code), đầu vào đang là mask giả lập |
+| Đo đường kính, thể tích, HU, IoU từ mask | Thật (code), đầu vào là mask MedSAM2 (ca tổng hợp: mask giả lập) |
 | Verifier (quy tắc nốt, thùy, sàng lọc) | Thật; ngưỡng mask–hộp kiểm trên validation, ngưỡng CT-CLIP chưa hiệu chỉnh |
 | Critic lớp 1 (số, đơn vị, mục, cờ, câu chẩn đoán) | Thật |
 | Writer, Critic bằng LLM | Mặc định LLM giả; có Gemini (`LLM_MODE=gemini`), dịch vụ đang chập chờn |
