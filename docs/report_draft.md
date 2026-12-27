@@ -86,9 +86,24 @@ Cách đọc bảng:
 Chênh lệch theo cặp trên cùng 111 nốt (phân tích bổ sung sau bảng chính, `eval/results/tn1_paired.md`): MedSAM2 trừ
 ngưỡng HU là +0.043 Dice (95% CI +0.017 đến +0.067) và -0.63 mm sai số đường kính (-0.96 đến -0.26).
 
-Precision theo mức tin cậy: trung bình 0.69 (93/135; 95% CI 0.61–0.76), thấp 0.50 (1/2; 0.09–0.91); không có mức cao
-vì chưa đối chiếu với CT-CLIP. Bảng này bỏ 8 ca thiếu hoặc nghi ngờ mask thùy; hộp trúng nốt dưới 3 bác sĩ khoanh bị
-tính là sai. Mức thấp chỉ có 2 nốt, nên **chưa trả lời được RQ4**.
+Precision theo mức tin cậy ở bảng TN1 gốc (chỉ kiểm nhất quán mask–hộp và thùy): trung bình 0.69 (93/135; 95% CI
+0.61–0.76), thấp 0.50 (1/2; 0.09–0.91), không có mức cao. Bảng này bỏ 8 ca thiếu hoặc nghi ngờ mask thùy; hộp trúng
+nốt dưới 3 bác sĩ khoanh bị tính là sai.
+
+Sau đó thêm luật HU và hình thái (khối > -500 HU tại hộp: độ lấp đầy, độ dài, phần ra ngoài hộp). Luật được thêm
+**sau khi đã xem kết quả TN1 test**. Ngưỡng chọn chỉ trên 73 phát hiện validation nên kém chắc chắn; trên validation
+luật bắt 18/22 phát hiện sai nhưng gắn cờ oan 24/51 phát hiện đúng. Trên test, chạy một lần
+(`eval/results/tn1_levels.md`):
+
+| Mức tin cậy | Precision | 95% CI |
+|---|---|---|
+| Cao | 0.73 (35/48) | 0.59–0.83 |
+| Trung bình | 0.79 (52/66) | 0.67–0.87 |
+| Thấp | 0.30 (7/23) | 0.16–0.51 |
+
+Cao trừ trung bình là -0.059 (95% CI -0.198 đến +0.060): **mức "cao" không có precision tốt hơn mức "trung bình"**,
+nên Verifier chưa đạt tiêu chí của RQ4 (precision giảm dần từ cao xuống thấp). Mức "thấp" có precision thấp hơn hai
+mức kia là quan sát mô tả, không phải so sánh định trước.
 
 ### 2.3. TN2 – CT-CLIP
 

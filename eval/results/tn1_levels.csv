@@ -1,0 +1,4 @@
+level,correct,total,n_cases,seed,tag
+high,35,48,63,0,0.6.11+sha256-b5e79231466a_r2_332f30d4+MedSAM2_latest.pt+sha256-c92743b99f00_s0.95_w-1350to150_m5_e2
+medium,52,66,63,0,0.6.11+sha256-b5e79231466a_r2_332f30d4+MedSAM2_latest.pt+sha256-c92743b99f00_s0.95_w-1350to150_m5_e2
+low,7,23,63,0,0.6.11+sha256-b5e79231466a_r2_332f30d4+MedSAM2_latest.pt+sha256-c92743b99f00_s0.95_w-1350to150_m5_e2

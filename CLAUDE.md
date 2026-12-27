@@ -126,7 +126,7 @@ uv run uvicorn lungvfm.api.main:app --reload
 - [x] W2-2 CT-CLIP + TN2
 - [ ] W3-1 Gán nhãn xơ phổi (công cụ hỗ trợ)
 - [ ] W3-2 Xơ phổi: zero-shot, few-shot, nnU-Net + TN3
-- [ ] W4-1 Schema, MCP server, Verifier
+- [x] W4-1 Schema, MCP server, Verifier
 - [ ] W4-2 Đồ thị đa tác tử + Gemini
 - [ ] W4-3 API + Gradio + chế độ demo
 - [ ] W5-2 Docker + cloud
@@ -178,7 +178,7 @@ uv run uvicorn lungvfm.api.main:app --reload
 - 2026-12-27 (TN2, W2-2 **chờ duyệt**): 200/200 ca, nửa test 100 ca: AUC nốt **0.446** (0.336-0.559), xơ 0.638 (0.534-0.752, nhưng nửa hiệu chỉnh 0.484, cả 200 ca 0.562: chưa kết luận được có tín hiệu); VRAM 3302 MB, ~3 s/ca. eval-auditor: số tính lại khớp, không rò rỉ. Đã kiểm: đối chứng dương tràn dịch AUC 0.930 (nửa hiệu chỉnh), voxel `valid` gốc = `valid_fixed`, code khớp tác giả. Không chỉnh prompt theo kết quả test. **Cần sinh viên quyết:** Verifier còn dùng xác suất nốt CT-CLIP không (đề xuất: bỏ đối chiếu nốt, giữ CT-CLIP để báo cáo TN2); hiện chưa đổi.
 
 - 2026-12-28 (quyết định của sinh viên): duyệt TN1 (**kết quả sơ bộ**) và TN2 (**âm tính**, giữ nguyên số), tick W2-1, W2-2. Bỏ CT-CLIP khỏi đối chiếu nốt trong Verifier (thay đổi **sau** khi xem TN2; design.md 4.2.3); nốt không còn mức "cao". Giữ ngưỡng phát hiện 0.95 và mọi số TN1. Few-shot dùng **CT-FM**. `send_guideline_text` giữ tắt. TN1 theo cặp (MedSAM2 − ngưỡng HU): Dice +0.043 [+0.017, +0.067], đường kính -0.63 mm [-0.96, -0.26] (`eval/results/tn1_paired.md`). Các việc còn lại chờ sinh viên.
-- Còn thiếu (phát hiện 28/12): luật HU và hình thái của Verifier (design.md 4.2.3) **chưa được cài** dù W4-1 đã tick; quy tắc xơ của Verifier cũng chưa cài.
+- 2026-12-28 (luật HU và hình thái, design.md 4.2.3; thêm **sau** khi xem TN1 test): đặc tả commit trước khi tính đặc trưng; ngưỡng khóa trên val (025576c): lấp đầy 0.15, độ dài 2.0, ngoài hộp 0.7 (73 phát hiện, kém chắc chắn). Test một lần: cao 0.73 (35/48), trung bình 0.79 (52/66), thấp 0.30 (7/23); cao − trung bình -0.059 [-0.198, +0.060] → **"cao" không tốt hơn "trung bình"**, không chỉnh lại. Số TN1 cũ không đổi. W4-1 tick lại. Quy tắc xơ của Verifier vẫn chưa cài.
 
 ## Ghi chú 27/12 (người dùng vắng 3–4 ngày; làm theo thứ tự, gặp quyết định thì ghi vào đây và làm việc khác)
 
@@ -222,6 +222,6 @@ Chuẩn bị W3-1 (chia 10/10, mask nháp 10 ca train, `docs/labeling_guide.md`)
 1. Tự kiểm 30 đáp án RAG; chọn ngưỡng "không tìm thấy".
 2. Làm tròn mm theo Lung-RADS trong Writer/Critic (đụng dung sai ±0.1).
 3. Ánh xạ texture LIDC → `nodule_type`; MedSAM2 có huấn luyện trên LIDC không (hỏi tác giả).
-4. Cài luật HU và hình thái cho Verifier, hay bỏ khỏi thiết kế.
+4. (Đã cài ngày 28/12.) Có giữ mức "cao" hay không, khi nó không chính xác hơn "trung bình".
 
 **Đề xuất tiếp:** gán nhãn TN3 (10 ca train rồi 10 ca test) vì không ai làm thay được; chuẩn bị `eval/e2e_cases.jsonl` cho TN5.

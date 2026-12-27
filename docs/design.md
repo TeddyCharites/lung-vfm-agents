@@ -180,6 +180,8 @@ Khi đầu vào đến từ công cụ giả lập (status = stub), Verifier v�
 
 **Đánh giá test, đúng một lần:** precision theo mức trên cùng tập phát hiện với bảng TN1, kèm chênh lệch precision cao trừ trung bình (KTC 95% bootstrap theo bệnh nhân). Chỉ nói mức “cao” tốt hơn nếu khoảng tin cậy nằm trên 0; không chỉnh lại sau khi xem.
 
+**Kết quả (28/12/2026, `eval/results/tn1_levels.md`).** Ngưỡng khóa trên val: min_fill 0,15, max_elongation 2,0, max_outside 0,7 (bắt 18/22 phát hiện sai, gắn cờ oan 24/51 phát hiện đúng). Test: cao 0,73 (35/48), trung bình 0,79 (52/66), thấp 0,30 (7/23); cao trừ trung bình −0,059 \[−0,198; +0,060\]. **Mức “cao” không tốt hơn “trung bình”**; không chỉnh lại.
+
 **Hạn chế:** luật được thêm **sau khi đã xem kết quả TN1 test**; validation chỉ có khoảng 73 hộp nên ngưỡng kém chắc chắn; nốt kính mờ dưới -500 HU có thể bị gắn cờ oan.
 
 **Bảng 4.2. Quy tắc của Verifier**
